@@ -197,7 +197,7 @@
         getPBR(material, 0);
         
         // Alpha test, discard and return immediately
-        if(material.albedo.a < ALPHA_THRESHOLD){ discard; return; }
+        if(material.albedo.a < ALPHA_THRESHOLD) return;
 
         // Apply entity color tint
         material.albedo.rgb = mix(material.albedo.rgb, entityColor.rgb, entityColor.a);

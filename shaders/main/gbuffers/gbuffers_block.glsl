@@ -214,7 +214,7 @@
         // End portal
         if(blockEntityId == 12000 || blockEntityId == 14001){
             // Get portal depth
-            float blockDelta = near / (1.0 - gl_FragCoord.z) - near / (1.0 - texelFetch(depthtex0, ivec2(gl_FragCoord.xy), 0).x);
+            float blockDelta = near / (1.0 - gl_FragCoord.z) - near / (1.0 - getDepth(depthtex0, ivec2(gl_FragCoord.xy), 0));
             float blockDepth = clamp(blockDelta, -far, 0) + 0.125;
 
             // Get start pos
@@ -253,7 +253,7 @@
         getPBR(material, blockEntityId);
         
         // Alpha test, discard and return immediately
-        if(material.albedo.a < ALPHA_THRESHOLD){ discard; return; }
+        if(material.albedo.a < ALPHA_THRESHOLD) return;
 
         // Convert to linear space
         material.albedo.rgb = toLinear(material.albedo.rgb);

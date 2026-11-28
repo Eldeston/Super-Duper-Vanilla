@@ -200,7 +200,7 @@
         getPBR(material, entityId);
         
         // Alpha test, discard and return immediately
-        if(material.albedo.a < ALPHA_THRESHOLD){ discard; return; }
+        if(material.albedo.a < ALPHA_THRESHOLD) return;
 
         // Nametag
         if(vertexAlpha >= 0.24 && vertexAlpha < 0.255) material.albedo.a *= vertexAlpha;

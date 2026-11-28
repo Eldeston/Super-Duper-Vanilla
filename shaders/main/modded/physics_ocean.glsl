@@ -210,6 +210,9 @@
         material.normal = vertexNormal;
         material.albedo = textureGrad(gtexture, texCoord, dFdx(texCoord), dFdy(texCoord));
 
+        // Alpha test, discard and return immediately
+        if(material.albedo.a < ALPHA_THRESHOLD){ discard; return; }
+
         #if COLOR_MODE == 0
             material.albedo.rgb *= vertexColor;
         #elif COLOR_MODE == 1
@@ -244,7 +247,7 @@
         #if defined WATER_STYLIZE_ABSORPTION || defined WATER_FOAM
             // Water color and foam. Fast depth linearization by DrDesten
             // Not great, but plausible for most scenarios
-            float blockDelta = near / (1.0 - gl_FragCoord.z) - near / (1.0 - texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).x);
+            float blockDelta = near / (1.0 - gl_FragCoord.z) - near / (1.0 - getDepth(depthtex1, ivec2(gl_FragCoord.xy), 0));
             float blockDepth = clamp(blockDelta, -far, 0.0) + 0.125;
         #endif
 
