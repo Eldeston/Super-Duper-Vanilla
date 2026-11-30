@@ -28,13 +28,13 @@
         "vxDepthTexOpaque": "sampler2D"
     },
     "opaqueDrawBuffers": [
-        4,
+        0,
         1,
         2,
         3
     ],
     "translucentDrawBuffers": [
-        4,
+        0,
         1,
         2,
         3
