@@ -126,6 +126,8 @@
     uniform float nightVision;
     uniform float lightningFlash;
 
+    uniform sampler2D depthtex0;
+
     #if WORLD_WEATHER == 1
         uniform float rainStrength;
     #endif
