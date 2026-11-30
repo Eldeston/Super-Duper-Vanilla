@@ -238,13 +238,13 @@
 
             #if defined WATER_STYLIZE_ABSORPTION || defined WATER_FOAM
                 // Water color and foam. Fast depth linearization by DrDesten
-                float waterDepth = dhNearPlane / (1.0 - gl_FragCoord.z) - dhNearPlane / (1.0 - texelFetch(dhDepthTex1, ivec2(gl_FragCoord.xy), 0).x);
-                waterDepth = waterDepth + 0.125;
+                float blockDelta = dhNearPlane / (1.0 - gl_FragCoord.z) - dhNearPlane / (1.0 - texelFetch(dhDepthTex1, ivec2(gl_FragCoord.xy), 0).x);
+                float blockDepth = clamp(blockDelta, -far, 0) + 0.125;
             #endif
 
             #ifdef WATER_STYLIZE_ABSORPTION
                 if(isEyeInWater == 0){
-                    float depthBrightness = min(exp2(waterDepth * 0.25), 1.0);
+                    float depthBrightness = min(exp2(blockDepth * 0.25), 1.0);
                     material.albedo.rgb = material.albedo.rgb * (waterNoise * (1.0 - depthBrightness) + depthBrightness);
                     material.albedo.a = fastSqrt(material.albedo.a) * (1.0 - depthBrightness);
                 }
@@ -254,7 +254,7 @@
             #endif
 
             #ifdef WATER_FOAM
-                material.albedo = min(vec4(1), material.albedo + min(0.66666667, exp2(waterDepth * 8.0) * 0.66666667));
+                material.albedo = min(vec4(1), material.albedo + min(0.66666667, exp2(blockDepth * 8.0) * 0.66666667));
             #endif
         }
 
