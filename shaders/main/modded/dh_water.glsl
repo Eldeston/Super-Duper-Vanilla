@@ -77,7 +77,7 @@
         // Get water noise uv position
         waterNoiseUV = vertexWorldPos.xz * waterTileSizeInv;
         // Get surface noise uv position
-        surfaceNoiseUV = (vertexWorldPos.zy * vertexNormal.x + vertexWorldPos.xz * vertexNormal.y + vertexWorldPos.xy * vertexNormal.z) * 4.0;
+        surfaceNoiseUV = (vertexWorldPos.zy * vertexNormal.x + vertexWorldPos.xz * vertexNormal.y + vertexWorldPos.xy * vertexNormal.z) * 16.0;
 
         #ifdef WORLD_CURVATURE
             // Apply curvature distortion
@@ -190,7 +190,7 @@
 
     void main(){
         // Prevents overdraw
-        if(far > vertexViewDist){ discard; return; }
+        if(true){ discard; return; }
 
         // Fix for Distant Horizons translucents rendering over real geometry
         if(getDepth(depthtex0, ivec2(gl_FragCoord.xy), 0) != 1.0){ discard; return; }

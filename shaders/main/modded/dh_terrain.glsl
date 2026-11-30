@@ -73,7 +73,7 @@
         // Get world position
         vertexWorldPos = vertexFeetPlayerPos + cameraPosition;
         // Get surface noise uv position
-        surfaceNoiseUV = (vertexWorldPos.zy * vertexNormal.x + vertexWorldPos.xz * vertexNormal.y + vertexWorldPos.xy * vertexNormal.z) * 4.0;
+        surfaceNoiseUV = (vertexWorldPos.zy * vertexNormal.x + vertexWorldPos.xz * vertexNormal.y + vertexWorldPos.xy * vertexNormal.z) * 16.0;
         
         #ifdef WORLD_CURVATURE
             // Apply curvature distortion
