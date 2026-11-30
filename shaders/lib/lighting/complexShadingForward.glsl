@@ -18,6 +18,30 @@
         float distortShape = getDistortShape(shdPos.xy);
         shdPos = getShdDistort(shdPos, distortShape);
 
+        // Hand doesn't need the bias as it is squished and close to the camera so we can totally skip it
+        #if !defined HAND && !defined HAND_WATER
+            #ifdef SHADOW_FILTER
+                // Normal offset in shadow map texels
+                const float BIAS_FACTOR = shadowMapPixelSize * 4.0;
+            #else
+                // Normal offset in shadow map texels
+                const float BIAS_FACTOR = shadowMapPixelSize * 2.0;
+            #endif
+
+            // Distortion error multiplier
+            const float DISTORT_ERROR = 4.0;
+
+            // Since we already have NLZ, we just need NLX and NLY to complete the shadow normal. mat3(shadowModelView) * normal
+            float NLX = dot(normal, vec3(shadowModelView[0].x, shadowModelView[1].x, shadowModelView[2].x));
+            float NLY = dot(normal, vec3(shadowModelView[0].y, shadowModelView[1].y, shadowModelView[2].y));
+
+            // In this equation, Z accounts for the distortion error only, XY only handles the slope-normal bias
+            float slopeZ = (distortShape + 1.0) * abs(NLZ) * NLZ * shadowProjection[2].z;
+
+            // Offset xy in pixel offsets, while the Z accounts for the distortion error
+            shdPos += vec3(vec2(NLX, NLY), slopeZ * DISTORT_ERROR) * BIAS_FACTOR;
+        #endif
+
         // Cave light leak fix
         float shdFactor = shdFade;
 
@@ -27,19 +51,6 @@
 
         #if defined TERRAIN || defined WATER
             if(isEyeInWater == 0) shdFactor *= min(1.0, (lmCoord.y + eyeBrightFact) * 4.0);
-        #endif
-
-        // Items that are not subject to depth do not need a bias
-        #if !defined HAND && !defined HAND_WATER
-            // Bias mutilplier, adjusts according to the current resolution and shadow depth view scale
-            const vec3 biasFactor = vec3(shadowMapPixelSize, shadowMapPixelSize, 0.03125 * (shadowDistance * shadowMapPixelSize)) * 2.0;
-
-            // Since we already have NLZ, we just need NLX and NLY to complete the shadow normal
-            float NLX = dot(normal, vec3(shadowModelView[0].x, shadowModelView[1].x, shadowModelView[2].x));
-            float NLY = dot(normal, vec3(shadowModelView[0].y, shadowModelView[1].y, shadowModelView[2].y));
-
-            // Apply normal slope scaled bias. Bias in the z-axis is need to be applied to be scaled up
-            shdPos += vec3(NLX, NLY, NLZ * shadowProjection[2].z) * (distortShape + 1.0) * biasFactor;
         #endif
 
         // Removes the extra blobs at the edges occurring from shadow distortion
