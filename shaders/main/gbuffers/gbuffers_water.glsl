@@ -253,10 +253,10 @@
             // Fast depth linearization by DrDesten
             // Not great, but plausible for most scenarios
             float blockDelta = near / (1.0 - gl_FragCoord.z) - near / (1.0 - getDepth(depthtex1, ivec2(gl_FragCoord.xy), 0));
-            float blockDepth = clamp(blockDelta, -far, 0);
+            float blockDepth = clamp(blockDelta, -far, 0.0) + 0.125;
 
             // Get the depth outline for the nether portal and water foam
-            float edgeBrightness = exp2((blockDepth + 0.125) * 8.0);
+            float edgeBrightness = exp2(blockDepth * 8.0);
 
             // Water
             if(blockId == 11102){
@@ -277,7 +277,7 @@
 
                 #ifdef WATER_STYLIZE_ABSORPTION
                     if(isEyeInWater == 0){
-                        float depthBrightness = min(exp2((blockDepth + 0.125) * 0.25), 1.0);
+                        float depthBrightness = min(exp2(blockDepth * 0.25), 1.0);
                         material.albedo.rgb = material.albedo.rgb * (waterNoise * (1.0 - depthBrightness) + depthBrightness);
                         material.albedo.a = fastSqrt(material.albedo.a) * (1.0 - depthBrightness);
                     }

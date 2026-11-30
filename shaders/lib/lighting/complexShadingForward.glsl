@@ -21,10 +21,10 @@
         // Hand doesn't need the bias as it is squished and close to the camera so we can totally skip it
         #if !defined HAND && !defined HAND_WATER
             #ifdef SHADOW_FILTER
-                // Normal offset in shadow map texels
+                // Normal offset in shadow map pixels
                 const float BIAS_FACTOR = shadowMapPixelSize * 4.0;
             #else
-                // Normal offset in shadow map texels
+                // Normal offset in shadow map pixels
                 const float BIAS_FACTOR = shadowMapPixelSize * 2.0;
             #endif
 
@@ -50,7 +50,7 @@
         #endif
 
         #if defined TERRAIN || defined WATER
-            if(isEyeInWater == 0) shdFactor *= min(1.0, (lmCoord.y + eyeBrightFact) * 4.0);
+            // if(isEyeInWater == 0) shdFactor *= min(1.0, (lmCoord.y + eyeBrightFact) * 4.0);
         #endif
 
         // Removes the extra blobs at the edges occurring from shadow distortion
