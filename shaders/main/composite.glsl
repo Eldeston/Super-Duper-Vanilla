@@ -112,8 +112,8 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4 */
-    layout(location = 0) out vec3 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0 */
+    layout(location = 0) out vec3 sceneColOut; // colortex0
 
     flat in vec3 sRGBSkyCol;
     flat in vec3 skyCol;
@@ -166,7 +166,7 @@
     uniform sampler2D colortex2;
     uniform sampler2D colortex3;
     // Main HDR buffer
-    uniform sampler2D colortex4;
+    uniform sampler2D colortex0;
 
     uniform sampler2D depthtex0;
 
@@ -236,7 +236,7 @@
         #if CLOUD_TYPE != 0 && WORLD_CLOUDS == 1
             uniform float cloudDistantFar;
 
-            uniform sampler2D colortex0;
+            uniform sampler2D colortex4;
 
             #include "/lib/rayTracing/voxelClouds.glsl"
         #endif
@@ -287,7 +287,7 @@
         vec3 feetPlayerPos = eyePlayerPos + gbufferModelViewInverse[3].xyz;
 
         // Get scene color
-        sceneColOut = texelFetch(colortex4, screenTexelCoord, 0).rgb;
+        sceneColOut = texelFetch(colortex0, screenTexelCoord, 0).rgb;
 
         // Materials and programs that come after deferred mask
         vec3 matRaw0 = texelFetch(colortex3, screenTexelCoord, 0).xyz;

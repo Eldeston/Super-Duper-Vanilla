@@ -22,13 +22,13 @@
 
 | Metric | Value | Notes |
 |--------|-------|-------|
-| Color Targets | 8 | `colortex0` to `colortex7`; `colortex0` and `colortex6` are half width and half height, `colortex7` is a single texel |
+| Color Targets | 8 | `colortex4` to `colortex7`; `colortex4` and `colortex6` are half width and half height, `colortex7` is a single texel |
 | Rendering Stages | 5 | Shadow → Gbuffers → Deferred → Composite → Final |
 | Deferred Programs | 2 | `deferred` (SSAO) and `deferred1` |
 | Composite Programs | 15 | `composite` and `composite1`–`composite14`; some are conditional |
 | GLSL Version | 3.3 Compatibility | 3.3 Core for `gbuffers_line` only |
 | Maximum Shadow Resolution | 8192 | Shader menu slider domain |
-| Half-Resolution Targets | `colortex0`, `colortex6` | Volumetrics/bloom intermediates and volumetric history |
+| Half-Resolution Targets | `colortex4`, `colortex6` | Volumetrics/bloom intermediates and volumetric history |
 | Dimension Folders | 7 | `world0`, `world-1`, `world1`, `world-2`, `world-3`, `world-4`, and the wildcard `world999` |
 | Dimension Options | 59 per `world.glsl` | Every dimension exposes the same option set; see [DIMENSION.md](DIMENSION.md) |
 
@@ -76,11 +76,11 @@ graph TD
 3. **Ordered Composite Passes**: Passes execute in order with explicit target dependencies; not every pass reads only its predecessor's output
 4. **Feature Modularity**: Individual features toggle via preprocessor macros in `settings.glsl`; programs that are not needed are disabled in `shaders.properties`
 5. **World-Aware Rendering**: Each dimension folder (`world-X/`) wraps the same main programs and supplies its own `world.glsl` with the same full option set. Shared code reads those options only through the resolver and adapters, never through a dimension's own prefix. See [DIMENSION.md](DIMENSION.md)
-6. **Target Reuse**: Iris is limited to 16 render targets, so lanes are intentionally multipurposed across the frame; `colortex0` and `colortex6` are configured at half width and height for reduced-resolution work
+6. **Target Reuse**: Iris is limited to 16 render targets, so lanes are intentionally multipurposed across the frame; `colortex4` and `colortex6` are configured at half width and height for reduced-resolution work
 
 ### Composite Passes
 
-Composite programs run after deferred shading and use explicit buffer dependencies. The detailed pass responsibilities and enable conditions are maintained in [PROGRAMS.md](PROGRAMS.md). Volumetric lighting uses `colortex0` and keeps history in `colortex6`; bloom later reuses `colortex0`; auto exposure state lives in `colortex7`.
+Composite programs run after deferred shading and use explicit buffer dependencies. The detailed pass responsibilities and enable conditions are maintained in [PROGRAMS.md](PROGRAMS.md). Volumetric lighting uses `colortex4` and keeps history in `colortex6`; bloom later reuses `colortex4`; auto exposure state lives in `colortex7`.
 
 ### World Configuration Layer
 
@@ -108,7 +108,7 @@ Super Duper Vanilla uses eight color targets. Their formats, contents, and read/
 ```mermaid
 graph LR
     subgraph "Framebuffer Types"
-        col0["colortex0<br/>R11F_G11F_B10F<br/>half resolution"]
+        col0["colortex4<br/>R11F_G11F_B10F<br/>half resolution"]
         col1["colortex1<br/>RGB16_SNORM"]
         col2["colortex2<br/>RGBA8"]
         col3["colortex3<br/>RGB8"]
@@ -128,13 +128,13 @@ graph LR
     style col7 fill:#d5d8dc
 ```
 
-`colortex0` and `colortex6` are allocated at `0.5 × 0.5` in `shaders.properties`, so each contains one quarter as many pixels as a full-resolution target. Total VRAM depends on render resolution, target formats, depth targets, and shadow-map settings; a fixed memory estimate is not given here.
+`colortex4` and `colortex6` are allocated at `0.5 × 0.5` in `shaders.properties`, so each contains one quarter as many pixels as a full-resolution target. Total VRAM depends on render resolution, target formats, depth targets, and shadow-map settings; a fixed memory estimate is not given here.
 
 ### Buffer Details
 
 | Buffer | Format | Current use | Resolution / lifecycle |
 |--------|--------|-------------|-----------------------|
-| **colortex0** | R11F_G11F_B10F | Volumetrics, then bloom intermediates; cloud map is bound here for selected programs | Half width and half height; reused across passes |
+| **colortex4** | R11F_G11F_B10F | Volumetrics, then bloom intermediates; cloud map is bound here for selected programs | Half width and half height; reused across passes |
 | **colortex1** | RGB16_SNORM | Surface normals | Full view dimensions |
 | **colortex2** | RGBA8 | Albedo and SSAO data | Full view dimensions |
 | **colortex3** | RGB8 | Metallic, smoothness, and shading mask; later post-processed color | Full view dimensions; reused across stages |
@@ -278,7 +278,7 @@ Uniforms computed in `shaders.properties` and available to every program:
 | `darkEffectFactor` | Blindness and Darkness effect strength |
 | `cloudDistantFar` | Cloud render distance, shortened in rain |
 
-Custom textures: `texture.noise = textures/noise.png` is always bound; `textures/clouds.png` is bound to `colortex0` for the `composite` and `deferred` stages when `CLOUD_TYPE != 0`.
+Custom textures: `texture.noise = textures/noise.png` is always bound; `textures/clouds.png` is bound to `colortex4` for the `composite` and `deferred` stages when `CLOUD_TYPE != 0`.
 
 ---
 

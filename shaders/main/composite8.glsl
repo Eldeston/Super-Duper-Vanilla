@@ -33,16 +33,16 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 0 */
-    layout(location = 0) out vec3 bloomColOut; // colortex0
+    /* RENDERTARGETS: 4 */
+    layout(location = 0) out vec3 bloomColOut; // colortex4
 
     #ifdef BLOOM
         noperspective in vec2 texCoord;
 
         // Needs to be enabled by force to be able to use LOD fully even with textureLod
-        const bool colortex4MipmapEnabled = true;
+        const bool colortex0MipmapEnabled = true;
 
-        uniform sampler2D colortex4;
+        uniform sampler2D colortex0;
 
         vec3 bloomTile(in vec3 bloomCol, in vec2 bloomPos, in int scale, in int LOD){
             // Get bloom UV
@@ -52,7 +52,7 @@
             if(bloomUv.x < 0 || bloomUv.x > 1 || bloomUv.y < 0 || bloomUv.y > 1) return bloomCol;
 
             // Output bloom
-            return textureLod(colortex4, bloomUv, LOD).rgb;
+            return textureLod(colortex0, bloomUv, LOD).rgb;
         }
     #endif
 

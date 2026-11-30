@@ -24,13 +24,13 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4 */
-    layout(location = 0) out vec3 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0 */
+    layout(location = 0) out vec3 sceneColOut; // colortex0
 
-    uniform sampler2D colortex4;
+    uniform sampler2D colortex0;
 
     #if defined LENS_FLARE && WORLD_LIGHT == 1 || defined BLOOM
-        uniform sampler2D colortex0;
+        uniform sampler2D colortex4;
     #endif
 
     void main(){
@@ -38,11 +38,11 @@
         ivec2 screenTexelCoord = ivec2(gl_FragCoord.xy);
 
         // Get scene color
-        sceneColOut = texelFetch(colortex4, screenTexelCoord, 0).rgb;
+        sceneColOut = texelFetch(colortex0, screenTexelCoord, 0).rgb;
 
         #if defined LENS_FLARE && WORLD_LIGHT == 1 || defined BLOOM
             // Uncompress the HDR colors and upscale
-            vec3 bloomCol = texelFetch(colortex0, ivec2(gl_FragCoord.xy * 0.5), 0).rgb;
+            vec3 bloomCol = texelFetch(colortex4, ivec2(gl_FragCoord.xy * 0.5), 0).rgb;
             float bloomLuma = sumOf(bloomCol);
             sceneColOut += (bloomCol - sceneColOut) * ((BLOOM_STRENGTH * bloomLuma) / (3.0 + bloomLuma));
         #endif

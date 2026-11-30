@@ -71,10 +71,10 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4 */
-    layout(location = 0) out vec3 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0 */
+    layout(location = 0) out vec3 sceneColOut; // colortex0
 
-    uniform sampler2D colortex4;
+    uniform sampler2D colortex0;
 
     #if WORLD_LIGHT == 1
         flat in vec3 lightCol;
@@ -90,7 +90,7 @@
         uniform mat4 gbufferProjectionInverse;
         uniform mat4 gbufferModelViewInverse;
 
-        uniform sampler2D colortex0;
+        uniform sampler2D colortex4;
         uniform sampler2D depthtex0;
 
         #if WORLD_WEATHER == 1
@@ -133,7 +133,7 @@
         ivec2 screenTexelCoord = ivec2(gl_FragCoord.xy);
 
         // Get scene color
-        sceneColOut = texelFetch(colortex4, screenTexelCoord, 0).rgb;
+        sceneColOut = texelFetch(colortex0, screenTexelCoord, 0).rgb;
 
         #if WORLD_LIGHT == 1
             if(VOLUMETRIC_LIGHTING_STRENGTH == 0 || isEyeInWater == 2) return;
@@ -203,7 +203,7 @@
             #endif
 
             // Apply half res volumetric light
-            sceneColOut += texelFetch(colortex0, ivec2(gl_FragCoord.xy * 0.5), 0).rgb * lightCol * volumetricFogDensity;
+            sceneColOut += texelFetch(colortex4, ivec2(gl_FragCoord.xy * 0.5), 0).rgb * lightCol * volumetricFogDensity;
         #endif
 
         // Clamp scene color to prevent NaNs during post processing

@@ -21,7 +21,7 @@ vec3 complexShadingDeferred(in vec3 sceneCol, in vec3 screenPos, in vec3 viewPos
         #ifdef PREVIOUS_FRAME
             if(!isSkyRadiance) sceneCol += albedo * texelFetch(colortex5, ivec2(getPrevScreenCoord(SSGIcoord.xy * vec2(pixelWidth, pixelHeight)) * vec2(viewWidth, viewHeight)), 0).rgb;
         #else
-            if(!isSkyRadiance) sceneCol += albedo * texelFetch(colortex4, ivec2(SSGIcoord.xy), 0).rgb;
+            if(!isSkyRadiance) sceneCol += albedo * texelFetch(colortex0, ivec2(SSGIcoord.xy), 0).rgb;
         #endif
     #endif
 
@@ -74,7 +74,7 @@ vec3 complexShadingDeferred(in vec3 sceneCol, in vec3 screenPos, in vec3 viewPos
             vec3 reflectCol = isSkyReflection ? getSkyReflection(feetPlayerPos, reflectPlayerDir) : texelFetch(colortex5, ivec2(getPrevScreenCoord(SSRCoord.xy * vec2(pixelWidth, pixelHeight)) * vec2(viewWidth, viewHeight)), 0).rgb;
         #else
             // Get reflections and check for sky
-            vec3 reflectCol = isSkyReflection ? getSkyReflection(feetPlayerPos, reflectPlayerDir) : texelFetch(colortex4, ivec2(SSRCoord.xy), 0).rgb;
+            vec3 reflectCol = isSkyReflection ? getSkyReflection(feetPlayerPos, reflectPlayerDir) : texelFetch(colortex0, ivec2(SSRCoord.xy), 0).rgb;
         #endif
     #else
         vec3 reflectCol = getSkyReflection(feetPlayerPos, reflectPlayerDir);

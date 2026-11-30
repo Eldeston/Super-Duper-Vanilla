@@ -33,13 +33,13 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4 */
-    layout(location = 0) out vec3 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0 */
+    layout(location = 0) out vec3 sceneColOut; // colortex0
 
     // Needs to be enabled by force to be able to use LOD fully even with textureLod
-    const bool colortex4MipmapEnabled = true;
+    const bool colortex0MipmapEnabled = true;
 
-    uniform sampler2D colortex4;
+    uniform sampler2D colortex0;
 
     #if ANTI_ALIASING == 1 || ANTI_ALIASING == 3
         noperspective in vec2 texCoord;
@@ -54,7 +54,7 @@
         #if ANTI_ALIASING == 1 || ANTI_ALIASING == 3
             sceneColOut = textureFXAA(ivec2(gl_FragCoord.xy));
         #else
-            sceneColOut = texelFetch(colortex4, ivec2(gl_FragCoord.xy), 0).rgb;
+            sceneColOut = texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb;
         #endif
     }
 #endif

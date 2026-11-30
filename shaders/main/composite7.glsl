@@ -39,14 +39,14 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4 */
-    layout(location = 0) out vec3 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0 */
+    layout(location = 0) out vec3 sceneColOut; // colortex0
 
-    uniform sampler2D colortex4;
+    uniform sampler2D colortex0;
 
     #ifdef DOF
         // Needs to be enabled by force to be able to use LOD fully even with textureLod
-        const bool colortex4MipmapEnabled = true;
+        const bool colortex0MipmapEnabled = true;
 
         // Precalculated dof offsets by vec2(cos(x), sin(x))
         const vec2 dofOffSets[15] = vec2[15](
@@ -88,7 +88,7 @@
 
             // Return immediately if player hand
             if(depth <= 0.56){
-                sceneColOut = texelFetch(colortex4, screenTexelCoord, 0).rgb;
+                sceneColOut = texelFetch(colortex0, screenTexelCoord, 0).rgb;
                 return;
             }
             
@@ -102,17 +102,17 @@
             vec2 blurRes = blurRadius / vec2(viewWidth, viewHeight);
 
             // Get center pixel color with LOD
-            vec3 dofColor = textureLod(colortex4, texCoord, currDofLOD).rgb;
+            vec3 dofColor = textureLod(colortex0, texCoord, currDofLOD).rgb;
             for(uint i = 0u; i < 15u; i++){
                 // Rotate offsets and sample
-                dofColor += textureLod(colortex4, texCoord - dofOffSets[i] * blurRes, currDofLOD).rgb;
+                dofColor += textureLod(colortex0, texCoord - dofOffSets[i] * blurRes, currDofLOD).rgb;
             }
 
             // 15 offsetted samples + 1 sample (1 / 16)
             sceneColOut = dofColor * 0.0625;
         #else
             // Get scene color
-            sceneColOut = texelFetch(colortex4, screenTexelCoord, 0).rgb;
+            sceneColOut = texelFetch(colortex0, screenTexelCoord, 0).rgb;
         #endif
     }
 #endif

@@ -19,7 +19,7 @@ Current shader pipeline uses 6 framebuffers to minimize resources used and maxim
 
 | Buffers   | Format         | Usage                                                                             |
 | --------- | -------------- | --------------------------------------------------------------------------------- |
-| colortex0 | R11F_G11F_B10F | Clouds (RG) / Bloom (RGB)                                                         |
+| colortex4 | R11F_G11F_B10F | Clouds (RG) / Bloom (RGB)                                                         |
 | colortex1 | RGB16_SNORM    | Normals (RGB)                                                                     |
 | colortex2 | RGBA8          | Albedo (RGB), SSAO (A)                                                            |
 | colortex3 | RGB8           | Metal (R), Smooth (G), Glow / Translucents mask (B) / Main LDR (RGB)              |

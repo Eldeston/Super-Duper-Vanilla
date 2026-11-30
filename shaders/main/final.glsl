@@ -50,17 +50,17 @@
     // NOTE: Do not disable main HDR and LDR scenes' clear
     // May produce visual artifacts
 
+    // Sky silhoutte fix
+    const vec4 colortex0ClearColor = vec4(0, 0, 0, 1);
     // SSAO without normals fix for beacon
     const vec4 colortex1ClearColor = vec4(0, 0, 0, 1);
-    // Sky silhoutte fix
-    const vec4 colortex4ClearColor = vec4(0, 0, 0, 1);
 
     // Disable to save performance
     const bool shadowcolor0Clear = false;
-    const bool colortex0Clear = false;
     const bool colortex2Clear = false;
 
     // Needed for temporal filtering
+    const bool colortex4Clear = false;
     const bool colortex5Clear = false;
     const bool colortex6Clear = false;
     const bool colortex7Clear = false;

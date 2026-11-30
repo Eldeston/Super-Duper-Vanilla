@@ -32,7 +32,7 @@
 
         uniform float frameTime;
 
-        uniform sampler2D colortex4;
+        uniform sampler2D colortex0;
         uniform sampler2D colortex7;
     #endif
 
@@ -43,7 +43,7 @@
             frameTimeExposure /= (1.0 + frameTimeExposure);
 
             // Get center pixel current average scene luminance and mix previous and current pixel...
-            float centerPixLuminance = sumOf(textureLod(colortex4, vec2(0.5), 8).rgb);
+            float centerPixLuminance = sumOf(textureLod(colortex0, vec2(0.5), 8).rgb);
 
             // Simulating the exposure adjust after being applied
             const float invMinimumExposure = 1.0 / MINIMUM_EXPOSURE;

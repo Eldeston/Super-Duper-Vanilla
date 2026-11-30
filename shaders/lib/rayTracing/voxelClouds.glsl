@@ -47,7 +47,7 @@ vec2 voxelClouds(in vec3 nFeetPlayerPos, in vec3 camPos, in float sphereFar){
     // but I got lazy and capped it at 100 instead fixing the shader crash at startup
     for(uint i = 0u; closestDist < voxelDist && i < 100u; i++){
         // Sample cloud pixels (same texture, same indexing)
-        bvec2 currCloudData = lessThan(vec2(0.5), texelFetch(colortex0, ivec2(voxelPos) & 255, 0).xy);
+        bvec2 currCloudData = lessThan(vec2(0.5), texelFetch(colortex4, ivec2(voxelPos) & 255, 0).xy);
 
         // If any of the voxels is populated...shading time!
         if(currCloudData.x || currCloudData.y){
@@ -81,7 +81,7 @@ vec2 voxelClouds(in vec3 nFeetPlayerPos, in vec3 camPos, in float sphereFar){
         // Plane coordinates
         vec3 planePos = camPos + nFeetPlayerPos * rayEndDistance;
         // Sample cloud voxel
-        bvec2 currCloudData = lessThan(vec2(0.5), texelFetch(colortex0, ivec2(planePos.xz * voxelScale) & 255, 0).xy);
+        bvec2 currCloudData = lessThan(vec2(0.5), texelFetch(colortex4, ivec2(planePos.xz * voxelScale) & 255, 0).xy);
 
         // If any of the voxels is populated...shading time!
         if(currCloudData.x || currCloudData.y){

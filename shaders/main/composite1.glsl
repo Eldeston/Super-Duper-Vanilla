@@ -33,8 +33,8 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 0 */
-    layout(location = 0) out vec3 volColOut; // colortex0
+    /* RENDERTARGETS: 4 */
+    layout(location = 0) out vec3 volColOut; // colortex4
 
     #if WORLD_LIGHT == 1
         noperspective in vec2 texCoord;

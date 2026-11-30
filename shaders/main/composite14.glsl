@@ -43,7 +43,7 @@
         noperspective in vec2 texCoord;
     #endif
 
-    uniform sampler2D colortex4;
+    uniform sampler2D colortex0;
 
     #include "/lib/utility/noiseFunctions.glsl"
 
@@ -54,7 +54,7 @@
         ivec2 screenTexelCoord = ivec2(gl_FragCoord.xy);
 
         // Get scene color
-        postColOut = texelFetch(colortex4, screenTexelCoord, 0).rgb;
+        postColOut = texelFetch(colortex0, screenTexelCoord, 0).rgb;
 
         #ifdef AUTO_EXPOSURE
             // Apply auto exposure by dividing it by the pixel's luminance in sRGB

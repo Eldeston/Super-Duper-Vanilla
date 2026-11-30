@@ -89,8 +89,8 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 0 */
-    layout(location = 0) out vec3 halfPostColOut; // colortex0
+    /* RENDERTARGETS: 4 */
+    layout(location = 0) out vec3 halfPostColOut; // colortex4
 
     #if defined LENS_FLARE && WORLD_LIGHT == 1
         flat in vec3 sRGBLightCol;
@@ -105,7 +105,7 @@
         uniform float halfPixelWidth;
         uniform float halfPixelHeight;
 
-        uniform sampler2D colortex0;
+        uniform sampler2D colortex4;
 
         // vec3 getBloomTile(in vec2 coords, in float invScale){
         //     // Remap to bloom tile texture coordinates
@@ -118,8 +118,8 @@
         //     vec2 bottomLeftCorner = baseCoord - pixelSize;
 
         //     // Apply box blur all tiles
-        //     return (textureLod(colortex0, bottomLeftCorner, 0).rgb + textureLod(colortex0, topRightCorner, 0).rgb +
-        //         textureLod(colortex0, vec2(bottomLeftCorner.x, topRightCorner.y), 0).rgb + textureLod(colortex0, vec2(topRightCorner.x, bottomLeftCorner.y), 0).rgb) * 0.25;
+        //     return (textureLod(colortex4, bottomLeftCorner, 0).rgb + textureLod(colortex4, topRightCorner, 0).rgb +
+        //         textureLod(colortex4, vec2(bottomLeftCorner.x, topRightCorner.y), 0).rgb + textureLod(colortex4, vec2(topRightCorner.x, bottomLeftCorner.y), 0).rgb) * 0.25;
         // }
 
         // 9‑tap tent filter
@@ -131,19 +131,19 @@
             vec2 pixelOffSet = vec2(halfPixelWidth, halfPixelHeight);
 
             // Axial neighbors
-            vec3 bloomCol0 = textureLod(colortex0, vec2(baseCoord.x + pixelOffSet.x, baseCoord.y), 0).rgb;
-            bloomCol0 += textureLod(colortex0, vec2(baseCoord.x - pixelOffSet.x, baseCoord.y), 0).rgb;
-            bloomCol0 += textureLod(colortex0, vec2(baseCoord.x, baseCoord.y + pixelOffSet.y), 0).rgb;
-            bloomCol0 += textureLod(colortex0, vec2(baseCoord.x, baseCoord.y - pixelOffSet.y), 0).rgb;
+            vec3 bloomCol0 = textureLod(colortex4, vec2(baseCoord.x + pixelOffSet.x, baseCoord.y), 0).rgb;
+            bloomCol0 += textureLod(colortex4, vec2(baseCoord.x - pixelOffSet.x, baseCoord.y), 0).rgb;
+            bloomCol0 += textureLod(colortex4, vec2(baseCoord.x, baseCoord.y + pixelOffSet.y), 0).rgb;
+            bloomCol0 += textureLod(colortex4, vec2(baseCoord.x, baseCoord.y - pixelOffSet.y), 0).rgb;
 
             vec2 topRight = baseCoord + pixelOffSet * 0.5;
             vec2 bottomLeft = baseCoord - pixelOffSet * 0.5;
 
             // Diagonals
-            vec3 bloomCol1 = textureLod(colortex0, topRight, 0).rgb;
-            bloomCol1 += textureLod(colortex0, bottomLeft, 0).rgb;
-            bloomCol1 += textureLod(colortex0, vec2(topRight.x, bottomLeft.y), 0).rgb;
-            bloomCol1 += textureLod(colortex0, vec2(bottomLeft.x, topRight.y), 0).rgb;
+            vec3 bloomCol1 = textureLod(colortex4, topRight, 0).rgb;
+            bloomCol1 += textureLod(colortex4, bottomLeft, 0).rgb;
+            bloomCol1 += textureLod(colortex4, vec2(topRight.x, bottomLeft.y), 0).rgb;
+            bloomCol1 += textureLod(colortex4, vec2(bottomLeft.x, topRight.y), 0).rgb;
 
             return (bloomCol0 + bloomCol1 * 2.0) * 0.08333333;
         }

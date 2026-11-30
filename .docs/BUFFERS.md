@@ -4,7 +4,7 @@
 
 A lane represents a render target. A station represents a shader program reading from or writing to that lane. The bus below follows the 1.3.9 shader sources and `shaders.properties`; optional stations run only when their feature is enabled.
 
-SDV uses **eight color targets** (`colortex0` to `colortex7`). Formats are declared in the commented settings block of `shaders/main/final.glsl`; buffer sizes and clear behavior come from `shaders/shaders.properties` and `final.glsl`.
+SDV uses **eight color targets** (`colortex4` to `colortex7`). Formats are declared in the commented settings block of `shaders/main/final.glsl`; buffer sizes and clear behavior come from `shaders/shaders.properties` and `final.glsl`.
 
 ## Color-Target Main Bus
 
@@ -13,7 +13,7 @@ flowchart TB
     subgraph BUS["Color-target main bus"]
         direction TB
 
-        subgraph L0["Lane: colortex0 · half resolution"]
+        subgraph L0["Lane: colortex4 · half resolution"]
             direction LR
             C1W["Composite1<br/>W: volumetric ray march"] --> C2RW["Composite2<br/>R/W: temporal accumulation"] --> C3R["Composite3<br/>R: upsample input"] --> C8W["Composite8<br/>W: bloom tiles"] --> C9["Composite9<br/>R/W: horizontal blur"] --> C10["Composite10<br/>R/W: vertical blur"] --> C11["Composite11<br/>R/W: bloom upsample + lens flare"] --> C12R["Composite12<br/>R: bloom input"]
         end
@@ -61,7 +61,7 @@ flowchart TB
 
 | Lane | Format | Payload and lifecycle | Size | Clear |
 |---|---|---|---|---|
-| `colortex0` | `R11F_G11F_B10F` | Half-resolution volumetrics, then bloom intermediates. A cloud-map texture is also bound here when `CLOUD_TYPE != 0` | `0.5 × 0.5` | No |
+| `colortex4` | `R11F_G11F_B10F` | Half-resolution volumetrics, then bloom intermediates. A cloud-map texture is also bound here when `CLOUD_TYPE != 0` | `0.5 × 0.5` | No |
 | `colortex1` | `RGB16_SNORM` | Surface normals. All-zero normals mean "no normal" and are skipped by SSAO and outlines | Full | `(0, 0, 0, 1)` |
 | `colortex2` | `RGBA8` | Albedo in RGB; SSAO in alpha after `deferred` | Full | No |
 | `colortex3` | `RGB8` | Metallic (R), smoothness (G), shading mask (B); later reused for post-processed color | Full | Default |
@@ -101,18 +101,18 @@ Which targets each gbuffer-stage program writes, from each program's `RENDERTARG
 |---|---|---|---|
 | `deferred` | `colortex1`, `colortex2`, `depthtex0` | `colortex2` | SSAO into alpha; default alpha `0.25` |
 | `deferred1` | `colortex1`, `colortex2`, `colortex3`, `colortex4`, `colortex5`, `depthtex0` | `colortex4` | Sky, SSR/SSGI reflections, outlines, SSAO application, fog |
-| `composite` | `colortex0` (cloud map), `colortex1` to `colortex5` | `colortex4` | Forward-shaded geometry reflections and fog; voxel clouds |
-| `composite1` | `depthtex0`, `shadowtex0`, `shadowtex1`, `shadowcolor0` | `colortex0` | Half-resolution volumetric ray march |
-| `composite2` | `colortex0`, `colortex6`, `depthtex0` | `colortex0`, `colortex6` | Temporal accumulation (`0.1` current, `0.9` history) |
-| `composite3` | `colortex0`, `colortex4`, `depthtex0` | `colortex4` | Upsample (nearest, `fragCoord * 0.5`), apply, clamp to non-negative |
+| `composite` | `colortex4` (cloud map), `colortex1` to `colortex5` | `colortex4` | Forward-shaded geometry reflections and fog; voxel clouds |
+| `composite1` | `depthtex0`, `shadowtex0`, `shadowtex1`, `shadowcolor0` | `colortex4` | Half-resolution volumetric ray march |
+| `composite2` | `colortex4`, `colortex6`, `depthtex0` | `colortex4`, `colortex6` | Temporal accumulation (`0.1` current, `0.9` history) |
+| `composite3` | `colortex4`, `colortex4`, `depthtex0` | `colortex4` | Upsample (nearest, `fragCoord * 0.5`), apply, clamp to non-negative |
 | `composite4` | `colortex4`, `colortex5`, `depthtex0` | `colortex4`, `colortex5` | TAA; writes previous-frame color |
 | `composite5` | `colortex4` | `colortex4` | FXAA on the HDR scene (modes 1 and 3) |
 | `composite6` | `colortex4`, `depthtex0` | `colortex4` | Motion blur |
 | `composite7` | `colortex4` (mips), `depthtex1` | `colortex4` | Depth of field |
-| `composite8` | `colortex4` (mips) | `colortex0` | Bloom tile downsample |
-| `composite9`-`10` | `colortex0` | `colortex0` | Horizontal then vertical blur |
-| `composite11` | `colortex0` | `colortex0` | Bloom upsample, lens flare |
-| `composite12` | `colortex4`, `colortex0` | `colortex4` | Apply bloom |
+| `composite8` | `colortex4` (mips) | `colortex4` | Bloom tile downsample |
+| `composite9`-`10` | `colortex4` | `colortex4` | Horizontal then vertical blur |
+| `composite11` | `colortex4` | `colortex4` | Bloom upsample, lens flare |
+| `composite12` | `colortex4`, `colortex4` | `colortex4` | Apply bloom |
 | `composite13` | `colortex4` (LOD 8), `colortex7` | `colortex7` | Auto exposure (when enabled) |
 | `composite14` | `colortex4`, `colortex7` | `colortex3` | Tonemap, grading, dithering |
 | `final` | `colortex3` | Screen | Retro, chromatic aberration, sharpening |
@@ -135,9 +135,9 @@ Direct lighting and shadow-map sampling are done forward in the gbuffers program
 
 ## Lane Rules
 
-- Buffer reuse is intentional. Iris is limited to 16 render targets, so lanes are multipurposed instead of adding more. `colortex0` is a reused intermediate: volumetrics use it before bloom reuses it later in the frame.
+- Buffer reuse is intentional. Iris is limited to 16 render targets, so lanes are multipurposed instead of adding more. `colortex4` is a reused intermediate: volumetrics use it before bloom reuses it later in the frame.
 - `colortex4` has mipmaps enabled where needed (`composite7` for DOF, `composite8` for bloom, `composite13` for exposure).
 - `colortex5` is written by `composite4` only when TAA is selected or when `PREVIOUS_FRAME` is on with SSR or SSGI. It holds the scene after TAA but before FXAA, motion blur, DOF, bloom, and tonemapping, so previous-frame reflections include volumetrics but no post effects.
 - `colortex6` is only written when volumetric lighting, shadow mapping, and the world-light path are active. At `RGB8` precision the history is quantized to 8 bits.
 - `colortex7` is only updated when `AUTO_EXPOSURE` is enabled.
-- When `CLOUD_TYPE != 0`, `shaders.properties` binds `textures/clouds.png` to `colortex0` for the `composite` and `deferred` stages (`texture.composite.colortex0`, `texture.deferred.colortex0`). It is read by `voxelClouds.glsl`. The cloud map is overwritten safely by later passes and is never used for history storage.- `colortex3` changes role after `deferred1` and `composite` consume the material data; `composite14` then writes final post color into it for `final`.
+- When `CLOUD_TYPE != 0`, `shaders.properties` binds `textures/clouds.png` to `colortex4` for the `composite` and `deferred` stages (`texture.composite.colortex4`, `texture.deferred.colortex4`). It is read by `voxelClouds.glsl`. The cloud map is overwritten safely by later passes and is never used for history storage.- `colortex3` changes role after `deferred1` and `composite` consume the material data; `composite14` then writes final post color into it for `final`.

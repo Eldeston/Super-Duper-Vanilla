@@ -55,7 +55,7 @@ vec2 volumetricClouds(in vec3 nFeetPlayerPos, in vec3 cameraPos, in float feetPl
         float cloudFog = 1.0 - startDist * invCloudFar;
 
         // Get cloud texture
-        vec2 currCloudData = texelFetch(colortex0, ivec2(startPos.xz * 0.0625) & 255, 0).xy;
+        vec2 currCloudData = texelFetch(colortex4, ivec2(startPos.xz * 0.0625) & 255, 0).xy;
 
         // Apply cloud gradiante'
         // Check if ray is inside a cloud

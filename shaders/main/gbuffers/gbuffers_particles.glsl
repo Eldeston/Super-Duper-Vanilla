@@ -98,8 +98,8 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4,3 */
-    layout(location = 0) out vec4 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0,3 */
+    layout(location = 0) out vec4 sceneColOut; // colortex0
     layout(location = 1) out vec3 materialDataOut; // colortex3
 
     flat in vec2 vertexLightMap;

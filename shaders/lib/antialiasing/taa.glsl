@@ -1,7 +1,7 @@
 // https://sugulee.wordpress.com/2021/06/21/temporal-anti-aliasingtaa-tutorial/
 vec3 textureTAA(in ivec2 screenTexelCoord){
     // Current color
-    vec3 currColor = texelFetch(colortex4, screenTexelCoord, 0).rgb;
+    vec3 currColor = texelFetch(colortex0, screenTexelCoord, 0).rgb;
     
     // Previous coord
     vec2 prevTexCoord = getPrevScreenCoord(texCoord, getDepth(depthtex0, screenTexelCoord, 0));
@@ -11,10 +11,10 @@ vec3 textureTAA(in ivec2 screenTexelCoord){
     vec3 prevColor = textureLod(colortex5, prevTexCoord, 0).rgb;
 
     // Apply clamping on the history color.
-    vec3 nearCol0 = texelFetch(colortex4, ivec2(screenTexelCoord.x - 1, screenTexelCoord.y), 0).rgb;
-    vec3 nearCol1 = texelFetch(colortex4, ivec2(screenTexelCoord.x, screenTexelCoord.y - 1), 0).rgb;
-    vec3 nearCol2 = texelFetch(colortex4, ivec2(screenTexelCoord.x + 1, screenTexelCoord.y), 0).rgb;
-    vec3 nearCol3 = texelFetch(colortex4, ivec2(screenTexelCoord.x, screenTexelCoord.y + 1), 0).rgb;
+    vec3 nearCol0 = texelFetch(colortex0, ivec2(screenTexelCoord.x - 1, screenTexelCoord.y), 0).rgb;
+    vec3 nearCol1 = texelFetch(colortex0, ivec2(screenTexelCoord.x, screenTexelCoord.y - 1), 0).rgb;
+    vec3 nearCol2 = texelFetch(colortex0, ivec2(screenTexelCoord.x + 1, screenTexelCoord.y), 0).rgb;
+    vec3 nearCol3 = texelFetch(colortex0, ivec2(screenTexelCoord.x, screenTexelCoord.y + 1), 0).rgb;
     
     vec3 boxMin = min(currColor, min(nearCol0, min(nearCol1, min(nearCol2, nearCol3))));
     vec3 boxMax = max(currColor, max(nearCol0, max(nearCol1, max(nearCol2, nearCol3))));

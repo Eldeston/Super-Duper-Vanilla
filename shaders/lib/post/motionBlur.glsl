@@ -8,7 +8,7 @@ vec3 motionBlur(in vec3 currColor, in float depth){
     
     for(uint i = 0u; i < 4u; i++){
         currScreenPos += prevPosition;
-        currColor += texelFetch(colortex4, clamp(ivec2(currScreenPos), ivec2(0), viewResolution), 0).rgb;
+        currColor += texelFetch(colortex0, clamp(ivec2(currScreenPos), ivec2(0), viewResolution), 0).rgb;
     }
 
     return currColor * 0.2;

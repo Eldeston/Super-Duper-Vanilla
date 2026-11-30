@@ -42,14 +42,14 @@ Many costs are decided before any shader code runs: buffer formats and sizes, wh
 Formats are declared in the comment block of [`final.glsl`](../shaders/main/final.glsl), which Iris reads, and sizes are set in [`shaders.properties`](../shaders/shaders.properties):
 
 ```
-size.buffer.colortex0 = 0.5 0.5
+size.buffer.colortex4 = 0.5 0.5
 size.buffer.colortex6 = 0.5 0.5
 size.buffer.colortex7 = 1 1
 ```
 
 | Target | Format | Nominal bytes per pixel | Size |
 |---|---|---:|---|
-| `colortex0` | `R11F_G11F_B10F` | 4 | Half × half |
+| `colortex4` | `R11F_G11F_B10F` | 4 | Half × half |
 | `colortex1` | `RGB16_SNORM` | 6 | Full |
 | `colortex2` | `RGBA8` | 4 | Full |
 | `colortex3` | `RGB8` | 3 | Full |
@@ -62,13 +62,13 @@ Guidelines drawn from these choices:
 
 - **Use the smallest sufficient format.** The HDR scene and previous-frame buffers use `R11F_G11F_B10F` (32 bits per pixel) instead of a 64-bit `RGBA16F`. Material and mask data fit in `RGB8`.
 - **Use reduced-resolution targets for expensive, low-frequency work.** Volumetrics, volumetric history, and bloom run at a quarter of the pixels.
-- **Reuse buffers.** Iris is limited to 16 render targets, so lanes are intentionally multipurposed. `colortex0` carries volumetrics and then bloom; `colortex3` carries material data and then final color. Before reusing a lane, confirm that no later pass still needs the old contents.
+- **Reuse buffers.** Iris is limited to 16 render targets, so lanes are intentionally multipurposed. `colortex4` carries volumetrics and then bloom; `colortex3` carries material data and then final color. Before reusing a lane, confirm that no later pass still needs the old contents.
 - **Do not clear what you overwrite.** Clearing costs bandwidth, so buffers that are always fully rewritten or hold history are not cleared:
 
 ```glsl
 // Disable to save performance
 const bool shadowcolor0Clear = false;
-const bool colortex0Clear = false;
+const bool colortex4Clear = false;
 const bool colortex2Clear = false;
 ```
 
@@ -216,11 +216,11 @@ sceneColOut = texelFetch(colortex4, screenTexelCoord, 0).rgb;
 ```glsl
 // Optimized 9x9 gaussian blur with only 5 texture fetches
 // Technique from https://www.rastergrid.com/blog/2010/09/efficient-gaussian-blur-with-linear-sampling/
-vec3 sample0 = textureLod(colortex0, vec2(texCoord.x - offSet0, texCoord.y), 0).rgb +
-    textureLod(colortex0, vec2(texCoord.x + offSet0, texCoord.y), 0).rgb;
-vec3 sample1 = textureLod(colortex0, vec2(texCoord.x - offSet1, texCoord.y), 0).rgb +
-    textureLod(colortex0, vec2(texCoord.x + offSet1, texCoord.y), 0).rgb;
-vec3 center = textureLod(colortex0, texCoord, 0).rgb;
+vec3 sample0 = textureLod(colortex4, vec2(texCoord.x - offSet0, texCoord.y), 0).rgb +
+    textureLod(colortex4, vec2(texCoord.x + offSet0, texCoord.y), 0).rgb;
+vec3 sample1 = textureLod(colortex4, vec2(texCoord.x - offSet1, texCoord.y), 0).rgb +
+    textureLod(colortex4, vec2(texCoord.x + offSet1, texCoord.y), 0).rgb;
+vec3 center = textureLod(colortex4, texCoord, 0).rgb;
 
 bloomColOut = sample0 * 0.0702702703 + sample1 * 0.3162162162 + center * 0.2270270270;
 ```
@@ -304,7 +304,7 @@ Texture fetches and buffer traffic are often the limiting factor, especially on 
 - **Touch fewer pixels.** Half-resolution buffers, one-texel buffers, and early exits all reduce the number of pixels read and written. Upsampling from a half-resolution buffer is a single nearest fetch:
 
 ```glsl
-sceneColOut += texelFetch(colortex0, ivec2(gl_FragCoord.xy * 0.5), 0).rgb * lightCol * volumetricFogDensity;
+sceneColOut += texelFetch(colortex4, ivec2(gl_FragCoord.xy * 0.5), 0).rgb * lightCol * volumetricFogDensity;
 ```
 
 - **Keep per-pixel data compact.** Normals, albedo and SSAO, and material and mask share small formats; the TODO list tracks bit packing as a further reduction.
@@ -406,7 +406,7 @@ This section helps you recognize what makes an effect expensive from its impleme
 |---|---|
 | Shadow map (`shadowMapResolution`²) | All shadow programs |
 | Full | Gbuffers, `deferred`, `deferred1`, `composite`, `composite3`–`composite7`, `composite12`, `composite14`, `final` |
-| Half × half | `composite1`, `composite2`, `composite8`–`composite11` (they write the half-resolution `colortex0` and `colortex6`) |
+| Half × half | `composite1`, `composite2`, `composite8`–`composite11` (they write the half-resolution `colortex4` and `colortex6`) |
 | One texel | `composite13` |
 
 ### Cost by Effect
