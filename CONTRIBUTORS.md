@@ -30,4 +30,4 @@
 * [Decima Engine: advances in lighting and AA (Guerrilla Games)](https://www.guerrilla-games.com/read/decima-engine-advances-in-lighting-and-aa)
 
 ## AI Assistance
-   AI tools are used only for project documentation ([DOCUMENTATION.md](DOCUMENTATION.md) and the files in [.docs](.docs)). All AI-assisted documentation is personally reviewed by [@Eldeston](https://github.com/Eldeston).
+   AI tools are used for project documentation and repeatable code implementations for accelerated development. ([DOCUMENTATION.md](DOCUMENTATION.md) and the files in [.docs](.docs)). All AI-assisted work is personally reviewed by [@Eldeston](https://github.com/Eldeston).

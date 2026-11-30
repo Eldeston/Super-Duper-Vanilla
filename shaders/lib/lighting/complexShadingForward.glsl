@@ -20,37 +20,36 @@
 
         // Hand doesn't need the bias as it is squished and close to the camera so we can totally skip it
         #if !defined HAND && !defined HAND_WATER
-            #ifdef SHADOW_FILTER
-                // Normal offset in shadow map pixels
-                const float BIAS_FACTOR = shadowMapPixelSize * 4.0;
-            #else
-                // Normal offset in shadow map pixels
-                const float BIAS_FACTOR = shadowMapPixelSize * 2.0;
-            #endif
-
+            // Normal offset in shadow map pixels
+            const float BIAS_FACTOR = shadowMapPixelSize * 2.0;
             // Distortion error multiplier
-            const float DISTORT_ERROR = 4.0;
+            const float DISTORT_ERROR = shadowMapPixelSize * 0.75;
 
             // Since we already have NLZ, we just need NLX and NLY to complete the shadow normal. mat3(shadowModelView) * normal
             float NLX = dot(normal, vec3(shadowModelView[0].x, shadowModelView[1].x, shadowModelView[2].x));
             float NLY = dot(normal, vec3(shadowModelView[0].y, shadowModelView[1].y, shadowModelView[2].y));
 
+            float sqrdNLZ = abs(NLZ) * NLZ;
+            // This is for reducing "shadow leaking"
+            float sinT = sqrt(1.0 - max(sqrdNLZ, 0.0));
             // In this equation, Z accounts for the distortion error only, XY only handles the slope-normal bias
-            float slopeZ = (distortShape + 1.0) * abs(NLZ) * NLZ * shadowProjection[2].z;
+            float slopeZ = distortShape * -sqrdNLZ * DISTORT_ERROR;
 
             // Offset xy in pixel offsets, while the Z accounts for the distortion error
-            shdPos += vec3(vec2(NLX, NLY), slopeZ * DISTORT_ERROR) * BIAS_FACTOR;
+            shdPos += vec3(vec2(NLX, NLY) * sinT * BIAS_FACTOR, slopeZ);
         #endif
 
-        // Cave light leak fix
+        // Shadow horizon fade
         float shdFactor = shdFade;
 
         #if defined PARALLAX_OCCLUSION && defined PARALLAX_SHADOW
+            // POM shadows
             shdFactor *= parallaxShd;
         #endif
 
         #if defined TERRAIN || defined WATER
-            // if(isEyeInWater == 0) shdFactor *= min(1.0, (lmCoord.y + eyeBrightFact) * 4.0);
+            // Cave light leak fix
+            if(isEyeInWater == 0) shdFactor *= min(1.0, (lmCoord.y + eyeBrightFact) * 16.0);
         #endif
 
         // Removes the extra blobs at the edges occurring from shadow distortion
@@ -117,14 +116,14 @@
         #else
             // Use more samples for subsurface scattering
             if(isSubSurface){
-                vec3 shdCol = cubed(1.0 - (NLZ * 0.5 + 0.5) * getShdCol(shdPos)) * shdFactor;
+                vec3 shdCol = getShdCol(shdPos) * ((NLZ * 0.5 + 0.5) * shdFactor);
                 // Calculate the subsurface shadow color based on albedo
                 vec3 albedoCoEff = (5.0 * maxOf(albedo)) / albedo;
                 // Normalize the shadow color and apply shdFactor
                 vec3 shadowTint = shdCol / (0.0001 + maxOf(shdCol));
 
                 // Calculate the shadow color with an extinction coefficient based on the albedo
-                return exp2(-shdCol * albedoCoEff) * shadowTint;
+                return exp2((shdCol - 1.0) * albedoCoEff) * shadowTint;
             }
 
             return getShdCol(shdPos) * (shdFactor * NLZ);
