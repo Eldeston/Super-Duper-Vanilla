@@ -180,6 +180,9 @@
         // Prevents overdraw
         if(far > vertexViewDist){ discard; return; }
 
+        // Fix for Distant Horizons translucents rendering over real geometry
+        if(getDepth(depthtex0, ivec2(gl_FragCoord.xy), 0) != 1.0){ discard; return; }
+
         vec2 noiseCol = texelFetch(noisetex, ivec2(surfaceNoiseUV) & 255, 0).xy;
         float dhNoise = (noiseCol.x + noiseCol.y) * 0.2 + 0.8;
 

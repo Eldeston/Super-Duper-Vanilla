@@ -190,7 +190,7 @@
 
     void main(){
         // Prevents overdraw
-        if(true){ discard; return; }
+        if(far > vertexViewDist){ discard; return; }
 
         // Fix for Distant Horizons translucents rendering over real geometry
         if(getDepth(depthtex0, ivec2(gl_FragCoord.xy), 0) != 1.0){ discard; return; }
