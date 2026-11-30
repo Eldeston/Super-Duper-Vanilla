@@ -249,17 +249,14 @@
         // Alpha test, discard and return immediately
         if(material.albedo.a < ALPHA_THRESHOLD) return; 
 
-        if(true){
+        if(blockId == 11102 || blockId == 12100){
             // Fast depth linearization by DrDesten
             // Not great, but plausible for most scenarios
-            float blockDelta = near / (1.0 - gl_FragCoord.z) - near / (1.0 - texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).x);
+            float blockDelta = near / (1.0 - abs(gl_FragCoord.z)) - near / (1.0 - abs(texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).x));
             float blockDepth = clamp(blockDelta, -far, 0) + 0.125;
 
-            // Get the depth outline for the nether portal and water foam
-            float edgeBrightness = exp2(blockDepth * 8.0);
-
             // Water
-            if(true){
+            if(blockId == 11102){
                 float waterNoise = WATER_BRIGHTNESS;
 
                 #if defined WATER_NORMAL
@@ -291,12 +288,12 @@
 
                 #ifdef WATER_FOAM
                     // Probably needs more work
-                    material.albedo = min(vec4(1), material.albedo + min(0.66666667, edgeBrightness * 0.66666667));
+                    material.albedo = min(vec4(1), material.albedo + min(0.66666667, exp2(blockDepth * 8.0) * 0.66666667));
                 #endif
             }
 
             // Nether portal
-            else material.albedo.rgb = min(vec3(1), material.albedo.rgb * (0.5 + edgeBrightness * 2.0));
+            else material.albedo.rgb = min(vec3(1), material.albedo.rgb * (0.5 + exp2(blockDepth * 8.0) * 2.0));
         }
 
         material.albedo.rgb = toLinear(material.albedo.rgb);
