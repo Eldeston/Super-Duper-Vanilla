@@ -111,7 +111,7 @@
             #if defined WATER_STYLIZE_ABSORPTION || defined WATER_FOAM
                 // Water color and foam. Fast depth linearization by DrDesten
                 float blockDelta = 16.0 / (1.0 - gl_FragCoord.z) - 16.0 / (1.0 - texelFetch(vxDepthTexOpaque, ivec2(gl_FragCoord.xy), 0).x);
-                float blockDepth = clamp(blockDelta, -48000.0, 0) + 0.125;
+                float blockDepth = clamp(blockDelta, -48000, 0) + 0.125;
             #endif
 
             #ifdef WATER_STYLIZE_ABSORPTION

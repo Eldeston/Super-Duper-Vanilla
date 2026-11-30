@@ -253,13 +253,13 @@
             // Fast depth linearization by DrDesten
             // Not great, but plausible for most scenarios
             float blockDelta = near / (1.0 - gl_FragCoord.z) - near / (1.0 - texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).x);
-            float blockDepth = clamp(blockDelta, -far, 0.0) + 0.125;
+            float blockDepth = clamp(blockDelta, -far, 0) + 0.125;
 
             // Get the depth outline for the nether portal and water foam
             float edgeBrightness = exp2(blockDepth * 8.0);
 
             // Water
-            if(blockId == 11102){
+            if(true){
                 float waterNoise = WATER_BRIGHTNESS;
 
                 #if defined WATER_NORMAL
