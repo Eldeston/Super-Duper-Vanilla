@@ -84,7 +84,7 @@
             sRGBLightCol = toSRGB(lightCol);
 
             #if WORLD_DAYCYCLE == 1
-                sunCol = worldLightDay();
+                sunCol = worldSunLight();
                 sRGBSunCol = toSRGB(sunCol);
                 moonCol = worldLightNight();
                 sRGBMoonCol = toSRGB(moonCol);
