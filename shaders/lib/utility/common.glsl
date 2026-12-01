@@ -8,6 +8,9 @@
 // Certain RP artists mistakingly add additional alpha to nontranslucent textures
 #define ALPHA_THRESHOLD 0.1
 
+#define _MACRO_CONCAT(prefix, suffix) prefix##suffix
+#define MACRO_CONCAT(prefix, suffix) _MACRO_CONCAT(prefix, suffix)
+
 // Saturate/clamp functions
 float saturate(in float x){ return clamp(x, 0.0, 1.0); }
 vec2 saturate(in vec2 x){ return clamp(x, vec2(0), vec2(1)); }

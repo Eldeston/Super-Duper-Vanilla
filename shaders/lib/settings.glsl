@@ -173,7 +173,7 @@ const vec3 blockLightColor = vec3(BLOCKLIGHT_R, BLOCKLIGHT_G, BLOCKLIGHT_B) * (B
 /// -------------------------------- /// Secret settings /// -------------------------------- ///
 
 #define COLOR_MODE 0 // Albedo color mode. White mode makes everything white. Black mode makes everything black. Foliage mode shows only foliage colors. Keeps materials on. [0 1 2 3]
-#define NOISE_SPEED 8 // The speed in which the noise randomises each frame. Useful for TAA. This effect is visible only when TAA is enabled. [2 4 8 16 32]
+#define BUFFER_VIEW 3 // The speed in which the noise randomises each frame. Useful for TAA. This effect is visible only when TAA is enabled. [0 1 2 3 4 5 6 7]
 
 /// -------------------------------- /// Physics mod settings /// -------------------------------- ///
 

@@ -76,14 +76,9 @@
 
     uniform float far;
 
-    uniform sampler2D depthtex0;
-
     void main(){
         // Prevents overdraw
         if(far > vertexViewDist){ discard; return; }
-
-        // Fix for Distant Horizons translucents rendering over real geometry
-        if(getDepth(depthtex0, ivec2(gl_FragCoord.xy), 0) != 1.0){ discard; return; }
 
         // Get albedo color
         vec4 albedo = vertexColor;

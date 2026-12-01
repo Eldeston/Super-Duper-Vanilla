@@ -5,9 +5,7 @@
 //   End (1):       WORLD1
 //   Nether (-1):   WORLDn1
 
-#define _WORLD_CONCAT(prefix, suffix) prefix##suffix
-#define WORLD_CONCAT(prefix, suffix) _WORLD_CONCAT(prefix, suffix)
-#define W_SYM(suffix) WORLD_CONCAT(WORLD_PREFIX, suffix)
+#define W_SYM(suffix) MACRO_CONCAT(WORLD_PREFIX, suffix)
 
 /* ----- World Flags (0 or 1) ----- */
 

@@ -32,6 +32,8 @@
     // Final scene color out
     layout(location = 0) out vec3 finalColOut;
 
+    noperspective in vec2 texCoord;
+
     /*
     Buffer settings, the compiler will attempt to read the commented lines:
 
@@ -65,9 +67,10 @@
     const bool colortex6Clear = false;
     const bool colortex7Clear = false;
 
-    noperspective in vec2 texCoord;
+    // Buffer debugging when changing buffer views
+    #define BUFFER_SET MACRO_CONCAT(colortex, BUFFER_VIEW)
 
-    uniform sampler2D colortex3;
+    uniform sampler2D BUFFER_SET;
 
     #if (ANTI_ALIASING != 0 && defined SHARPEN_FILTER) || defined CHROMATIC_ABERRATION || defined RETRO_FILTER
         uniform float viewWidth;
@@ -80,8 +83,8 @@
             vec2 topRightCorner = uv + pixelSize;
             vec2 bottomLeftCorner = uv - pixelSize;
 
-            vec3 blur = textureLod(colortex3, bottomLeftCorner, 0).rgb + textureLod(colortex3, topRightCorner, 0).rgb +
-                textureLod(colortex3, vec2(bottomLeftCorner.x, topRightCorner.y), 0).rgb + textureLod(colortex3, vec2(topRightCorner.x, bottomLeftCorner.y), 0).rgb;
+            vec3 blur = textureLod(BUFFER_SET, bottomLeftCorner, 0).rgb + textureLod(BUFFER_SET, topRightCorner, 0).rgb +
+                textureLod(BUFFER_SET, vec2(bottomLeftCorner.x, topRightCorner.y), 0).rgb + textureLod(BUFFER_SET, vec2(topRightCorner.x, bottomLeftCorner.y), 0).rgb;
             
             return color * 2.0 - blur * 0.25;
         }
@@ -104,12 +107,12 @@
             vec2 chromaStrength = ((texCoord - 0.5) * ABERRATION_PIXEL_SIZE) * pixelSize;
 
             finalColOut = vec3(
-                textureLod(colortex3, texCoord - chromaStrength, 0).r,
-                textureLod(colortex3, texCoord, 0).g,
-                textureLod(colortex3, texCoord + chromaStrength, 0).b
+                textureLod(BUFFER_SET, texCoord - chromaStrength, 0).r,
+                textureLod(BUFFER_SET, texCoord, 0).g,
+                textureLod(BUFFER_SET, texCoord + chromaStrength, 0).b
             );
         #else
-            finalColOut = textureLod(colortex3, texCoord, 0).rgb;
+            finalColOut = textureLod(BUFFER_SET, texCoord, 0).rgb;
         #endif
 
         #if ANTI_ALIASING != 0 && defined SHARPEN_FILTER
