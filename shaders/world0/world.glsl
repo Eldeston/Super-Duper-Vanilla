@@ -33,7 +33,7 @@
 #define WORLD0_STAR_CI 4.0 // Constant star intensity [0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 6.0 8.0 10.0 12.0 14.0 16.0]
 #define WORLD0_STAR_DI 0.0 // Star day intensity [0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 6.0 8.0 10.0 12.0 14.0 16.0]
 #define WORLD0_STAR_NI 4.0 // Star night intensity [0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 6.0 8.0 10.0 12.0 14.0 16.0]
-#define WORLD0_STAR_TI 2.0 // Star twilight intensity [0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 6.0 8.0 10.0 12.0 14.0 16.0]
+#define WORLD0_STAR_TI 1.0 // Star twilight intensity [0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 6.0 8.0 10.0 12.0 14.0 16.0]
 
 // Only when the light flag is enabled.
 #define WORLD0_LIGHT_CR 255 // Constant light red value [3 6 9 12 15 18 21 24 27 30 33 36 39 42 45 48 51 54 57 60 63 66 69 72 75 78 81 84 87 90 93 96 99 102 105 108 111 114 117 120 123 126 129 132 135 138 141 144 147 150 153 156 159 162 165 168 171 174 177 180 183 186 189 192 195 198 201 204 207 210 213 216 219 222 225 228 231 234 237 240 243 246 249 252 255]
