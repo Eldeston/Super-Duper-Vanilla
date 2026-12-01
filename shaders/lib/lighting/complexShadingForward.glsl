@@ -60,10 +60,7 @@
             if(!isSubSurface) return vec3(shdFactor * NLZ);
 
             // Approximate subsurface scattering shadowing
-            float approxShd = cubed(1.0 - (NLZ * 0.5 + 0.5) * shdFactor) * 5.0;
-            vec3 approxCol = (-approxShd * maxOf(albedo)) / albedo;
-
-            return NLZ * (1.0 - ss) + exp2(approxCol);
+            return getSubSurfaceShd(albedo, min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1) * shdFactor);
         }
 
         // Sample shadows, reduce whenever possible
@@ -88,23 +85,20 @@
                     // Switch between 1 block unit and shadow map pixel offset for shadows
                     float offSetSize = mix(shadowDistanceInv, shadowMapPixelSize, subSurfaceFactor);
                     // Sample the shadow map with the offset size and dither
-                    vec3 shdCol = getShdCol(shdPos, dither, offSetSize, 4u) * shdFactor;
+                    vec4 shdColVis = getShdColVis(shdPos, dither, offSetSize, 4u);
+                    // Approximating the additional diffuse shading for SSS
+                    float approxSSS = min(squared(NLZ * 0.5 + 0.5) * 2.0, 1);
+                    shdColVis.a = mix(shdColVis.a, approxSSS, approxSSS);
                 #else
                     #if ANTI_ALIASING >= 2
-                        vec3 shdCol = getShdCol(shdPos, dither, shadowMapPixelSize, 1u) * shdFactor;
+                        vec4 shdColVis = getShdColVis(shdPos, dither, shadowMapPixelSize, 1u) * min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
                     #else
-                        vec3 shdCol = getShdCol(shdPos, dither, shadowMapPixelSize, 2u) * shdFactor;
+                        vec4 shdColVis = getShdColVis(shdPos, dither, shadowMapPixelSize, 2u) * min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
                     #endif
                 #endif
 
-                // Calculate the subsurface shadow color based on albedo
-                vec3 albedoCoEff = (5.0 * maxOf(albedo)) / albedo;
-                // Normalize the shadow color and apply shdFactor
-                vec3 shadowTint = shdCol / (0.0001 + maxOf(shdCol));
-
-                // Calculate the shadow color with an extinction coefficient based on the albedo
-                // Fix nan issues (?) when a subsurface item is behind a transparent object
-                return max(vec3(0), exp2((shdCol - 1.0) * albedoCoEff)) * shadowTint;
+                // Wrapped lighting dims faces turned away from the light
+                return getSubSurfaceShd(albedo, shdColVis * shdFactor);
             }
 
             // Apply diffuse shadowing for non-subsurface scattering materials
@@ -114,17 +108,8 @@
                 return getShdCol(shdPos, dither, shadowMapPixelSize, 2u) * (shdFactor * NLZ);
             #endif
         #else
-            // Use more samples for subsurface scattering
-            if(isSubSurface){
-                vec3 shdCol = getShdCol(shdPos) * ((NLZ * 0.5 + 0.5) * shdFactor);
-                // Calculate the subsurface shadow color based on albedo
-                vec3 albedoCoEff = (5.0 * maxOf(albedo)) / albedo;
-                // Normalize the shadow color and apply shdFactor
-                vec3 shadowTint = shdCol / (0.0001 + maxOf(shdCol));
-
-                // Calculate the shadow color with an extinction coefficient based on the albedo
-                return exp2((shdCol - 1.0) * albedoCoEff) * shadowTint;
-            }
+            // Approximate subsurface scattering
+            if(isSubSurface) return getSubSurfaceShd(albedo, getShdColVis(shdPos) * (min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1) * shdFactor));
 
             return getShdCol(shdPos) * (shdFactor * NLZ);
         #endif
@@ -187,13 +172,8 @@ vec4 complexShadingForward(in dataPBR material, in vec2 lmCoord, in vec3 feetPla
 
             vec3 shdCol = vec3(shdFactor * dirLight);
 
-            if(isSubSurface){
-                // Approximate subsurface scattering shadowing
-                float approxShd = cubed(1.0 - (NLZ * 0.5 + 0.5) * shdFactor) * 5.0;
-                vec3 approxCol = (-approxShd * maxOf(material.albedo.rgb)) / material.albedo.rgb;
-
-                shdCol = dirLight * (1.0 - material.ss) + exp2(approxCol);
-            }
+            // Approximate subsurface scattering shadowing
+            if(isSubSurface) shdCol = getSubSurfaceShd(material.albedo.rgb, min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1) * shdFactor);
         #endif
 
         if(isSubSurface){
