@@ -62,10 +62,10 @@ flowchart TB
 | Lane | Format | Payload and lifecycle | Size | Clear |
 |---|---|---|---|---|
 | `colortex0` | `R11F_G11F_B10F` | HDR scene color through shading and post-processing | Full | `(0, 0, 0, 1)` |
-| `colortex4` | `R11F_G11F_B10F` | Half-resolution volumetrics, then bloom intermediates. A cloud-map texture is also bound here when `CLOUD_TYPE != 0` | `0.5 × 0.5` | No |
 | `colortex1` | `RGB16_SNORM` | Surface normals. All-zero normals mean "no normal" and are skipped by SSAO and outlines | Full | `(0, 0, 0, 1)` |
 | `colortex2` | `RGBA8` | Albedo in RGB; SSAO in alpha after `deferred` | Full | No |
 | `colortex3` | `RGB8` | Metallic (R), smoothness (G), shading mask (B); later reused for post-processed color | Full | Default |
+| `colortex4` | `R11F_G11F_B10F` | Half-resolution volumetrics, then bloom intermediates. A cloud-map texture is also bound here when `CLOUD_TYPE != 0` | `0.5 × 0.5` | No |
 | `colortex5` | `R11F_G11F_B10F` | Previous-frame scene color for TAA, SSR, and SSGI | Full | No |
 | `colortex6` | `RGB8` | Half-resolution volumetric history | `0.5 × 0.5` | No |
 | `colortex7` | `R16F` | Auto exposure state, read from texel `(0, 0)` | `1 × 1` | No |
