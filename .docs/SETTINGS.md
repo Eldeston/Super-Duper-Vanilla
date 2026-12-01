@@ -46,7 +46,7 @@ These are profile assignments, not a second set of base defaults. The complete d
 | UI label | Setting | Meaning |
 |---|---|---|
 | Color mode | `COLOR_MODE` | `0` Off, `1` White Mode, `2` Black Mode, `3` Foliage Mode |
-| Noise speed | `NOISE_SPEED` | Temporal noise update speed |
+| Buffer view | `BUFFER_VIEW` | Debug render target and depth texture view; `0` to `7` are colortexes, `-1` to `-3` are depth textures, `-4` is shadow color, and `-5` to `-6` are Distant Horizons depth textures |
 
 ## Post
 
