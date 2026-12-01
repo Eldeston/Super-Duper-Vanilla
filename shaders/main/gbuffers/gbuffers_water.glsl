@@ -247,7 +247,7 @@
         getPBR(material, blockId);
         
         // Alpha test, discard and return immediately
-        if(material.albedo.a < ALPHA_THRESHOLD) return; 
+        if(material.albedo.a < ALPHA_THRESHOLD) return;
 
         if(blockId == 11102 || blockId == 12100){
             // Fast depth linearization by DrDesten

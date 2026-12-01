@@ -67,9 +67,29 @@
     const bool colortex6Clear = false;
     const bool colortex7Clear = false;
 
-    // Buffer debugging when changing buffer views
-    #define BUFFER_SET MACRO_CONCAT(colortex, BUFFER_VIEW)
+    // Deliberately throw an error when the mod is unavailable for debug
+    #if (BUFFER_VIEW == -5 || BUFFER_VIEW == -6) && !defined DISTANT_HORIZONS
+        #error "This buffer view needs Distant Horizons. Pick another Buffer view."
+    #endif
 
+    // Buffer debugging when changing buffer views
+    #if BUFFER_VIEW >= 0
+        #define BUFFER_SET MACRO_CONCAT(colortex, BUFFER_VIEW)
+    #elif BUFFER_VIEW == -1
+        #define BUFFER_SET depthtex0
+    #elif BUFFER_VIEW == -2
+        #define BUFFER_SET depthtex1
+    #elif BUFFER_VIEW == -3
+        #define BUFFER_SET depthtex2
+    #elif BUFFER_VIEW == -4
+        #define BUFFER_SET shadowcolor0
+    #elif BUFFER_VIEW == -5
+        #define BUFFER_SET dhDepthTex0
+    #elif BUFFER_VIEW == -6
+        #define BUFFER_SET dhDepthTex1
+    #endif
+
+    // WOHOOOO FINAL BUFFER
     uniform sampler2D BUFFER_SET;
 
     #if (ANTI_ALIASING != 0 && defined SHARPEN_FILTER) || defined CHROMATIC_ABERRATION || defined RETRO_FILTER
