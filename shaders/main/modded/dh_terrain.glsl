@@ -174,6 +174,7 @@
     #include "/lib/dimension/skyAdapter.glsl"
     #include "/lib/dimension/lightAdapter.glsl"
 
+    #include "/lib/lighting/subsurfaceScattering.glsl"
     #include "/lib/modded/distantHorizons+voxy/complexShadingLOD.glsl"
 
     void main(){

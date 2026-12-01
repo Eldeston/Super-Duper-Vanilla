@@ -204,6 +204,7 @@
     #include "/lib/dimension/skyAdapter.glsl"
     #include "/lib/dimension/lightAdapter.glsl"
 
+    #include "/lib/lighting/subsurfaceScattering.glsl"
     #include "/lib/lighting/complexShadingForward.glsl"
 
     float getEndStarField(in vec2 uv, in float time){
