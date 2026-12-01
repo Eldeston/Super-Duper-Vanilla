@@ -1,4 +1,4 @@
-## Language format v1.1.5
+## Language format v1.1.6
 ## All other .lang files must update to the latest language format version on this main .lang file
 
 ## Profiles
@@ -11,7 +11,7 @@ profile.HIGH = High
 profile.ULTRA = Ultra
 
 screen.DEBUG = Super Duper Vanilla v1.3.9
-screen.DEBUG.comment = Developed by §aEldeston§r, presented by §bFlameRender (C) Studios§r. §dClick me to open more settings: color mode and noise speed.§r
+screen.DEBUG.comment = Developed by §aEldeston§r, presented by §bFlameRender (C) Studios§r. §dClick me to open developer settings.§r
     option.COLOR_MODE = Color mode
     option.COLOR_MODE.comment = Changes the §dalbedo color mode§r: Off, White Mode, Black Mode or Foliage Mode.
         value.COLOR_MODE.0 = OFF
@@ -19,8 +19,8 @@ screen.DEBUG.comment = Developed by §aEldeston§r, presented by §bFlameRender 
         value.COLOR_MODE.2 = Black Mode
         value.COLOR_MODE.3 = Foliage Mode
 
-    option.NOISE_SPEED = Noise speed
-    option.NOISE_SPEED.comment = Changes the §dtemporal noise speed§r.
+    option.BUFFER_VIEW = Buffer view
+    option.BUFFER_VIEW.comment = Debug buffer views from the shader. This changes the final buffer view.
 
 screen.POST = Post
 screen.POST.comment = Post-processing effects: outlines, anti-aliasing, retro filter, and image sharpening.
