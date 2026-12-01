@@ -196,13 +196,21 @@
         // Fix for Distant Horizons translucents rendering over real geometry
         if(getDepth(depthtex0, ivec2(gl_FragCoord.xy), 0) != 1.0){ discard; return; }
 
-        vec2 noiseCol = texelFetch(noisetex, ivec2(surfaceNoiseUV) & 255, 0).xy;
-        float dhNoise = (noiseCol.x + noiseCol.y) * 0.2 + 0.8;
-
         // Declare materials
         dataPBR material;
         material.normal = vertexNormal;
-        material.albedo = vec4(min(vertexColor * dhNoise, vec3(1)), 1);
+
+        #ifdef DISTANT_HORIZONS_TEXTURES
+            if(dh_hasTexture()){
+                vec4 rawAlbedo = dh_sampleTexture();
+                rawAlbedo.rgb = rawAlbedo.rgb * vertexColor * 2.0;
+                material.albedo = vec4(min(rawAlbedo.rgb, vec3(1)), 1);
+            }
+        #else
+            vec2 noiseCol = texelFetch(noisetex, ivec2(surfaceNoiseUV) & 255, 0).xy;
+            float dhNoise = (noiseCol.x + noiseCol.y) * 0.2 + 0.8;
+            material.albedo = vec4(min(vertexColor * dhNoise, vec3(1)), 1);
+        #endif
 
         #if COLOR_MODE == 1
             material.albedo.rgb = vec3(1);
