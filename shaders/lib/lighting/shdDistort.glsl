@@ -3,11 +3,11 @@ float getDistortShape(in vec2 shdPos){
     // Should probably swap the shape or calculations
     // to reduce artifacts caused by the distortion
 
-    return length(shdPos) * 0.9 + 0.1;
+    // return length(shdPos) * 0.9 + 0.1;
     // return sqrt(sqrt(sumOf(squared(squared(shdPos)))));
 
-    // vec2 absSquare = abs(shdPos.xy);
-    // return smoothMax(absSquare.x, absSquare.y, 16.0);
+    vec2 absSquare = abs(shdPos.xy);
+    return smoothMax(absSquare.x, absSquare.y, 16.0) * 0.9 + 0.1;
 }
 
 // Clip space range [-1, 1]

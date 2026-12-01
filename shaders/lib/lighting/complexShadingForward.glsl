@@ -23,7 +23,7 @@
             // Normal offset in shadow map pixels
             const float BIAS_FACTOR = shadowMapPixelSize * 2.0;
             // Distortion error multiplier
-            const float DISTORT_ERROR = shadowMapPixelSize * 0.75;
+            const float DISTORT_ERROR = shadowMapPixelSize * 64.0;
 
             // Since we already have NLZ, we just need NLX and NLY to complete the shadow normal. mat3(shadowModelView) * normal
             float NLX = dot(normal, vec3(shadowModelView[0].x, shadowModelView[1].x, shadowModelView[2].x));
@@ -31,12 +31,12 @@
 
             float sqrdNLZ = abs(NLZ) * NLZ;
             // This is for reducing "shadow leaking"
-            float sinT = sqrt(1.0 - max(sqrdNLZ, 0.0));
+            float sinNL = sqrt(1.0 - max(sqrdNLZ, 0.0));
             // In this equation, Z accounts for the distortion error only, XY only handles the slope-normal bias
-            float slopeZ = distortShape * -sqrdNLZ * DISTORT_ERROR;
+            float slopeZ = distortShape * NLZ * DISTORT_ERROR;
 
             // Offset xy in pixel offsets, while the Z accounts for the distortion error
-            shdPos += vec3(vec2(NLX, NLY) * sinT * BIAS_FACTOR, slopeZ);
+            shdPos += vec3(vec2(NLX, NLY) * sinNL * BIAS_FACTOR, slopeZ * shadowProjection[2].z);
         #endif
 
         // Shadow horizon fade
