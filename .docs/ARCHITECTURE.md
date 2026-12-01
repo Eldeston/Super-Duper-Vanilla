@@ -22,7 +22,7 @@
 
 | Metric | Value | Notes |
 |--------|-------|-------|
-| Color Targets | 8 | `colortex4` to `colortex7`; `colortex4` and `colortex6` are half width and half height, `colortex7` is a single texel |
+| Color Targets | 8 | `colortex0` to `colortex7`; `colortex4` and `colortex6` are half width and half height, `colortex7` is a single texel |
 | Rendering Stages | 5 | Shadow → Gbuffers → Deferred → Composite → Final |
 | Deferred Programs | 2 | `deferred` (SSAO) and `deferred1` |
 | Composite Programs | 15 | `composite` and `composite1`–`composite14`; some are conditional |
@@ -108,11 +108,11 @@ Super Duper Vanilla uses eight color targets. Their formats, contents, and read/
 ```mermaid
 graph LR
     subgraph "Framebuffer Types"
-        col0["colortex4<br/>R11F_G11F_B10F<br/>half resolution"]
+        col0["colortex0<br/>R11F_G11F_B10F<br/>HDR scene"]
         col1["colortex1<br/>RGB16_SNORM"]
         col2["colortex2<br/>RGBA8"]
         col3["colortex3<br/>RGB8"]
-        col4["colortex4<br/>R11F_G11F_B10F"]
+        col4["colortex4<br/>R11F_G11F_B10F<br/>half resolution"]
         col5["colortex5<br/>R11F_G11F_B10F"]
         col6["colortex6<br/>RGB8<br/>half resolution"]
         col7["colortex7<br/>R16F<br/>1x1"]
@@ -134,11 +134,11 @@ graph LR
 
 | Buffer | Format | Current use | Resolution / lifecycle |
 |--------|--------|-------------|-----------------------|
-| **colortex4** | R11F_G11F_B10F | Volumetrics, then bloom intermediates; cloud map is bound here for selected programs | Half width and half height; reused across passes |
+| **colortex0** | R11F_G11F_B10F | HDR scene color | Full view dimensions; never resized (see [BUFFERS.md](BUFFERS.md)) |
 | **colortex1** | RGB16_SNORM | Surface normals | Full view dimensions |
 | **colortex2** | RGBA8 | Albedo and SSAO data | Full view dimensions |
 | **colortex3** | RGB8 | Metallic, smoothness, and shading mask; later post-processed color | Full view dimensions; reused across stages |
-| **colortex4** | R11F_G11F_B10F | HDR scene color | Full view dimensions |
+| **colortex4** | R11F_G11F_B10F | Volumetrics, then bloom intermediates; cloud map is bound here for selected programs | Half width and half height; reused across passes |
 | **colortex5** | R11F_G11F_B10F | Previous-frame scene color for TAA, SSR, and SSGI | Full view dimensions; history persists when used |
 | **colortex6** | RGB8 | Volumetric-light history | Half width and height; read and written by `composite2` |
 | **colortex7** | R16F | Auto exposure state | Single texel; updated by `composite13` |
@@ -179,7 +179,7 @@ See [PROGRAMS.md](PROGRAMS.md) for the shadow program list and responsibilities.
 
 **Characteristics**:
 - Programs run in three groups: before deferred (solid), mixed (forward-shaded geometry), and before composite (translucent and special)
-- Writes the HDR scene (`colortex4`), and for most complex programs normals, albedo, and material data (`colortex1`–`colortex3`)
+- Writes the HDR scene (`colortex0`), and for most complex programs normals, albedo, and material data (`colortex1`–`colortex3`)
 - Complex programs perform direct lighting and shadow sampling in the same pass
 - Handles entities, particles, blocks, weather, and LOD terrain (Distant Horizons and Voxy)
 - With TAA (`ANTI_ALIASING == 2`), most vertex shaders apply an 8-sample projection jitter

@@ -49,11 +49,11 @@ size.buffer.colortex7 = 1 1
 
 | Target | Format | Nominal bytes per pixel | Size |
 |---|---|---:|---|
-| `colortex4` | `R11F_G11F_B10F` | 4 | Half × half |
+| `colortex0` | `R11F_G11F_B10F` | 4 | Full |
 | `colortex1` | `RGB16_SNORM` | 6 | Full |
 | `colortex2` | `RGBA8` | 4 | Full |
 | `colortex3` | `RGB8` | 3 | Full |
-| `colortex4` | `R11F_G11F_B10F` | 4 | Full |
+| `colortex4` | `R11F_G11F_B10F` | 4 | Half × half |
 | `colortex5` | `R11F_G11F_B10F` | 4 | Full |
 | `colortex6` | `RGB8` | 3 | Half × half |
 | `colortex7` | `R16F` | 2 | 1 × 1 |
@@ -62,6 +62,7 @@ Guidelines drawn from these choices:
 
 - **Use the smallest sufficient format.** The HDR scene and previous-frame buffers use `R11F_G11F_B10F` (32 bits per pixel) instead of a 64-bit `RGBA16F`. Material and mask data fit in `RGB8`.
 - **Use reduced-resolution targets for expensive, low-frequency work.** Volumetrics, volumetric history, and bloom run at a quarter of the pixels.
+- **Never resize `colortex0`.** The main scene target must stay full-resolution; resizing it broke the depth texture on macOS (see [BUFFERS.md](BUFFERS.md)). Half-resolution work belongs on `colortex4` and `colortex6`.
 - **Reuse buffers.** Iris is limited to 16 render targets, so lanes are intentionally multipurposed. `colortex4` carries volumetrics and then bloom; `colortex3` carries material data and then final color. Before reusing a lane, confirm that no later pass still needs the old contents.
 - **Do not clear what you overwrite.** Clearing costs bandwidth, so buffers that are always fully rewritten or hold history are not cleared:
 
@@ -72,9 +73,9 @@ const bool colortex4Clear = false;
 const bool colortex2Clear = false;
 ```
 
-`colortex5`, `colortex6`, and `colortex7` are also not cleared because they hold history. `colortex1` and `colortex4` keep their clears to prevent artifacts; do not disable the clears of the main HDR scene and normals.
+`colortex5`, `colortex6`, and `colortex7` are also not cleared because they hold history. `colortex0` and `colortex1` keep their clears to prevent artifacts; do not disable the clears of the main HDR scene and normals.
 
-- **Enable mipmaps only where a pass samples them.** A buffer must be declared mipmapped by force before `textureLod` can use its mip levels (`colortex4MipmapEnabled` in `composite7` and `composite8`). Mip generation has a cost, so do not declare it for buffers that do not need it.
+- **Enable mipmaps only where a pass samples them.** A buffer must be declared mipmapped by force before `textureLod` can use its mip levels (`colortex0MipmapEnabled` in `composite7` and `composite8`). Mip generation has a cost, so do not declare it for buffers that do not need it.
 
 **Nominal VRAM.** Per full-resolution pixel the color targets total about 22.75 bytes: `6 + 4 + 3 + 4 + 4` for the five full-size targets, plus `(4 + 3) × 0.25` for the two half-size targets. At 1920 × 1080 that is roughly 45 MiB. This excludes depth textures, the mip chain on `colortex4`, driver padding of three-channel formats, and shadow maps, so treat it as a lower bound. Resolution scales every full-size target; render scale changes therefore have a large effect.
 
@@ -206,7 +207,7 @@ float smoothMin(in float x, in float y, in float b){
 - **Use `texelFetch` when no filtering, wrapping, or mip selection is needed.** It skips the sampler and coordinate math. Most composite passes read their inputs this way, for example the scene color read at the top of every composite:
 
 ```glsl
-sceneColOut = texelFetch(colortex4, screenTexelCoord, 0).rgb;
+sceneColOut = texelFetch(colortex0, screenTexelCoord, 0).rgb;
 ```
 
 - **Use `textureLod(..., 0)` instead of `texture` when mips are not needed**, which avoids the implicit derivative calculation for level-of-detail. Alpha-tested programs sample `gtexture` this way.
@@ -225,7 +226,7 @@ vec3 center = textureLod(colortex4, texCoord, 0).rgb;
 bloomColOut = sample0 * 0.0702702703 + sample1 * 0.3162162162 + center * 0.2270270270;
 ```
 
-- **Use mip levels as a free blur.** Bloom tiles and depth of field read `colortex4` at a mip level chosen from the required blur size instead of summing many full-resolution taps.
+- **Use mip levels as a free blur.** Bloom tiles and depth of field read `colortex0` at a mip level chosen from the required blur size instead of summing many full-resolution taps.
 - **Reuse samples you already have.** The binary refinement of the ray tracer reuses the depth and intersection from the last march step, saving a fetch:
 
 ```glsl

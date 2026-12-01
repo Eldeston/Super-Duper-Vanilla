@@ -217,7 +217,7 @@ Deferred programs read geometry and material data and produce screen-space resul
 | Program | Main output | Role |
 |---|---|---|
 | `deferred` | `colortex2` | Writes SSAO into the alpha channel when `SSAO` is enabled; otherwise copies albedo |
-| `deferred1` | `colortex4` | Sky render, SSR and SSGI reflections, outlines, SSAO application, fog |
+| `deferred1` | `colortex0` | Sky render, SSR and SSGI reflections, outlines, SSAO application, fog |
 
 ### Execution Details
 
@@ -259,21 +259,21 @@ When `VOLUMETRIC_LIGHTING` or `SHADOW_MAPPING` is off, `composite1` writes a che
 
 | Stage | Main targets read | Main target written | Role |
 |---|---|---|---|
-| **Composite0** (`composite`) | `colortex4` (cloud map), `colortex1`-`colortex5`, depth | `colortex4` | Reflections and fog for forward-shaded geometry; voxel clouds |
+| **Composite0** (`composite`) | `colortex0`-`colortex3`, `colortex4` (cloud map), `colortex5`, depth | `colortex0` | Reflections and fog for forward-shaded geometry; voxel clouds |
 | **Composite1** | Depth, shadow maps | Half-resolution `colortex4` | Volumetric ray marching (8 steps) |
 | **Composite2** | `colortex4`, `colortex6`, depth | `colortex4`, `colortex6` | Temporal accumulation with neighborhood clamping |
-| **Composite3** | `colortex4`, `colortex4`, depth | `colortex4` | Upsample volumetrics and apply them with fog density |
-| **Composite4** | `colortex4`, `colortex5`, depth | `colortex4`, `colortex5` | TAA and previous-frame color |
-| **Composite5** | `colortex4` | `colortex4` | FXAA on the HDR scene for modes 1 and 3 |
-| **Composite6** | `colortex4`, depth | `colortex4` | Motion blur |
-| **Composite7** | `colortex4` mips, `depthtex1` | `colortex4` | Depth of field |
-| **Composite8** | `colortex4` mips | Half-resolution `colortex4` | Bloom tile downsample |
+| **Composite3** | `colortex0`, `colortex4`, depth | `colortex0` | Upsample volumetrics and apply them with fog density |
+| **Composite4** | `colortex0`, `colortex5`, depth | `colortex0`, `colortex5` | TAA and previous-frame color |
+| **Composite5** | `colortex0` | `colortex0` | FXAA on the HDR scene for modes 1 and 3 |
+| **Composite6** | `colortex0`, depth | `colortex0` | Motion blur |
+| **Composite7** | `colortex0` mips, `depthtex1` | `colortex0` | Depth of field |
+| **Composite8** | `colortex0` mips | Half-resolution `colortex4` | Bloom tile downsample |
 | **Composite9** | `colortex4` | `colortex4` | Bloom horizontal blur |
 | **Composite10** | `colortex4` | `colortex4` | Bloom vertical blur |
 | **Composite11** | `colortex4` | `colortex4` | Bloom upsample and lens flare |
-| **Composite12** | `colortex4`, `colortex4` | `colortex4` | Apply bloom |
-| **Composite13** | `colortex4` (LOD 8), `colortex7` | `colortex7` | Auto exposure |
-| **Composite14** | `colortex4`, `colortex7` | `colortex3` | Exposure, tint, tonemapping, gamma, contrast, saturation, vignette, dithering |
+| **Composite12** | `colortex0`, `colortex4` | `colortex0` | Apply bloom |
+| **Composite13** | `colortex0` (LOD 8), `colortex7` | `colortex7` | Auto exposure |
+| **Composite14** | `colortex0`, `colortex7` | `colortex3` | Exposure, tint, tonemapping, gamma, contrast, saturation, vignette, dithering |
 
 ### Composite Execution Details
 
@@ -282,12 +282,12 @@ When `VOLUMETRIC_LIGHTING` or `SHADOW_MAPPING` is off, `composite1` writes a che
 Composite0 applies reflections and fog to forward-shaded geometry, then draws voxel clouds
 Composite1 ray-marches volumetrics into half-resolution colortex4
 Composite2 accumulates volumetrics over time using colortex6 history
-Composite3 upsamples the volumetric result and adds it to colortex4
+Composite3 upsamples the volumetric result and adds it to colortex0
 Composite4 performs TAA when enabled and writes previous-frame color to colortex5
 Composite5 performs FXAA when selected
 Composite6-7 apply motion blur and depth of field
 Composite8-11 build bloom through colortex4 and add lens flare
-Composite12 applies bloom to colortex4
+Composite12 applies bloom to colortex0
 Composite13 updates auto exposure in colortex7
 Composite14 tonemaps and writes display-oriented output to colortex3
 ```
@@ -300,7 +300,7 @@ Passes execute in order, but adjacent programs can read and write different targ
 - **Composite1-3**: Ray-march volumetrics at half resolution, accumulate temporal history (blend of `0.1` current and `0.9` history), then upsample and add them to the HDR scene.
 - **Composite4**: TAA keeps neighborhood-clamped history in `colortex5`. `ANTI_ALIASING == 3` (Lite TAA + FXAA) runs this pass without projection jitter.
 - **Composite5**: FXAA, when selected by the anti-aliasing setting.
-- **Composite8-11**: Bloom uses five tiles from `colortex4` mip levels 1 to 5, a 9-tap Gaussian blur done with five fetches per axis, then a tent-filter upsample. `composite11` also adds the lens flare.
+- **Composite8-11**: Bloom uses five tiles from `colortex0` mip levels 1 to 5, a 9-tap Gaussian blur done with five fetches per axis, then a tent-filter upsample. `composite11` also adds the lens flare.
 - **Composite12**: Blends bloom into the scene by luminance and `BLOOM_STRENGTH`.
 - **Composite13**: Samples the center of the scene at LOD 8, smooths it by `AUTO_EXPOSURE_SPEED * frameTime`, and stores it in `colortex7`.
 - **Composite14**: Applies auto exposure (clamped by `MINIMUM_EXPOSURE`), vignette, tint and `EXPOSURE`, a Reinhard-Jodie extended tonemap, gamma correction, contrast, saturation, and dithering.

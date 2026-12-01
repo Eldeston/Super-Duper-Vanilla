@@ -144,18 +144,18 @@ SDV uses eight color targets. `colortex4` and `colortex6` are half width and hal
 
 | Target | Format | Main payload and lifetime |
 |---|---|---|
-| `colortex4` | `R11F_G11F_B10F` | Half-resolution volumetrics, then bloom intermediates. The cloud-map texture is also bound here for selected programs |
+| `colortex0` | `R11F_G11F_B10F` | Main HDR scene color |
 | `colortex1` | `RGB16_SNORM` | Surface normals |
 | `colortex2` | `RGBA8` | Albedo in RGB; SSAO in alpha after `deferred` |
 | `colortex3` | `RGB8` | Metallic (R), smoothness (G), and shading mask (B) for deferred shading; later reused as final display color |
-| `colortex4` | `R11F_G11F_B10F` | Main HDR scene color |
+| `colortex4` | `R11F_G11F_B10F` | Half-resolution volumetrics, then bloom intermediates. The cloud-map texture is also bound here for selected programs |
 | `colortex5` | `R11F_G11F_B10F` | Previous-frame color for TAA, SSR, and SSGI |
 | `colortex6` | `RGB8` | Half-resolution volumetric history |
 | `colortex7` | `R16F` | Auto exposure state |
 
 `shadowcolor0` is `RGB8`. Depth and shadow attachments are `depthtex0`, `depthtex1`, `shadowtex0`, `shadowtex1` (with colored shadows), and `shadowcolor0`.
 
-The blue channel of `colortex3` is a shading mask: `0` for geometry shaded in `deferred1`, and `0.5` for geometry that `composite` shades afterwards. Clear behavior: `colortex1` and `colortex4` clear to `(0, 0, 0, 1)`; `colortex4`, `colortex2`, `colortex5`, `colortex6`, `colortex7`, and `shadowcolor0` are not cleared.
+The blue channel of `colortex3` is a shading mask: `0` for geometry shaded in `deferred1`, and `0.5` for geometry that `composite` shades afterwards. Clear behavior: `colortex0` and `colortex1` clear to `(0, 0, 0, 1)`; `colortex2`, `colortex4`, `colortex5`, `colortex6`, `colortex7`, and `shadowcolor0` are not cleared.
 
 ## Programs
 
