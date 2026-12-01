@@ -18,6 +18,15 @@ Notes for pending features/bug fixes to be implemented categorized by importance
 
 * [ ] Evaluate a cheaper shadow distortion shape, smoothMax uses tanh per fragment and per volumetric step (low priority, affects shadow quality)
 
+* [ ] Add Vivecraft support (medium priority)
+* [ ] Add Aether intensity option (low priority)
+* [ ] Go for true hybrid deferred: full forward transparents, full deferred solids (high priority)
+* [ ] Add more iPBR blocks and entities (medium priority)
+* [ ] Consider Space mod support (low priority)
+
+* [ ] Half-res raytracers for SSR and SSGI (medium priority)
+* [ ] Research more dimension properties for better modded support (low priority)
+
 ## CURRENT
 * [ ] Implement bit packing for optimization
 * [ ] Implement square style sun/moon
