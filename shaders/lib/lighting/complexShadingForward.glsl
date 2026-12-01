@@ -87,7 +87,7 @@
                     // Sample the shadow map with the offset size and dither
                     vec4 shdColVis = getShdColVis(shdPos, dither, offSetSize, 4u);
                     // Approximating the additional diffuse shading for SSS
-                    float approxSSS = min(squared(NLZ * 0.5 + 0.5) * 2.0, 1);
+                    float approxSSS = min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
                     shdColVis.a = mix(shdColVis.a, approxSSS, approxSSS);
                 #else
                     #if ANTI_ALIASING >= 2

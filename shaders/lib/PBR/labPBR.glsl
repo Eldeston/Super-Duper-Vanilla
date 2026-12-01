@@ -7,7 +7,7 @@ uniform sampler2D specular;
 vec2 dcdx = dFdx(texCoord);
 vec2 dcdy = dFdy(texCoord);
 
-#ifdef PARALLAX_OCCLUSION
+#if defined PARALLAX_OCCLUSION && !defined CLRWL_GBUFFERS
     const uint parallaxSteps = uint(PARALLAX_STEPS);
 
     vec2 parallaxScaleUv(in vec2 uv){ return fract(uv) * vTexCoordScale + vTexCoordPos; }
@@ -101,7 +101,7 @@ void getPBR(inout dataPBR material, in int id){
     // This bool checks if Optifine is using the proper fallback for normal maps and ao
     bool hasFallback = id != 11100 && id != 11102 && id != 12101;
 
-    #ifdef PARALLAX_OCCLUSION
+    #if defined PARALLAX_OCCLUSION && !defined CLRWL_GBUFFERS
         vec3 viewDir = -vertexFeetPlayerPos.xyz * TBN;
 
         vec3 currPos;
@@ -110,7 +110,12 @@ void getPBR(inout dataPBR material, in int id){
     #endif
 
     // Assign albedo
-    material.albedo = textureGrad(gtexture, texUv, dcdx, dcdy);
+    #ifdef CLRWL_GBUFFERS
+        // Colorwheel already handled the vertex color, AO and cutout
+        material.albedo = clrwlColor;
+    #else
+        material.albedo = textureGrad(gtexture, texUv, dcdx, dcdy);
+    #endif
 
     // Alpha test, discard and return immediately
     if(material.albedo.a < ALPHA_THRESHOLD){ discard; return; }
@@ -150,6 +155,10 @@ void getPBR(inout dataPBR material, in int id){
 
     // Apply no vanilla AO for water
     material.ambient = normalAOH.b;
+
+    #ifdef CLRWL_GBUFFERS
+        material.ambient = clrwlAO;
+    #endif
 
     // Assign ambient occlusion
     #if defined ENTITIES || defined ENTITIES_TRANSLUCENT || defined HAND || defined HAND_WATER
@@ -201,7 +210,9 @@ void getPBR(inout dataPBR material, in int id){
     #endif
 
     #if COLOR_MODE == 0
-        material.albedo.rgb *= vertexColor;
+        #ifndef CLRWL_GBUFFERS
+            material.albedo.rgb *= vertexColor;
+        #endif
     #elif COLOR_MODE == 1
         material.albedo.rgb = vec3(1);
     #elif COLOR_MODE == 2
@@ -216,7 +227,7 @@ void getPBR(inout dataPBR material, in int id){
     // Exit early if block has no fallback, otherwise continue
     if(!hasFallback) return;
 
-    #ifdef PARALLAX_OCCLUSION
+    #if defined PARALLAX_OCCLUSION && !defined CLRWL_GBUFFERS
         #ifdef SLOPE_NORMALS
             if(textureGrad(normals, texUv, dcdx, dcdy).a > currPos.z) normalMap = vec3(getSlopeNormals(-viewDir, texUv, currPos.z), 0);
         #endif

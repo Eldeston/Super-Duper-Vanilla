@@ -2,7 +2,7 @@
 vec2 dcdx = dFdx(texCoord);
 vec2 dcdy = dFdy(texCoord);
 
-#if PBR_MODE > 0 && (defined TERRAIN || defined BLOCK)
+#if PBR_MODE > 0 && (defined TERRAIN || defined BLOCK || defined CLRWL_GBUFFERS)
     // Ore overlays (complex materials)
     // These are applied on top of the host block's material, so smoothness can only increase
 
@@ -64,7 +64,12 @@ vec2 dcdy = dFdy(texCoord);
 // The Integrated PBR calculation
 void getPBR(inout dataPBR material, in int id){
     // Assign albedo
-    material.albedo = textureGrad(gtexture, texCoord, dcdx, dcdy);
+    #ifdef CLRWL_GBUFFERS
+        // Colorwheel already handled the vertex color, AO and cutout
+        material.albedo = clrwlColor;
+    #else
+        material.albedo = textureGrad(gtexture, texCoord, dcdx, dcdy);
+    #endif
 
     // Alpha test, discard and return immediately
     if(material.albedo.a < ALPHA_THRESHOLD){ discard; return; }
@@ -98,7 +103,9 @@ void getPBR(inout dataPBR material, in int id){
     material.metallic = 0.04; material.porosity = 0.0;
     material.ss = 0.0; material.parallaxShd = 1.0;
 
-    #ifdef TERRAIN
+    #ifdef CLRWL_GBUFFERS
+        material.ambient = clrwlAO;
+    #elif defined TERRAIN
         // Apply vanilla AO with it in terrain
         material.ambient = vertexAO;
 
@@ -477,7 +484,9 @@ void getPBR(inout dataPBR material, in int id){
     #endif
 
     #if COLOR_MODE == 0
-        material.albedo.rgb *= vertexColor;
+        #ifndef CLRWL_GBUFFERS
+            material.albedo.rgb *= vertexColor;
+        #endif
     #elif COLOR_MODE == 1
         material.albedo.rgb = vec3(1);
     #elif COLOR_MODE == 2
