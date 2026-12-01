@@ -12,11 +12,11 @@ This document summarizes the rendering features implemented by Super Duper Vanil
 | Generated normals | Optional normals generated from albedo height for terrain, water, and block entities (Integrated PBR) | [`integratedPBR.glsl`](../shaders/lib/PBR/integratedPBR.glsl) |
 | Parallax occlusion and slope normals | Optional LabPBR height-based surface displacement, self-shadowing, and sharp slope normals at pixel edges | [`labPBR.glsl`](../shaders/lib/PBR/labPBR.glsl), terrain, entity, hand, and block Gbuffers |
 | Emissive materials | Per-block and per-entity emission scaled by `EMISSIVE_INTENSITY` | PBR data handling, [`complexShadingForward.glsl`](../shaders/lib/lighting/complexShadingForward.glsl) |
-| Subsurface scattering | Transmitted light for foliage, ice, snow, and other thin materials | [`complexShadingForward.glsl`](../shaders/lib/lighting/complexShadingForward.glsl) |
+| Subsurface scattering | Transmitted light for foliage, ice, snow, and other thin materials, with colored shadows kept separate from the extinction | [`subsurfaceScattering.glsl`](../shaders/lib/lighting/subsurfaceScattering.glsl), [`complexShadingForward.glsl`](../shaders/lib/lighting/complexShadingForward.glsl) |
 | Water, lava, and sculk materials | Noise-varied brightness, water normals, depth-based absorption, and foam | [`water.glsl`](../shaders/lib/surface/water.glsl), [`lava.glsl`](../shaders/lib/surface/lava.glsl), `gbuffers_water`, `gbuffers_terrain` |
 | Portals | End portal star field, Nether portal edge glow, and Dimensional Doors portal | `gbuffers_block`, `gbuffers_water` |
 | Unshaded fabric | Dimensional Doors fabric blocks render as pure texture colors with no normals | `gbuffers_terrain` |
-| Color mode | Debug albedo modes: white, black, or foliage-only | `COLOR_MODE` branches in the Gbuffers programs |
+| Colorwheel support | Create contraptions rendered with the shader's PBR, shadows and order-independent transparency | [`colorwheel.properties`](../shaders/colorwheel.properties), [`clrwl_gbuffers.glsl`](../shaders/main/modded/clrwl_gbuffers.glsl) |
 
 These features are selected or parameterized by the PBR and material settings listed in [SETTINGS.md](SETTINGS.md).
 

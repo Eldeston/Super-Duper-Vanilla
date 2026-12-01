@@ -44,6 +44,7 @@ This column identifies which loader or mod integration exposes a program; it doe
 | `physics_ocean_shadow`, `physics_ocean` | Physics Mod |
 | `dh_terrain`, `dh_generic`, `dh_water` | Distant Horizons |
 | `voxy_opaque`, `voxy_translucent` (with `voxy.json`) | Voxy |
+| `clrwl_gbuffers`, `clrwl_gbuffers_translucent`, `clrwl_shadow`, `clrwl_shadow_translucent` (with `colorwheel.properties` and `clrwl_shadow_distort.csh`) | Colorwheel (Create, Flywheel) |
 | `gbuffers_armor_glint`, `gbuffers_basic`, `gbuffers_beaconbeam`, `gbuffers_damagedblock`, `gbuffers_line`, `gbuffers_skybasic`, `gbuffers_skytextured`, `gbuffers_terrain` | Iris; OptiFine (legacy entry) |
 | `gbuffers_particles`, `gbuffers_lightning` | Iris |
 | `gbuffers_entities`, `gbuffers_block`, `gbuffers_hand` | Iris; OptiFine (legacy entry) |
@@ -137,6 +138,9 @@ Programs using the full material and lighting path where supported:
 | `dh_water` | Distant Horizons water | Transparent | Simplified | Water normals, absorption and foam, discards where real geometry exists, simplified LOD shading |
 | `voxy_opaque` | Voxy terrain | Off | Simplified | Material IDs from `customId`, lava, leaves subsurface, simplified LOD shading |
 | `voxy_translucent` | Voxy water | Transparent | Simplified | Water normals, absorption and foam, discards where real geometry exists |
+| `clrwl_gbuffers` | Colorwheel opaque geometry | Off | Full | Block-entity style shading, albedo, cutout and tint supplied by Colorwheel |
+| `clrwl_gbuffers_translucent` | Colorwheel translucent geometry | Transparent | Full | Order-independent transparency; only scene color blends, other targets use frontmost |
+| `clrwl_shadow`, `clrwl_shadow_translucent` | Colorwheel shadow pass | Off / Transparent | n/a | Flywheel geometry in shadows, including colored shadows |
 
 #### Basic Shading Programs (Simplified PBR)
 
