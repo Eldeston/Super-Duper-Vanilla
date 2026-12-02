@@ -7,13 +7,15 @@ uniform sampler2D specular;
 vec2 dcdx = dFdx(texCoord);
 vec2 dcdy = dFdy(texCoord);
 
-#ifdef PARALLAX_OCCLUSION
-    vec2 getParallaxOffset(in vec3 dirT){ return dirT.xy * (PARALLAX_DEPTH / dirT.z); }
+#if defined PARALLAX_OCCLUSION && !defined CLRWL_GBUFFERS
+    const uint parallaxSteps = uint(PARALLAX_STEPS);
 
-    float getHeightMap(in vec2 uv){ return textureGrad(normals, fract(uv) * vTexCoordScale + vTexCoordPos, dcdx, dcdy).a; }
+    vec2 parallaxScaleUv(in vec2 uv){ return fract(uv) * vTexCoordScale + vTexCoordPos; }
+
+    float getHeightMap(in vec2 uv){ return textureGrad(normals, parallaxScaleUv(uv), dcdx, dcdy).a; }
 
     vec2 parallaxUv(in vec2 startUv, in vec2 endUv, out vec3 currPos){
-        const float stepSize = 1.0 / PARALLAX_STEPS;
+        const float stepSize = 1.0 / parallaxSteps;
         endUv *= stepSize * PARALLAX_DEPTH;
 
         float startDepth = 1.0;
@@ -23,7 +25,7 @@ vec2 dcdy = dFdy(texCoord);
         }
 
         /*
-        for(int i = 0; i < PARALLAX_STEPS; i++){
+        for(int i = 0; i < parallaxSteps; i++){
             if(getHeightMap(startUv) >= startDepth) break;
             startDepth -= stepSize;
             startUv += endUv;
@@ -37,7 +39,9 @@ vec2 dcdy = dFdy(texCoord);
         return startUv;
     }
 
-    #if defined PARALLAX_SHADOW && defined WORLD_LIGHT
+    #if defined PARALLAX_SHADOW && WORLD_LIGHT == 1
+        vec2 getParallaxOffset(in vec3 dirT){ return dirT.xy * (PARALLAX_DEPTH / dirT.z); }
+
         float parallaxShadow(in vec3 currPos, in vec2 lightDir) {
             const float stepSize = 1.0 / PARALLAX_SHADOW_STEPS;
             vec2 stepOffset = stepSize * lightDir;
@@ -97,16 +101,21 @@ void getPBR(inout dataPBR material, in int id){
     // This bool checks if Optifine is using the proper fallback for normal maps and ao
     bool hasFallback = id != 11100 && id != 11102 && id != 12101;
 
-    #ifdef PARALLAX_OCCLUSION
+    #if defined PARALLAX_OCCLUSION && !defined CLRWL_GBUFFERS
         vec3 viewDir = -vertexFeetPlayerPos.xyz * TBN;
 
         vec3 currPos;
 
-        if(hasFallback) texUv = fract(parallaxUv(vTexCoord, viewDir.xy / -viewDir.z, currPos)) * vTexCoordScale + vTexCoordPos;
+        if(hasFallback) texUv = parallaxScaleUv(parallaxUv(vTexCoord, viewDir.xy / -viewDir.z, currPos));
     #endif
 
     // Assign albedo
-    material.albedo = textureGrad(gtexture, texUv, dcdx, dcdy);
+    #ifdef CLRWL_GBUFFERS
+        // Colorwheel already handled the vertex color, AO and cutout
+        material.albedo = clrwlColor;
+    #else
+        material.albedo = textureGrad(gtexture, texUv, dcdx, dcdy);
+    #endif
 
     // Alpha test, discard and return immediately
     if(material.albedo.a < ALPHA_THRESHOLD){ discard; return; }
@@ -147,6 +156,10 @@ void getPBR(inout dataPBR material, in int id){
     // Apply no vanilla AO for water
     material.ambient = normalAOH.b;
 
+    #ifdef CLRWL_GBUFFERS
+        material.ambient = clrwlAO;
+    #endif
+
     // Assign ambient occlusion
     #if defined ENTITIES || defined ENTITIES_TRANSLUCENT || defined HAND || defined HAND_WATER
         // Ambient occlusion fallback fix
@@ -163,7 +176,7 @@ void getPBR(inout dataPBR material, in int id){
         if(id == 11100 || id == 12101) material.emissive = 1.0;
 
         // Foliage and corals
-        else if((id >= 10000 && id <= 10800) || (id >= 11600 && id <= 11799) || id == 10900 || id == 11101 || id == 12200) material.ss = 0.75;
+        else if((id >= 10000 && id <= 10800) || (id >= 11200 && id <= 11799) || id == 10900 || id == 11101 || id == 12200) material.ss = 1.0;
     #endif
 
     #ifdef WATER
@@ -187,17 +200,19 @@ void getPBR(inout dataPBR material, in int id){
 
     #if defined ENTITIES || defined ENTITIES_TRANSLUCENT
         // Basic whole entity emission
-        if(id == 10130) material.emissive = cubed(sumOf(material.albedo.rgb) * 0.33333333);
+        if(id == 20100) material.emissive = cubed(sumOf(material.albedo.rgb) * 0.33333333);
 
         // End crystal
-        else if(id == 10131) material.emissive = float(material.albedo.r > sumOf(material.albedo.gb) * 0.5);
+        else if(id == 20200) material.emissive = float(material.albedo.r > sumOf(material.albedo.gb) * 0.5);
 
         // Charged creeper
-        else if(id == 10132) material.emissive = float(material.albedo.b > material.albedo.g);
+        else if(id == 20201) material.emissive = float(material.albedo.b > material.albedo.g);
     #endif
 
     #if COLOR_MODE == 0
-        material.albedo.rgb *= vertexColor;
+        #ifndef CLRWL_GBUFFERS
+            material.albedo.rgb *= vertexColor;
+        #endif
     #elif COLOR_MODE == 1
         material.albedo.rgb = vec3(1);
     #elif COLOR_MODE == 2
@@ -212,12 +227,12 @@ void getPBR(inout dataPBR material, in int id){
     // Exit early if block has no fallback, otherwise continue
     if(!hasFallback) return;
 
-    #ifdef PARALLAX_OCCLUSION
+    #if defined PARALLAX_OCCLUSION && !defined CLRWL_GBUFFERS
         #ifdef SLOPE_NORMALS
             if(textureGrad(normals, texUv, dcdx, dcdy).a > currPos.z) normalMap = vec3(getSlopeNormals(-viewDir, texUv, currPos.z), 0);
         #endif
 
-        #if defined PARALLAX_SHADOW && defined WORLD_LIGHT
+        #if defined PARALLAX_SHADOW && WORLD_LIGHT == 1
             if(dot(TBN[2], vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z)) > 0.005 || material.ss > 0)
                 material.parallaxShd = parallaxShadow(currPos, getParallaxOffset(vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z) * TBN));
         #endif

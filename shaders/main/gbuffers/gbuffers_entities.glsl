@@ -1,14 +1,14 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// Buffer features: TAA jittering, complex shading, PBR, lightning, and world curvature
@@ -18,7 +18,7 @@
 #ifdef VERTEX
     flat out float vertexAlpha;
 
-    flat out vec2 lmCoord;
+    flat out vec2 vertexLightMap;
 
     flat out vec3 vertexColor;
 
@@ -37,19 +37,6 @@
 
     uniform mat4 gbufferModelViewInverse;
 
-    #ifdef WORLD_CURVATURE
-        uniform mat4 gbufferModelView;
-    #endif
-
-    #if ANTI_ALIASING == 2
-        uniform int frameMod;
-
-        uniform float pixelWidth;
-        uniform float pixelHeight;
-
-        #include "/lib/utility/taaJitter.glsl"
-    #endif
-
     attribute vec4 at_tangent;
 
     #ifdef PARALLAX_OCCLUSION
@@ -65,10 +52,10 @@
         texCoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
 
         // Lightmap fix for mods
-        #ifdef WORLD_CUSTOM_SKYLIGHT
-            lmCoord = vec2(lightMapCoord(gl_MultiTexCoord1.x), WORLD_CUSTOM_SKYLIGHT);
+        #if WORLD_SKYLIGHT == 1
+            vertexLightMap = lightMapCoord(gl_MultiTexCoord1.xy);
         #else
-            lmCoord = lightMapCoord(gl_MultiTexCoord1.xy);
+            vertexLightMap = vec2(lightMapCoord(gl_MultiTexCoord1.x), WORLD_SKYLIGHT_I);
         #endif
 
         // Get vertex tangent
@@ -82,7 +69,7 @@
         vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos + gbufferModelViewInverse[3].xyz;
 
         // Calculate TBN matrix
-	    TBN = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * mat3(vertexTangent, cross(vertexTangent, vertexNormal) * sign(at_tangent.w), vertexNormal));
+        TBN = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * mat3(vertexTangent, cross(vertexTangent, vertexNormal) * sign(at_tangent.w), vertexNormal));
 
         #ifdef PARALLAX_OCCLUSION
             vec2 midCoord = (gl_TextureMatrix[0] * vec4(mc_midTexCoord, 0, 0)).xy;
@@ -99,7 +86,7 @@
             vertexFeetPlayerPos.y -= dot(vertexFeetPlayerPos.xz, vertexFeetPlayerPos.xz) * worldCurvatureInv;
 
             // Convert back to vertex view position
-            vertexViewPos = mat3(gbufferModelView) * vertexFeetPlayerPos + gbufferModelView[3].xyz;
+            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
         #endif
 
         // Convert to clip position and output as final position
@@ -108,25 +95,21 @@
         gl_Position.z += gl_ProjectionMatrix[3].z;
 
         gl_Position.w = -vertexViewPos.z;
-
-        #if ANTI_ALIASING == 2
-            gl_Position.xy += jitterPos(gl_Position.w);
-        #endif
     }
 #endif
 
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4,1,2,3 */
-    layout(location = 0) out vec4 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0,1,2,3 */
+    layout(location = 0) out vec4 sceneColOut; // colortex0
     layout(location = 1) out vec3 normalDataOut; // colortex1
     layout(location = 2) out vec3 albedoDataOut; // colortex2
     layout(location = 3) out vec3 materialDataOut; // colortex3
 
     flat in float vertexAlpha;
 
-    flat in vec2 lmCoord;
+    flat in vec2 vertexLightMap;
 
     flat in vec3 vertexColor;
 
@@ -154,32 +137,32 @@
 
     uniform sampler2D gtexture;
 
-    #ifndef FORCE_DISABLE_WEATHER
+    #if WORLD_WEATHER == 1
         uniform float rainStrength;
     #endif
 
     #if defined SHADOW_FILTER && ANTI_ALIASING >= 2
-        uniform float frameFract;
+        uniform int frameCounter;
     #endif
 
-    #ifndef FORCE_DISABLE_DAY_CYCLE
+    #if WORLD_DAYCYCLE == 1
         uniform float dayCycle;
         uniform float twilightPhase;
     #endif
 
-    #ifdef WORLD_VANILLA_FOG_COLOR
+    #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
     #endif
 
-    #ifdef WORLD_CUSTOM_SKYLIGHT
-        const float eyeBrightFact = WORLD_CUSTOM_SKYLIGHT;
-    #else
+    #if WORLD_SKYLIGHT == 1
         uniform float eyeSkylight;
         
         float eyeBrightFact = eyeSkylight;
+    #else
+        const float eyeBrightFact = WORLD_SKYLIGHT_I;
     #endif
 
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1
         uniform float shdFade;
 
         uniform mat4 shadowModelView;
@@ -191,7 +174,8 @@
                 #include "/lib/utility/noiseFunctions.glsl"
             #endif
 
-            #include "/lib/lighting/shdMapping.glsl"
+            #include "/lib/lighting/shdDistort.glsl"
+            #include "/lib/lighting/shdSample.glsl"
         #endif
 
         #include "/lib/lighting/GGX.glsl"
@@ -199,18 +183,25 @@
 
     #include "/lib/PBR/dataStructs.glsl"
 
-    #if PBR_MODE <= 1
+    #if PBR_MODE <= 2
         #include "/lib/PBR/integratedPBR.glsl"
     #else
         #include "/lib/PBR/labPBR.glsl"
     #endif
 
+    #include "/lib/dimension/skyAdapter.glsl"
+    #include "/lib/dimension/lightAdapter.glsl"
+
+    #include "/lib/lighting/subsurfaceScattering.glsl"
     #include "/lib/lighting/complexShadingForward.glsl"
 
     void main(){
         // Declare materials
-	    dataPBR material;
+        dataPBR material;
         getPBR(material, entityId);
+        
+        // Alpha test, discard and return immediately
+        if(material.albedo.a < ALPHA_THRESHOLD) return;
 
         // Nametag
         if(vertexAlpha >= 0.24 && vertexAlpha < 0.255) material.albedo.a *= vertexAlpha;
@@ -222,7 +213,7 @@
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
         // Write to HDR scene color
-        sceneColOut = vec4(complexShadingForward(material), material.albedo.a);
+        sceneColOut = complexShadingForward(material, vertexLightMap, vertexFeetPlayerPos);
 
         // Write buffer datas
         normalDataOut = material.normal;

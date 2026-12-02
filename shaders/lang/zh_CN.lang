@@ -10,7 +10,7 @@ profile.MEDIUM = 中（默认）
 profile.HIGH = 高
 profile.ULTRA = 超高
 
-screen.DEBUG = Super Duper Vanilla v1.3.8
+screen.DEBUG = Super Duper Vanilla v1.3.9
 screen.DEBUG.comment = §b开发: §2Eldeston§f§r, 呈现: §9FlameRender (C) §9Studios. §e单击我打开光影调试设置! 内含颜色模式和噪波速度选项.
     option.COLOR_MODE = 颜色模式
     option.COLOR_MODE.comment = 更改反照率颜色的模式.
@@ -191,8 +191,7 @@ screen.ATMOSPHERICS.comment = §6大气系统效果, 包括日月, 云, 雾, 边
     option.CLOUD_TYPE = 云样式
     option.CLOUD_TYPE.comment = 更改云的样式.
         value.CLOUD_TYPE.0 = 原版
-        value.CLOUD_TYPE.1 = 天空盒
-        value.CLOUD_TYPE.2 = 体积
+        value.CLOUD_TYPE.1 = 体积
 
     option.SUN_MOON_INTENSITY = 日月强度
     option.SUN_MOON_INTENSITY.comment = 太阳或月亮的强度.也会影响镜面反射.
@@ -228,12 +227,6 @@ screen.ATMOSPHERICS.comment = §6大气系统效果, 包括日月, 云, 雾, 边
 
         option.VOLUMETRIC_CLOUD_DEPTH = 体积云深度
         option.VOLUMETRIC_CLOUD_DEPTH.comment = 决定故事模式云的厚度.
-
-        option.SKYBOX_CLOUD_STEPS = 天空盒云步进
-        option.SKYBOX_CLOUD_STEPS.comment = 天空盒云步进次数. 增加可能提升云的质量且需要更多性能.
-
-        option.SKYBOX_CLOUD_DEPTH = 天空盒云深度
-        option.SKYBOX_CLOUD_DEPTH.comment = 决定天空盒云的厚度.
 
     option.SKYBOX_BRIGHTNESS = 天空盒亮度
     option.SKYBOX_BRIGHTNESS.comment = 天空盒的亮度.

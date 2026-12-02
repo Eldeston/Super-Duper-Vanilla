@@ -1,58 +1,72 @@
+#define VOLUMETRIC_CLOUD_STEPS 16 // Story mode clouds steps. Increasing may improve quality and demand more performance. [16 32 64 128 256]
+
+// Converting of volumetric steps to uint (probably not needed)
 const uint volumetricCloudSteps = uint(VOLUMETRIC_CLOUD_STEPS);
+// Reciprocal of cloud steps (probably also not needed)
+const float volumetricCloudStepsInv = 1.0 / volumetricCloudSteps;
 
-const float volumetricCenterDepth = VOLUMETRIC_CLOUD_DEPTH * 0.5;
-const float volumetricCloudHeight = 195.0 + volumetricCenterDepth;
+// This took me a while to finally understand how this all works. This is old now. Voxel wins.
+vec2 volumetricClouds(in vec3 nFeetPlayerPos, in vec3 cameraPos, in float feetPlayerDist, in float rayReduction, in float dither){
+    // Sets the bounding box vertically by creating an analytical slab intersected by a sphere at the camera's position
+    float lowerSlabDist = (-CLOUD_THICKNESS - cameraPos.y) / nFeetPlayerPos.y;
+    float higherSlabDist = -cameraPos.y / nFeetPlayerPos.y;
 
-// This took me a while to finally understand how this all works
-vec2 volumetricClouds(in vec3 nFeetPlayerPos, in vec3 cameraPos, in float feetPlayerDist, in float dither, in bool isSky){
+    // Finds the slab entry and exit distances
+    float slabNear = min(lowerSlabDist, higherSlabDist);
+    float slabFar = max(lowerSlabDist, higherSlabDist);
+
     // Minimum cloud distance, if terrain, caps distance to the minimum cloud distance
-    float cloudFar = isSky ? volumetricCloudFar : min(volumetricCloudFar, feetPlayerDist);
-    float invCloudFarSqrd = 1.0 / squared(volumetricCloudFar);
+    float sphereNear = 0.0;
+    float sphereFar = min(cloudDistantFar, feetPlayerDist);
 
-    // Sets the bounding box vertically
-    float lowerBoundDist = (-VOLUMETRIC_CLOUD_DEPTH - cameraPos.y) / nFeetPlayerPos.y;
-    float higherBoundDist = -cameraPos.y / nFeetPlayerPos.y;
+    // Intersection of the slab and sphere here
+    float marchStartDistance = max(slabNear, sphereNear);
+    float marchEndDistance = min(slabFar, sphereFar);
 
-    // Finds the nearest and furthest plane
-    float nearestPlane = max(min(lowerBoundDist, higherBoundDist), 0.0);
-	float furthestPlane = min(cloudFar, max(lowerBoundDist, higherBoundDist));
-
-    // If the clouds are outside the bounding box, return nothing
-    if(furthestPlane < 0) return vec2(0);
+    // Exit early when out of bounds
+    if(marchEndDistance < marchStartDistance) return vec2(0);
+    
+    // inverse of the cloud far distance, used for fog calculation
+    float invCloudFar = 1.0 / cloudDistantFar;
 
     // Get distance inside the cloud
-    float distInsideCloud = furthestPlane - nearestPlane;
+    float distInsideCloud = marchEndDistance - marchStartDistance;
 
-    // Calculate cloud steps that dynamically increase with distance
-    uint dynamicVolumetricCloudSteps = min(uint(distInsideCloud), volumetricCloudSteps);
-    float volumetricCloudStepsInverse = 1.0 / dynamicVolumetricCloudSteps;
+    // Calculate steps that dynamically increase with distance
+    // uint dynamicVolumetricCloudSteps = clamp(uint(distInsideCloud * rayReduction * volumetricCloudSteps), 1u, volumetricCloudSteps);
+    uint dynamicVolumetricCloudSteps = uint(mix(1.0, volumetricCloudSteps, min(distInsideCloud * rayReduction / (distInsideCloud + 1.0), 1.0)));
 
-    // Multiply by volumetricCloudStepsInverse to get the step size and scale with distance
-    vec3 endPos = nFeetPlayerPos * (distInsideCloud * volumetricCloudStepsInverse);
+    // Decide on this cuz this is driving me nuts
+
+    // Multiply by dynamicVolumetricCloudStepsInv to get the step size and scale with distance
+    float endDist = distInsideCloud / dynamicVolumetricCloudSteps;
+    vec3 endPos = nFeetPlayerPos * endDist;
 
     // Camera position as its start position
-    vec3 startPos = cameraPos + nFeetPlayerPos * nearestPlane + endPos * dither;
+    float startDist = marchStartDistance + endDist * dither;
+    vec3 startPos = cameraPos + nFeetPlayerPos * marchStartDistance + endPos * dither;
 
     // To store the cloud data for 2 cloud layers
-    vec2 clouds = vec2(0);
+    vec2 cloudOutput = vec2(0);
 
     // LESSS GOOOOO RAT RACING!!!11!!11!!11!!
     for(uint i = 0u; i < dynamicVolumetricCloudSteps; i++){
         // Get cloud fog
-        float cloudFog = 1.0 - lengthSquared(startPos - cameraPos) * invCloudFarSqrd;
+        float cloudFog = 1.0 - startDist * invCloudFar;
 
         // Get cloud texture
-        vec2 cloudData = texelFetch(colortex0, ivec2(startPos.xz * 0.0625) & 255, 0).xy;
+        vec2 currCloudData = texelFetch(colortex4, ivec2(startPos.xz * 0.0625) & 255, 0).xy;
 
         // Apply cloud gradiante'
         // Check if ray is inside a cloud
-        if(cloudData.x > 0.5) clouds.x = max(clouds.x, -startPos.y * cloudFog);
-        if(cloudData.y > 0.5) clouds.y = max(clouds.y, -startPos.y * cloudFog);
+        if(currCloudData.x > 0.5) cloudOutput.x = max(cloudOutput.x, -startPos.y * cloudFog);
+        if(currCloudData.y > 0.5) cloudOutput.y = max(cloudOutput.y, -startPos.y * cloudFog);
 
         // Continue tracing
+        startDist += endDist;
         startPos += endPos;
     }
 
     // Otherwise, return nothing
-    return clouds;
+    return cloudOutput;
 }

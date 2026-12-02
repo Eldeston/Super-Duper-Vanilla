@@ -1,14 +1,14 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// Buffer features: TAA jittering, simple shading, and world curvature
@@ -21,10 +21,6 @@
     out float vertexViewDist;
 
     uniform mat4 gbufferModelViewInverse;
-
-    #ifdef WORLD_CURVATURE
-        uniform mat4 gbufferModelView;
-    #endif
 
     #if ANTI_ALIASING == 2
         uniform int frameMod;
@@ -44,7 +40,7 @@
         // Output view distance
         vertexViewDist = length(vertexViewPos);
 
-	    #ifdef WORLD_CURVATURE
+        #ifdef WORLD_CURVATURE
             // Get vertex feet player position
             vec3 vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos + gbufferModelViewInverse[3].xyz;
 
@@ -52,7 +48,7 @@
             vertexFeetPlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
 
             // Convert back to vertex view position
-            vertexViewPos = mat3(gbufferModelView) * vertexFeetPlayerPos + gbufferModelView[3].xyz;
+            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
         #endif
 
         // Convert to clip position and output as final position
@@ -71,9 +67,8 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4,3 */
-    layout(location = 0) out vec3 sceneColOut; // colortex4
-    layout(location = 1) out vec3 materialDataOut; // colortex3
+    /* RENDERTARGETS: 0 */
+    layout(location = 0) out vec3 sceneColOut; // colortex0
 
     flat in vec4 vertexColor;
 
@@ -88,9 +83,6 @@
         // Get albedo color
         vec4 albedo = vertexColor;
 
-        // Alpha test, discard and return immediately
-        if(albedo.a < ALPHA_THRESHOLD){ discard; return; }
-
         #if COLOR_MODE == 1
             albedo.rgb = vec3(1);
         #elif COLOR_MODE == 2
@@ -102,8 +94,5 @@
 
         // Apply simple shading
         sceneColOut = albedo.rgb * EMISSIVE_INTENSITY;
-    
-        // Write material data
-        materialDataOut = vec3(0, 0, 0.5);
     }
 #endif

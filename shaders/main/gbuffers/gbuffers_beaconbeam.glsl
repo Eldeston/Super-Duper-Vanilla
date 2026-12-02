@@ -1,14 +1,14 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// Buffer features: TAA jittering, direct shading, and world curvature
@@ -21,7 +21,6 @@
     out vec2 texCoord;
 
     #ifdef WORLD_CURVATURE
-        uniform mat4 gbufferModelView;
         uniform mat4 gbufferModelViewInverse;
     #endif
 
@@ -40,10 +39,10 @@
         // Get vertex color
         vertexColor = gl_Color;
         
-	    // Get vertex view position
+        // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
 
-	    #ifdef WORLD_CURVATURE
+        #ifdef WORLD_CURVATURE
             // Get vertex eye player position
             vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
             
@@ -54,7 +53,7 @@
             vertexEyePlayerPos.y -= lengthSquared(vertexFeetPlayerPosXZ) * worldCurvatureInv;
             
             // Convert back to vertex view position
-            vertexViewPos = mat3(gbufferModelView) * vertexEyePlayerPos;
+            vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
         #endif
 
         // Convert to clip position and output as final position
@@ -73,8 +72,8 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4 */
-    layout(location = 0) out vec4 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0 */
+    layout(location = 0) out vec4 sceneColOut; // colortex0
 
     flat in vec4 vertexColor;
 

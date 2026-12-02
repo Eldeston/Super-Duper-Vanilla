@@ -1,27 +1,27 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
-/// Buffer features: Bloom blur 1st pass
+/// Buffer features: Temporal Anti-Aliasing (TAA)
 
 /// -------------------------------- /// Vertex Shader /// -------------------------------- ///
 
 #ifdef VERTEX
-    #ifdef BLOOM
+    #if (defined PREVIOUS_FRAME && (defined SSR || defined SSGI)) || ANTI_ALIASING >= 2
         noperspective out vec2 texCoord;
     #endif
 
     void main(){
-        #ifdef BLOOM
+        #if (defined PREVIOUS_FRAME && (defined SSR || defined SSGI)) || ANTI_ALIASING >= 2
             // Get buffer texture coordinates
             texCoord = gl_MultiTexCoord0.xy;
         #endif
@@ -34,46 +34,48 @@
 
 #ifdef FRAGMENT
     /* RENDERTARGETS: 0 */
-    layout(location = 0) out vec3 bloomColOut; // colortex0
+    layout(location = 0) out vec3 sceneColOut; // colortex0
 
-    #ifdef BLOOM
-        // Needs to be enabled by force to be able to use LOD fully even with textureLod
-        const bool colortex4MipmapEnabled = true;
-
+    #if (defined PREVIOUS_FRAME && (defined SSR || defined SSGI)) || ANTI_ALIASING >= 2
+        /* RENDERTARGETS: 0,5 */
+        layout(location = 1) out vec3 temporalDataOut; // colortex5
+        
         noperspective in vec2 texCoord;
 
-        uniform float pixelWidth;
+        uniform sampler2D colortex5;
+    #endif
 
-        uniform sampler2D colortex4;
+    uniform sampler2D colortex0;
 
-        vec3 bloomTile(in vec3 bloomCol, in vec2 bloomPos, in int scale, in int LOD){
-            vec2 bloomUv = bloomPos * scale;
+    #if ANTI_ALIASING >= 2
+        uniform float viewWidth;
+        uniform float viewHeight;
 
-            // Apply padding
-            if(bloomUv.x < 0 || bloomUv.x > 1 || bloomUv.y < 0 || bloomUv.y > 1) return bloomCol;
+        uniform vec3 camPosDelta;
 
-            // Get pixel size based on bloom tile scale
-            float pixSize = scale * pixelWidth;
+        uniform mat4 gbufferModelViewInverse;
+        uniform mat4 gbufferPreviousModelView;
 
-            vec3 sample0 = textureLod(colortex4, vec2(bloomUv.x - pixSize * 2.0, bloomUv.y), LOD).rgb +
-                textureLod(colortex4, vec2(bloomUv.x + pixSize * 2.0, bloomUv.y), LOD).rgb;
-            vec3 sample1 = textureLod(colortex4, vec2(bloomUv.x - pixSize, bloomUv.y), LOD).rgb +
-                textureLod(colortex4, vec2(bloomUv.x + pixSize, bloomUv.y), LOD).rgb;
-            vec3 sample2 = textureLod(colortex4, bloomUv, LOD).rgb;
+        uniform mat4 gbufferProjectionInverse;
+        uniform mat4 gbufferPreviousProjection;
 
-            return sample0 * 0.0625 + sample1 * 0.25 + sample2 * 0.375;
-        }
+        uniform sampler2D depthtex0;
+
+        #include "/lib/utility/projectionFunctions.glsl"
+        #include "/lib/utility/prevProjectionFunctions.glsl"
+
+        #include "/lib/antialiasing/taa.glsl"
     #endif
 
     void main(){
-        #ifdef BLOOM
-            bloomColOut = bloomTile(vec3(0), texCoord, 4, 2);
-            bloomColOut = bloomTile(bloomColOut, vec2(texCoord.x, texCoord.y - 0.2578125), 8, 3);
-            bloomColOut = bloomTile(bloomColOut, vec2(texCoord.x - 0.12890625, texCoord.y - 0.2578125), 16, 4);
-            bloomColOut = bloomTile(bloomColOut, vec2(texCoord.x - 0.1953125, texCoord.y - 0.2578125), 32, 5);
-            bloomColOut = bloomTile(bloomColOut, vec2(texCoord.x - 0.12890625, texCoord.y - 0.328125), 64, 6);
+        #if ANTI_ALIASING >= 2
+            sceneColOut = textureTAA(ivec2(gl_FragCoord.xy));
         #else
-            bloomColOut = vec3(0);
+            sceneColOut = texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb;
+        #endif
+
+        #if (defined PREVIOUS_FRAME && (defined SSR || defined SSGI)) || ANTI_ALIASING >= 2
+            temporalDataOut = sceneColOut;
         #endif
     }
 #endif

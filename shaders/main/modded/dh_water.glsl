@@ -1,14 +1,14 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// Buffer features: TAA jittering, simple shading, and world curvature
@@ -18,13 +18,14 @@
 #ifdef VERTEX
     flat out int blockId;
 
-    flat out vec2 lmCoord;
+    flat out vec2 vertexLightMap;
 
     flat out vec3 vertexNormal;
 
     out float vertexViewDist;
 
-    out vec2 waterNoiseUv;
+    out vec2 waterNoiseUV;
+    out vec2 surfaceNoiseUV;
 
     out vec3 vertexColor;
     out vec3 vertexFeetPlayerPos;
@@ -34,11 +35,7 @@
 
     uniform mat4 gbufferModelViewInverse;
 
-    #ifdef WORLD_CURVATURE
-        uniform mat4 gbufferModelView;
-    #endif
-
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1
         uniform mat4 shadowModelView;
     #endif
 
@@ -58,10 +55,10 @@
         vertexColor = gl_Color.rgb;
 
         // Distant horizons lightmap calculation
-        #ifdef WORLD_CUSTOM_SKYLIGHT
-            lmCoord = vec2(min((gl_MultiTexCoord1.x - 0.03125) * 1.06666667, 1.0), WORLD_CUSTOM_SKYLIGHT);
+        #if WORLD_SKYLIGHT == 1
+            vertexLightMap = min((gl_MultiTexCoord1.xy - 0.03125) * 1.06666667, vec2(1));
         #else
-            lmCoord = min((gl_MultiTexCoord1.xy - 0.03125) * 1.06666667, vec2(1));
+            vertexLightMap = vec2(min((gl_MultiTexCoord1.x - 0.03125) * 1.06666667, 1.0), WORLD_SKYLIGHT_I);
         #endif
 
         // Get vertex normal
@@ -78,14 +75,16 @@
         vertexWorldPos = vertexFeetPlayerPos + cameraPosition;
 
         // Get water noise uv position
-        waterNoiseUv = vertexWorldPos.xz * waterTileSizeInv;
+        waterNoiseUV = vertexWorldPos.xz * waterTileSizeInv;
+        // Get surface noise uv position
+        surfaceNoiseUV = (vertexWorldPos.zy * vertexNormal.x + vertexWorldPos.xz * vertexNormal.y + vertexWorldPos.xy * vertexNormal.z) * 16.0;
 
-	    #ifdef WORLD_CURVATURE
+        #ifdef WORLD_CURVATURE
             // Apply curvature distortion
             vertexFeetPlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
 
             // Convert back to vertex view position
-            vertexViewPos = mat3(gbufferModelView) * vertexFeetPlayerPos + gbufferModelView[3].xyz;
+            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
         #endif
 
         // Convert to clip position and output as final position
@@ -104,21 +103,22 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4,1,2,3 */
-    layout(location = 0) out vec4 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0,1,2,3 */
+    layout(location = 0) out vec4 sceneColOut; // colortex0
     layout(location = 1) out vec3 normalDataOut; // colortex1
     layout(location = 2) out vec3 albedoDataOut; // colortex2
     layout(location = 3) out vec3 materialDataOut; // colortex3
 
     flat in int blockId;
 
-    flat in vec2 lmCoord;
+    flat in vec2 vertexLightMap;
 
     flat in vec3 vertexNormal;
 
     in float vertexViewDist;
 
-    in vec2 waterNoiseUv;
+    in vec2 waterNoiseUV;
+    in vec2 surfaceNoiseUV;
 
     in vec3 vertexColor;
     in vec3 vertexFeetPlayerPos;
@@ -131,12 +131,10 @@
     uniform float nightVision;
     uniform float lightningFlash;
 
-    uniform mat4 gbufferProjectionInverse;
-
     uniform sampler2D depthtex0;
     uniform sampler2D dhDepthTex1;
 
-    #ifndef FORCE_DISABLE_WEATHER
+    #if WORLD_WEATHER == 1
         uniform float rainStrength;
     #endif
 
@@ -144,24 +142,24 @@
         uniform float dhNearPlane;
     #endif
 
-    #ifndef FORCE_DISABLE_DAY_CYCLE
+    #if WORLD_DAYCYCLE == 1
         uniform float dayCycle;
         uniform float twilightPhase;
     #endif
 
-    #ifdef WORLD_VANILLA_FOG_COLOR
+    #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
     #endif
 
-    #ifdef WORLD_CUSTOM_SKYLIGHT
-        const float eyeBrightFact = WORLD_CUSTOM_SKYLIGHT;
-    #else
+    #if WORLD_SKYLIGHT == 1
         uniform float eyeSkylight;
         
         float eyeBrightFact = eyeSkylight;
+    #else
+        const float eyeBrightFact = WORLD_SKYLIGHT_I;
     #endif
 
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1
         uniform float shdFade;
 
         uniform mat4 shadowModelView;
@@ -171,7 +169,7 @@
 
     #include "/lib/PBR/dataStructs.glsl"
 
-    #include "/lib/utility/noiseFunctions.glsl"
+    #include "/lib/utility/noiseSample.glsl"
 
     #if defined WATER_NORMAL || defined WATER_NOISE
         uniform float fragmentFrameTime;
@@ -179,29 +177,40 @@
         #include "/lib/surface/water.glsl"
     #endif
 
-    #if defined ENVIRONMENT_PBR && !defined FORCE_DISABLE_WEATHER
+    #if defined ENVIRONMENT_PBR && WORLD_WEATHER == 1
         uniform float isPrecipitationRain;
 
         #include "/lib/PBR/enviroPBR.glsl"
     #endif
 
-    #include "/lib/modded/distantHorizons/complexShadingLOD.glsl"
+    #include "/lib/dimension/skyAdapter.glsl"
+    #include "/lib/dimension/lightAdapter.glsl"
+
+    #include "/lib/lighting/subsurfaceScattering.glsl"
+    #include "/lib/modded/distantHorizons+voxy/complexShadingLOD.glsl"
 
     void main(){
         // Prevents overdraw
         if(far > vertexViewDist){ discard; return; }
 
         // Fix for Distant Horizons translucents rendering over real geometry
-        if(texelFetch(depthtex0, ivec2(gl_FragCoord.xy), 0).x != 1.0){ discard; return; }
-
-        vec2 noiseUv = vertexWorldPos.zy * vertexNormal.x + vertexWorldPos.xz * vertexNormal.y + vertexWorldPos.xy * vertexNormal.z;
-        vec2 noiseCol = texelFetch(noisetex, ivec2(noiseUv * 4.0) & 255, 0).xy;
-        float dhNoise = (noiseCol.x + noiseCol.y) * 0.2 + 0.8;
+        if(getDepth(depthtex0, ivec2(gl_FragCoord.xy), 0) != 1.0){ discard; return; }
 
         // Declare materials
-	    dataPBR material;
+        dataPBR material;
         material.normal = vertexNormal;
-        material.albedo = vec4(min(vertexColor * dhNoise, vec3(1)), 1);
+
+        #ifdef DISTANT_HORIZONS_TEXTURES
+            if(dh_hasTexture()){
+                vec4 rawAlbedo = dh_sampleTexture();
+                rawAlbedo.rgb = rawAlbedo.rgb * (rawAlbedo.a * 2.0) + (1.0 - rawAlbedo.a) * 0.5;
+                material.albedo = vec4(min(rawAlbedo.rgb * vertexColor, vec3(1)), 1);
+            }
+        #else
+            vec2 noiseCol = texelFetch(noisetex, ivec2(surfaceNoiseUV) & 255, 0).xy;
+            float dhNoise = (noiseCol.x + noiseCol.y) * 0.2 + 0.8;
+            material.albedo = vec4(min(vertexColor * dhNoise, vec3(1)), 1);
+        #endif
 
         #if COLOR_MODE == 1
             material.albedo.rgb = vec3(1);
@@ -224,26 +233,27 @@
             float waterNoise = WATER_BRIGHTNESS;
 
             #ifdef WATER_NORMAL
-                vec4 waterData = H2NWater(waterNoiseUv).xzyw;
+                vec4 waterData = H2NWater(waterNoiseUV).xzyw;
                 material.normal = fastNormalize(waterData.yxz * vertexNormal.x + waterData.xyz * vertexNormal.y + waterData.xzy * vertexNormal.z);
 
                 #ifdef WATER_NOISE
                     waterNoise *= squared(0.128 + waterData.w * 0.5);
                 #endif
             #elif defined WATER_NOISE
-                float waterData = getCellNoise(waterNoiseUv);
+                float waterData = getCellNoise(waterNoiseUV);
 
                 waterNoise *= squared(0.128 + waterData * 0.5);
             #endif
 
             #if defined WATER_STYLIZE_ABSORPTION || defined WATER_FOAM
                 // Water color and foam. Fast depth linearization by DrDesten
-                float waterDepth = dhNearPlane / (1.0 - gl_FragCoord.z) - dhNearPlane / (1.0 - texelFetch(dhDepthTex1, ivec2(gl_FragCoord.xy), 0).x);
+                float blockDelta = dhNearPlane / (1.0 - gl_FragCoord.z) - dhNearPlane / (1.0 - getDepth(dhDepthTex1, ivec2(gl_FragCoord.xy), 0));
+                float blockDepth = clamp(blockDelta, -far, 0) + 0.125;
             #endif
 
             #ifdef WATER_STYLIZE_ABSORPTION
                 if(isEyeInWater == 0){
-                    float depthBrightness = exp2(waterDepth * 0.25);
+                    float depthBrightness = min(exp2(blockDepth * 0.25), 1.0);
                     material.albedo.rgb = material.albedo.rgb * (waterNoise * (1.0 - depthBrightness) + depthBrightness);
                     material.albedo.a = fastSqrt(material.albedo.a) * (1.0 - depthBrightness);
                 }
@@ -253,19 +263,19 @@
             #endif
 
             #ifdef WATER_FOAM
-                material.albedo = min(vec4(1), material.albedo + exp2((waterDepth + 0.0625) * 8.0));
+                material.albedo = min(vec4(1), material.albedo + min(0.66666667, exp2(blockDepth * 8.0) * 0.66666667));
             #endif
         }
 
         // Convert to linear space
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
-        #if defined ENVIRONMENT_PBR && !defined FORCE_DISABLE_WEATHER
-            if(blockId != DH_BLOCK_WATER) enviroPBR(material, vertexNormal);
+        #if defined ENVIRONMENT_PBR && WORLD_WEATHER == 1
+            if(blockId != DH_BLOCK_WATER) enviroPBR(material, vertexLightMap, vertexNormal, vertexWorldPos);
         #endif
 
         // Apply simple shading
-        sceneColOut = vec4(complexShadingLOD(material), material.albedo.a);
+        sceneColOut = complexShadingLOD(material, vertexLightMap, vertexFeetPlayerPos);
     
         // Write buffer datas
         normalDataOut = material.normal;

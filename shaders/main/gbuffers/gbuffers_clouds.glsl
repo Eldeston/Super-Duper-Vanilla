@@ -1,14 +1,14 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// Buffer features: TAA jittering, simple shading, and dynamic clouds
@@ -16,7 +16,7 @@
 /// -------------------------------- /// Vertex Shader /// -------------------------------- ///
 
 #ifdef VERTEX
-    #if defined FORCE_DISABLE_CLOUDS || CLOUD_TYPE != 0
+    #if WORLD_CLOUDS == 0 || CLOUD_TYPE != 0
         void main(){
             gl_Position = vec4(-10);
         }
@@ -62,31 +62,38 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    #if defined FORCE_DISABLE_CLOUDS || CLOUD_TYPE != 0
+    #if WORLD_CLOUDS == 0 || CLOUD_TYPE != 0
         void main(){
             discard; return;
         }
     #else
-        /* RENDERTARGETS: 4 */
-        layout(location = 0) out vec3 sceneColOut; // colortex4
+        /* RENDERTARGETS: 0 */
+        layout(location = 0) out vec3 sceneColOut; // colortex0
 
         in float cloudGradient;
 
         uniform float nightVision;
         uniform float lightningFlash;
 
-        #ifndef FORCE_DISABLE_DAY_CYCLE
+        #if WORLD_DAYCYCLE == 1
             uniform float dayCycle;
             uniform float twilightPhase;
         #endif
 
-        #ifdef WORLD_VANILLA_FOG_COLOR
+        #if WORLD_VANILLAFOG == 1
             uniform vec3 fogColor;
         #endif
 
+        #include "/lib/dimension/skyAdapter.glsl"
+        #include "/lib/dimension/lightAdapter.glsl"
+
         void main(){
             // Apply simple shading
-            sceneColOut = (toLinear(nightVision * 0.5 + AMBIENT_LIGHTING) + lightningFlash) + toLinear(SKY_COLOR_DATA_BLOCK) + toLinear(LIGHT_COLOR_DATA_BLOCK0) * squared(cloudGradient);
+            sceneColOut = (toLinear(nightVision * 0.5 + AMBIENT_LIGHTING) + lightningFlash) + worldSkyColor();
+
+            #if WORLD_LIGHT == 1
+                sceneColOut += worldLightColor() * squared(cloudGradient);
+            #endif
         }
     #endif
 #endif

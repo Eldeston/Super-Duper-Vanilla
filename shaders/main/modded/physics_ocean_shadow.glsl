@@ -1,20 +1,20 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// -------------------------------- /// Vertex Shader /// -------------------------------- ///
 
 #ifdef VERTEX
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1 && defined SHADOW_MAPPING
         flat out vec3 vertexColor;
 
         out vec2 texCoord;
@@ -40,6 +40,8 @@
 
             #include "/lib/vertex/waveWater.glsl"
         #endif
+
+        #include "/lib/lighting/shdDistort.glsl"
 
         void main(){
             // Get buffer texture coordinates
@@ -90,7 +92,7 @@
             gl_Position.w = 1.0;
 
             // Apply shadow distortion
-            gl_Position.xyz = vec3(gl_Position.xy / (length(gl_Position.xy) + 0.1), gl_Position.z * 0.2);
+            gl_Position.xyz = getShdClipDistort(gl_Position.xyz);
         }
     #else
         void main(){
@@ -102,9 +104,9 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1 && defined SHADOW_MAPPING
         /* RENDERTARGETS: 0 */
-        layout(location = 0) out vec3 shadowColOut; // colortex0
+        layout(location = 0) out vec3 shadowColOut; // shadowcolor0
 
         flat in vec3 vertexColor;
 
@@ -120,7 +122,7 @@
                 uniform int isEyeInWater;
             #endif
 
-            #include "/lib/utility/noiseFunctions.glsl"
+            #include "/lib/utility/noiseSample.glsl"
             #include "/lib/surface/water.glsl"
         #endif
 

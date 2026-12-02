@@ -1,35 +1,67 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
-/// Buffer features: DOF blur
+/// Buffer features: Upsampling composite stage
 
 /// -------------------------------- /// Vertex Shader /// -------------------------------- ///
 
 #ifdef VERTEX
-    #ifdef DOF
-        flat out float fovMult;
+    #if WORLD_LIGHT == 1
+        flat out vec3 lightCol;
 
         noperspective out vec2 texCoord;
 
-        uniform mat4 gbufferProjection;
+        uniform int isEyeInWater;
+        
+        uniform float shdFade;
+
+        #if WORLD_WEATHER == 1
+            uniform float rainStrength;
+        #endif
+
+        #if !defined VOLUMETRIC_LIGHTING || !defined SHADOW_MAPPING
+            uniform vec3 fogColor;
+        #endif
+
+        #if WORLD_DAYCYCLE == 1
+            uniform float dayCycle;
+            uniform float twilightPhase;
+        #endif
+
+        #if WORLD_SKYLIGHT == 1
+            uniform float eyeSkylight;
+            
+            float eyeBrightFact = eyeSkylight;
+        #else
+            const float eyeBrightFact = WORLD_SKYLIGHT_I;
+        #endif
+
+        #include "/lib/dimension/lightAdapter.glsl"
     #endif
 
     void main(){
-        #ifdef DOF
+        #if WORLD_LIGHT == 1
             // Get buffer texture coordinates
             texCoord = gl_MultiTexCoord0.xy;
 
-            fovMult = gbufferProjection[1].y * 0.04549628; // 0.72794047 * 0.0625
+            vec3 dimLightCol = worldLightColor();
+
+            #if defined VOLUMETRIC_LIGHTING && defined SHADOW_MAPPING
+                lightCol = dimLightCol * min(1.0, VOLUMETRIC_LIGHTING_STRENGTH + VOLUMETRIC_LIGHTING_STRENGTH * isEyeInWater) * shdFade;
+            #else
+                lightCol = dimLightCol * squared(eyeBrightFact) * VOLUMETRIC_LIGHTING_STRENGTH;
+                if(isEyeInWater == 1) lightCol = dimLightCol * toLinear(fogColor) * min(1.0, VOLUMETRIC_LIGHTING_STRENGTH * 2.0);
+            #endif
         #endif
 
         gl_Position = vec4(gl_Vertex.xy * 2.0 - 1.0, 0, 1);
@@ -39,43 +71,61 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4 */
-    layout(location = 0) out vec3 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0 */
+    layout(location = 0) out vec3 sceneColOut; // colortex0
 
-    uniform sampler2D colortex4;
+    uniform sampler2D colortex0;
 
-    #ifdef DOF
-        // Needs to be enabled by force to be able to use LOD fully even with textureLod
-        const bool gcolorMipmapEnabled = true;
-
-        // Precalculated dof offsets by vec2(cos(x), sin(x))
-        const vec2 dofOffSets[15] = vec2[15](
-            vec2(0.91354546, 0.40673664),
-            vec2(0.66913061, 0.74314483),
-            vec2(0.30901699, 0.95105652),
-            vec2(-0.10452846, 0.99452190),
-            vec2(-0.5, 0.86602540),
-            vec2(-0.80901699, 0.58778525),
-            vec2(-0.97814760, 0.20791169),
-            vec2(-0.97814760, -0.20791169),
-            vec2(-0.80901699, -0.58778525),
-            vec2(-0.5, -0.86602540),
-            vec2(-0.10452846, -0.99452190),
-            vec2(0.30901699, -0.95105652),
-            vec2(0.66913061, -0.74314483),
-            vec2(0.91354546, -0.40673664),
-            vec2(1, 0)
-        );
-
-        flat in float fovMult;
+    #if WORLD_LIGHT == 1
+        flat in vec3 lightCol;
 
         noperspective in vec2 texCoord;
 
-        uniform float viewWidth;
-        uniform float viewHeight;
-        uniform float centerDepthSmooth;
+        uniform int isEyeInWater;
+        
+        uniform float borderFar;
 
-        uniform sampler2D depthtex1;
+        uniform vec3 cameraPosition;
+
+        uniform mat4 gbufferProjectionInverse;
+        uniform mat4 gbufferModelViewInverse;
+
+        uniform sampler2D colortex4;
+        uniform sampler2D depthtex0;
+
+        #if WORLD_WEATHER == 1
+            uniform float rainStrength;
+        #endif
+
+        #if WORLD_DAYCYCLE == 1
+            uniform float dayCycle;
+            uniform float dayCycleAdjust;
+        #endif
+
+        #ifdef DISTANT_HORIZONS
+            uniform mat4 dhProjectionInverse;
+
+            uniform sampler2D dhDepthTex0;
+        #endif
+
+        #ifdef VOXY
+            uniform mat4 vxProjInv;
+
+            uniform sampler2D vxDepthTexOpaque;
+        #endif
+
+        #if WORLD_SKYLIGHT == 1
+            uniform float eyeSkylight;
+            
+            float eyeBrightFact = eyeSkylight;
+        #else
+            const float eyeBrightFact = WORLD_SKYLIGHT_I;
+        #endif
+
+        #include "/lib/utility/projectionFunctions.glsl"
+        
+        #include "/lib/dimension/fogAdapter.glsl"
+        #include "/lib/atmospherics/fogRender.glsl"
     #endif
 
     void main(){
@@ -83,33 +133,80 @@
         ivec2 screenTexelCoord = ivec2(gl_FragCoord.xy);
 
         // Get scene color
-        sceneColOut = texelFetch(colortex4, screenTexelCoord, 0).rgb;
+        sceneColOut = texelFetch(colortex0, screenTexelCoord, 0).rgb;
 
-        #ifdef DOF
-            // Declare and get positions
-            float depth = texelFetch(depthtex1, screenTexelCoord, 0).x;
+        #if WORLD_LIGHT == 1
+            if(VOLUMETRIC_LIGHTING_STRENGTH == 0 || isEyeInWater == 2) return;
 
-            // Return immediately if player hand
-            if(depth <= 0.56) return;
-            
-            // CoC calculation by Capt Tatsu from BSL
-            float CoC = max(0.0, abs(depth - centerDepthSmooth) * DOF_STRENGTH - 0.01);
-            CoC = CoC * inversesqrt(CoC * CoC + 0.1);
+            bool realSky = false;
+            // Get screen space depth
+            float depth = getDepth(depthtex0, screenTexelCoord, 0);
 
-            // We'll use a total of 16 samples for this blur (1 / 16)
-            float blurRadius = min(viewWidth, viewHeight) * fovMult * CoC;
-            float currDofLOD = log2(blurRadius);
-            vec2 blurRes = blurRadius / vec2(viewWidth, viewHeight);
+            // Distant Horizons and Voxy apparently uses a different depth texture
+            #if defined DISTANT_HORIZONS
+                realSky = depth == 1;
+                if(realSky) depth = texelFetch(dhDepthTex0, screenTexelCoord, 0).x;
+            #elif defined VOXY
+                realSky = depth == 1;
+                if(realSky) depth = texelFetch(vxDepthTexOpaque, screenTexelCoord, 0).x;
+            #endif
 
-            // Get center pixel color with LOD
-            vec3 dofColor = textureLod(colortex4, texCoord, currDofLOD).rgb;
-            for(uint i = 0u; i < 15u; i++){
-                // Rotate offsets and sample
-                dofColor += textureLod(colortex4, texCoord - dofOffSets[i] * blurRes, currDofLOD).rgb;
-            }
+            // Get screen pos
+            vec3 screenPos = vec3(texCoord, depth);
 
-            // 15 offsetted samples + 1 sample (1 / 16)
-            sceneColOut = dofColor * 0.0625;
+            // Distant Horizons and Voxy apparently uses a different projection matrix
+            #if defined DISTANT_HORIZONS
+                vec3 viewPos = getViewPos(realSky ? dhProjectionInverse : gbufferProjectionInverse, screenPos);
+            #elif defined VOXY
+                vec3 viewPos = getViewPos(realSky ? vxProjInv : gbufferProjectionInverse, screenPos);
+            #else
+                vec3 viewPos = getViewPos(gbufferProjectionInverse, screenPos);
+            #endif
+
+            // Get eye player pos
+            vec3 eyePlayerPos = mat3(gbufferModelViewInverse) * viewPos;
+            // Get feet player pos
+            vec3 feetPlayerPos = eyePlayerPos + gbufferModelViewInverse[3].xyz;
+
+            bool isSky = depth == 1;
+
+            float feetPlayerDot = lengthSquared(feetPlayerPos);
+            float feetPlayerDotInvSqrt = inversesqrt(feetPlayerDot);
+            float feetPlayerDist = feetPlayerDot * feetPlayerDotInvSqrt;
+
+            vec3 nFeetPlayerPos = feetPlayerPos * feetPlayerDotInvSqrt;
+
+            // Get fog factor
+            float fogFactor = getFogFactor(feetPlayerDist, nFeetPlayerPos.y, feetPlayerPos.y + cameraPosition.y);
+
+            // Border fog
+            #ifdef BORDER_FOG
+                float borderFog = getBorderFog(feetPlayerDist);
+            #else
+                float borderFog = 0.0;
+            #endif
+
+            float totalFogDensity = worldFogTotalDensity();
+
+            #if WORLD_WEATHER == 1
+                totalFogDensity *= isEyeInWater == 0 ? (rainStrength * PI + 1.0) : TAU;
+            #else
+                if(isEyeInWater != 0) totalFogDensity *= TAU;
+            #endif
+
+            float volumetricFogDensity = 1.0 - exp2(-feetPlayerDist * totalFogDensity);
+            volumetricFogDensity = (volumetricFogDensity - fogFactor) * VOLUMETRIC_LIGHTING_STRENGTH + fogFactor;
+
+            // Border fog
+            #ifdef BORDER_FOG
+                volumetricFogDensity = (volumetricFogDensity - 1.0) * borderFog + 1.0;
+            #endif
+
+            // Apply half res volumetric light
+            sceneColOut += texelFetch(colortex4, ivec2(gl_FragCoord.xy * 0.5), 0).rgb * lightCol * volumetricFogDensity;
         #endif
+
+        // Clamp scene color to prevent NaNs during post processing
+        sceneColOut = max(sceneColOut, vec3(0));
     }
 #endif

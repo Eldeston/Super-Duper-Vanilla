@@ -1,61 +1,88 @@
 const uint rayTraceSteps = uint(RAYTRACER_STEPS);
 const uint rayTraceBiSteps = uint(RAYTRACER_BISTEPS);
 
-// This raytracer is so fast I swear...
+// Binary refinement to improve sampled quality by stepping back and forth until it is closer to the actual result
+vec2 binaryRefinement(in vec3 screenRayPos, in vec3 screenRayDir, in float sampledDepth, in bool intersection){
+    // Reuse stored sampled depth and intersection to use 1 less depth sample
+    for(uint i = 1u; i <= rayTraceBiSteps; i++){
+        // Refine ray direction
+        screenRayDir *= 0.5;
+        screenRayPos += intersection ? -screenRayDir : screenRayDir;
+
+        // Return early if we're on the last iteration
+        if(i == rayTraceBiSteps) return screenRayPos.xy;
+
+        // Get current texture depth
+        sampledDepth = getDepth(depthtex0, ivec2(screenRayPos.xy), 0);
+        // Check intersection
+        intersection = sampledDepth <= screenRayPos.z;
+    }
+
+    // Alas, the ray has reached the end of its journey :,)
+    return screenRayPos.xy;
+}
+
+// This raytracer is stupid fast I swear...
+
+// With the help of @Lipesto the goat on ShaderLABs
 // Based from Belmu's raytracer https://github.com/BelmuTM/NobleRT
 // Basically an upgrade to Shadax's raytracer https://github.com/Shadax-stack/MinecraftSSR
 vec3 rayTraceScene(in vec3 screenPos, in vec3 viewPos, in vec3 rayDir, in float dither){
-	// Fix for the blob when player is near a surface. From Bálint#1673
-	if(rayDir.z > -viewPos.z) return vec3(0);
+    // Fix for the blob when player is near a surface. From Bálint#1673
+    if(rayDir.z > -viewPos.z) return vec3(0, 0, 1);
 
-	// Get screenspace rayDir
-	vec3 screenPosRayDir = fastNormalize(getScreenPos(gbufferProjection, viewPos + rayDir) - screenPos) * rayTracerStepsInv;
+    // Get screenspace ray direction
+    vec3 screenRayDir = getScreenPos(gbufferProjection, viewPos + rayDir) - screenPos;
 
-	// Apply dithering
-	vec3 startPos = screenPos + screenPosRayDir * dither;
+    // This code preventsoversampling/undersampling by clipping the ray to screen
+    screenRayDir *= minOf((step(vec2(0), screenRayDir.xy) - screenPos.xy) / screenRayDir.xy);
 
-	for(uint i = 0u; i < rayTraceSteps; i++){
-		// We raytrace here
-		startPos += screenPosRayDir;
+    // Calculate ray length and normalize ray direction
+    float rayLength = max(abs(screenRayDir.x), abs(screenRayDir.y)) * rayTraceSteps;
+    screenRayDir /= rayLength;
 
-		// If current pos is out of bounds, exit immediately
-		if(startPos.x < 0 || startPos.y < 0 || startPos.x > 1 || startPos.y > 1) return vec3(0);
+    // Scale to screen size
+    screenRayDir.xy *= vec2(viewWidth, viewHeight);
 
-		// Get current texture depth
-		float currDepth = textureLod(depthtex0, startPos.xy, 0).x;
+    // Apply dithering
+    vec3 screenRayPos = vec3(gl_FragCoord.xy, screenPos.z) + screenRayDir * dither;
 
-		// If hand return immediately
-		if(currDepth <= 0.56) return vec3(0);
+    // Keep track of depth
+    float sampledDepth = 0.0;
+    // Keep track of intersections
+    bool intersection = false;
+    // Use raylength to determine the step count
+    uint raySteps = uint(rayLength);
 
-		// Check intersection
-		bool intersection = currDepth < startPos.z;
+    // ULTRA FAST RAT RACING!!!111!!1!
+    // https://www.youtube.com/watch?v=atuFSv2bLa8
+    for(uint i = 0u; i < raySteps; i++){
+        // We continue ray tracing
+        screenRayPos += screenRayDir;
 
-		// If intersection
-		if(intersection){
-			// Integrated binary refinement
-			#if RAYTRACER_BISTEPS != 0
-				for(uint i = 0u; i < rayTraceBiSteps; i++){
-					// If sky return immediately
-					if(getDepthTex(startPos.xy) == 1) return vec3(0);
+        // If current pos is out of bounds, exit immediately
+        if(screenRayPos.x < 0 || screenRayPos.y < 0 || screenRayPos.x > viewWidth || screenRayPos.y > viewHeight) return vec3(0, 0, 1);
 
-					// Continue refinement
-					screenPosRayDir *= 0.5;
-					startPos += intersection ? -screenPosRayDir : screenPosRayDir;
+        // Get current texture depth
+        sampledDepth = getDepth(depthtex0, ivec2(screenRayPos.xy), 0);
 
-					// Get current texture depth
-					currDepth = textureLod(depthtex0, startPos.xy, 0).x;
-					// Check intersection
-					intersection = currDepth < startPos.z;
-				}
-			#else
-				// If sky return immediately
-				if(getDepthTex(startPos.xy) == 1) return vec3(0);
-			#endif
+        // If hand return immediately
+        if(sampledDepth <= 0.56) return vec3(0, 0, 1);
 
-			// Return final results
-			return vec3(startPos.xy, 1);
-		}
-	}
+        // Check intersection
+        intersection = sampledDepth <= screenRayPos.z;
 
-	return vec3(0);
+        // If intersection
+        if(intersection) break;
+    }
+
+    // If sky or no intersection has been found return immediately
+    if(sampledDepth == 1 || !intersection) return vec3(0, 0, 1);
+
+    // Do binary refinement
+    #if RAYTRACER_BISTEPS != 0
+        return vec3(binaryRefinement(screenRayPos, screenRayDir, sampledDepth, intersection), 0);
+    #else
+        return vec3(screenRayPos.xy, 0);
+    #endif
 }

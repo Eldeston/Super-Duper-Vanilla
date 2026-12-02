@@ -1,26 +1,30 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
+
+/// Buffer features: TAA jittering, simple shading, and world curvature
 
 /// -------------------------------- /// Vertex Shader /// -------------------------------- ///
 
 #ifdef VERTEX
     flat out int blockId;
 
-    flat out vec2 lmCoord;
+    flat out vec2 vertexLightMap;
 
     flat out vec3 vertexNormal;
 
     out float vertexViewDist;
+
+    out vec2 surfaceNoiseUV;
 
     out vec3 vertexColor;
     out vec3 vertexFeetPlayerPos;
@@ -30,11 +34,7 @@
 
     uniform mat4 gbufferModelViewInverse;
 
-    #ifdef WORLD_CURVATURE
-        uniform mat4 gbufferModelView;
-    #endif
-
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1
         uniform mat4 shadowModelView;
     #endif
 
@@ -54,10 +54,10 @@
         vertexColor = gl_Color.rgb;
 
         // Distant horizons lightmap calculation
-        #ifdef WORLD_CUSTOM_SKYLIGHT
-            lmCoord = vec2(min((gl_MultiTexCoord1.x - 0.03125) * 1.06666667, 1.0), WORLD_CUSTOM_SKYLIGHT);
+        #if WORLD_SKYLIGHT == 1
+            vertexLightMap = min((gl_MultiTexCoord1.xy - 0.03125) * 1.06666667, vec2(1));
         #else
-            lmCoord = min((gl_MultiTexCoord1.xy - 0.03125) * 1.06666667, vec2(1));
+            vertexLightMap = vec2(min((gl_MultiTexCoord1.x - 0.03125) * 1.06666667, 1.0), WORLD_SKYLIGHT_I);
         #endif
 
         // Get vertex normal
@@ -72,13 +72,15 @@
 
         // Get world position
         vertexWorldPos = vertexFeetPlayerPos + cameraPosition;
-
-	    #ifdef WORLD_CURVATURE
+        // Get surface noise uv position
+        surfaceNoiseUV = (vertexWorldPos.zy * vertexNormal.x + vertexWorldPos.xz * vertexNormal.y + vertexWorldPos.xy * vertexNormal.z) * 16.0;
+        
+        #ifdef WORLD_CURVATURE
             // Apply curvature distortion
             vertexFeetPlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
 
             // Convert back to vertex view position
-            vertexViewPos = mat3(gbufferModelView) * vertexFeetPlayerPos + gbufferModelView[3].xyz;
+            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
         #endif
 
         // Convert to clip position and output as final position
@@ -97,19 +99,21 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4,1,2,3 */
-    layout(location = 0) out vec3 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0,1,2,3 */
+    layout(location = 0) out vec3 sceneColOut; // colortex0
     layout(location = 1) out vec3 normalDataOut; // colortex1
     layout(location = 2) out vec3 albedoDataOut; // colortex2
     layout(location = 3) out vec3 materialDataOut; // colortex3
 
     flat in int blockId;
 
-    flat in vec2 lmCoord;
+    flat in vec2 vertexLightMap;
 
     flat in vec3 vertexNormal;
 
     in float vertexViewDist;
+
+    in vec2 surfaceNoiseUV;
 
     in vec3 vertexColor;
     in vec3 vertexFeetPlayerPos;
@@ -122,28 +126,28 @@
     uniform float nightVision;
     uniform float lightningFlash;
 
-    #ifndef FORCE_DISABLE_WEATHER
+    #if WORLD_WEATHER == 1
         uniform float rainStrength;
     #endif
 
-    #ifndef FORCE_DISABLE_DAY_CYCLE
+    #if WORLD_DAYCYCLE == 1
         uniform float dayCycle;
         uniform float twilightPhase;
     #endif
 
-    #ifdef WORLD_VANILLA_FOG_COLOR
+    #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
     #endif
 
-    #ifdef WORLD_CUSTOM_SKYLIGHT
-        const float eyeBrightFact = WORLD_CUSTOM_SKYLIGHT;
-    #else
+    #if WORLD_SKYLIGHT == 1
         uniform float eyeSkylight;
         
         float eyeBrightFact = eyeSkylight;
+    #else
+        const float eyeBrightFact = WORLD_SKYLIGHT_I;
     #endif
 
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1
         uniform float shdFade;
 
         uniform mat4 shadowModelView;
@@ -153,7 +157,7 @@
 
     #include "/lib/PBR/dataStructs.glsl"
 
-    #include "/lib/utility/noiseFunctions.glsl"
+    #include "/lib/utility/noiseSample.glsl"
 
     #ifdef LAVA_NOISE
         uniform float fragmentFrameTime;
@@ -161,26 +165,38 @@
         #include "/lib/surface/lava.glsl"
     #endif
 
-    #if defined ENVIRONMENT_PBR && !defined FORCE_DISABLE_WEATHER
+    #if defined ENVIRONMENT_PBR && WORLD_WEATHER == 1
         uniform float isPrecipitationRain;
 
         #include "/lib/PBR/enviroPBR.glsl"
     #endif
 
-    #include "/lib/modded/distantHorizons/complexShadingLOD.glsl"
+    #include "/lib/dimension/skyAdapter.glsl"
+    #include "/lib/dimension/lightAdapter.glsl"
+
+    #include "/lib/lighting/subsurfaceScattering.glsl"
+    #include "/lib/modded/distantHorizons+voxy/complexShadingLOD.glsl"
 
     void main(){
         // Prevents overdraw
         if(far > vertexViewDist){ discard; return; }
 
-        vec2 noiseUv = vertexWorldPos.zy * vertexNormal.x + vertexWorldPos.xz * vertexNormal.y + vertexWorldPos.xy * vertexNormal.z;
-        vec2 noiseCol = texelFetch(noisetex, ivec2(noiseUv * 4.0) & 255, 0).xy;
-        float dhNoise = (noiseCol.x + noiseCol.y) * 0.2 + 0.8;
 
         // Declare materials
-	    dataPBR material;
+        dataPBR material;
         material.normal = vertexNormal;
-        material.albedo = vec4(min(vertexColor * dhNoise, vec3(1)), 1);
+
+        #ifdef DISTANT_HORIZONS_TEXTURES
+            if(dh_hasTexture()){
+                vec4 rawAlbedo = dh_sampleTexture();
+                rawAlbedo.rgb = rawAlbedo.rgb * (rawAlbedo.a * 2.0) + (1.0 - rawAlbedo.a) * 0.5;
+                material.albedo = vec4(min(rawAlbedo.rgb * vertexColor, vec3(1)), 1);
+            }
+        #else
+            vec2 noiseCol = texelFetch(noisetex, ivec2(surfaceNoiseUV) & 255, 0).xy;
+            float dhNoise = (noiseCol.x + noiseCol.y) * 0.2 + 0.8;
+            material.albedo = vec4(min(vertexColor * dhNoise, vec3(1)), 1);
+        #endif
 
         #if COLOR_MODE == 1
             material.albedo.rgb = vec3(1);
@@ -205,9 +221,9 @@
         else if(blockId == DH_BLOCK_LAVA){
             #ifdef LAVA_NOISE
                 // Lava tile size inverse
-                const float lavaTileSizeInv = 1.0 / LAVA_TILE_SIZE;
+                const float lavaTileSizeInv = 0.25 / LAVA_TILE_SIZE;
 
-                float lavaNoise = saturate(max(getLavaNoise(noiseUv * lavaTileSizeInv) * 3.0, sumOf(material.albedo.rgb)) - 1.0);
+                float lavaNoise = saturate(max(getLavaNoise(surfaceNoiseUV * lavaTileSizeInv) * 3.0, sumOf(material.albedo.rgb)) - 1.0);
                 material.albedo.rgb = floor(material.albedo.rgb * lavaNoise * LAVA_BRIGHTNESS * 32.0) * 0.03125;
             #else
                 material.albedo.rgb = material.albedo.rgb * LAVA_BRIGHTNESS;
@@ -217,17 +233,17 @@
         }
 
         // If leaves
-        else if(blockId == DH_BLOCK_LEAVES) material.ss = 0.5;
+        else if(blockId == DH_BLOCK_LEAVES) material.ss = 1.0;
 
         // Convert to linear space
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
-        #if defined ENVIRONMENT_PBR && !defined FORCE_DISABLE_WEATHER
-            if(blockId != DH_BLOCK_LAVA && blockId != DH_BLOCK_ILLUMINATED) enviroPBR(material, vertexNormal);
+        #if defined ENVIRONMENT_PBR && WORLD_WEATHER == 1
+            if(blockId != DH_BLOCK_LAVA && blockId != DH_BLOCK_ILLUMINATED) enviroPBR(material, vertexLightMap, vertexNormal, vertexWorldPos);
         #endif
 
         // Apply simple shading
-        sceneColOut = complexShadingLOD(material);
+        sceneColOut = complexShadingLOD(material, vertexLightMap, vertexFeetPlayerPos).rgb;
 
         // Write buffer datas
         normalDataOut = material.normal;

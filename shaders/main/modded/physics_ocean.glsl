@@ -1,14 +1,14 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// Buffer features: TAA jittering, complex shading, animation, water noise, PBR, and world curvature
@@ -21,7 +21,7 @@
 
     out vec2 physics_localPosition;
 
-    out vec2 lmCoord;
+    out vec2 vertexLightMap;
     out vec2 texCoord;
     out vec2 waterNoiseUv;
 
@@ -34,10 +34,6 @@
     uniform vec3 cameraPosition;
 
     uniform mat4 gbufferModelViewInverse;
-
-    #if defined WATER_ANIMATION || defined WORLD_CURVATURE
-        uniform mat4 gbufferModelView;
-    #endif
     
     #if ANTI_ALIASING == 2
         uniform int frameMod;
@@ -63,10 +59,10 @@
         vertexColor = gl_Color.rgb;
 
         // Lightmap fix for mods
-        #ifdef WORLD_CUSTOM_SKYLIGHT
-            lmCoord = vec2(lightMapCoord(gl_MultiTexCoord1.x), WORLD_CUSTOM_SKYLIGHT);
+        #if WORLD_SKYLIGHT == 1
+            vertexLightMap = lightMapCoord(gl_MultiTexCoord1.xy);
         #else
-            lmCoord = lightMapCoord(gl_MultiTexCoord1.xy);
+            vertexLightMap = vec2(lightMapCoord(gl_MultiTexCoord1.x), WORLD_SKYLIGHT_I);
         #endif
 
         // Get vertex normal
@@ -103,7 +99,7 @@
         #endif
 
         // Convert back to vertex view position
-        vertexViewPos = mat3(gbufferModelView) * vertexFeetPlayerPos + gbufferModelView[3].xyz;
+        vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
 
         // Convert to clip position and output as final position
         // gl_Position = gl_ProjectionMatrix * vertexViewPos;
@@ -132,7 +128,7 @@
 
     in vec2 physics_localPosition;
 
-    in vec2 lmCoord;
+    in vec2 vertexLightMap;
     in vec2 texCoord;
     in vec2 waterNoiseUv;
 
@@ -149,38 +145,35 @@
 
     uniform sampler2D gtexture;
 
-    #ifndef FORCE_DISABLE_WEATHER
+    #if WORLD_WEATHER == 1
         uniform float rainStrength;
     #endif
 
-    #if defined SHADOW_FILTER && ANTI_ALIASING >= 2
-        uniform float frameFract;
-    #endif
-
     #if defined WATER_STYLIZE_ABSORPTION || defined WATER_FOAM
+        uniform float far;
         uniform float near;
 
         uniform sampler2D depthtex1;
     #endif
 
-    #ifndef FORCE_DISABLE_DAY_CYCLE
+    #if WORLD_DAYCYCLE == 1
         uniform float dayCycle;
         uniform float twilightPhase;
     #endif
 
-    #ifdef WORLD_VANILLA_FOG_COLOR
+    #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
     #endif
 
-    #ifdef WORLD_CUSTOM_SKYLIGHT
-        const float eyeBrightFact = WORLD_CUSTOM_SKYLIGHT;
-    #else
+    #if WORLD_SKYLIGHT == 1
         uniform float eyeSkylight;
         
         float eyeBrightFact = eyeSkylight;
+    #else
+        const float eyeBrightFact = WORLD_SKYLIGHT_I;
     #endif
 
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1
         uniform float shdFade;
 
         uniform mat4 shadowModelView;
@@ -188,7 +181,8 @@
         #ifdef SHADOW_MAPPING
             uniform mat4 shadowProjection;
 
-            #include "/lib/lighting/shdMapping.glsl"
+            #include "/lib/lighting/shdDistort.glsl"
+            #include "/lib/lighting/shdSample.glsl"
         #endif
 
         #include "/lib/lighting/GGX.glsl"
@@ -196,24 +190,29 @@
 
     #include "/lib/PBR/dataStructs.glsl"
 
-    #include "/lib/utility/noiseFunctions.glsl"
-
     #if defined WATER_NORMAL || defined WATER_NOISE
         uniform float fragmentFrameTime;
 
+        #include "/lib/utility/noiseSample.glsl"
         #include "/lib/surface/water.glsl"
     #endif
 
+    #include "/lib/dimension/skyAdapter.glsl"
+    #include "/lib/dimension/lightAdapter.glsl"
+
+    #include "/lib/lighting/subsurfaceScattering.glsl"
     #include "/lib/lighting/complexShadingForward.glsl"
 
     #include "/lib/modded/physicsMod/physicsModFragment.glsl"
 
     void main(){
-	    // Declare materials
-	    dataPBR material;
-        material.albedo = textureGrad(gtexture, texCoord, dFdx(texCoord), dFdy(texCoord));
-        material.albedo.rgb *= vertexColor;
+        // Declare materials
+        dataPBR material;
         material.normal = vertexNormal;
+        material.albedo = textureGrad(gtexture, texCoord, dFdx(texCoord), dFdy(texCoord));
+
+        // Alpha test, discard and return immediately
+        if(material.albedo.a < ALPHA_THRESHOLD){ discard; return; }
 
         #if COLOR_MODE == 0
             material.albedo.rgb *= vertexColor;
@@ -242,17 +241,20 @@
         float physicsFoam = fastSqrt(wave.foam);
         material.albedo = min(vec4(1), material.albedo + physicsFoam);
 
-        waterNoise *= (getCellNoise(waterNoiseUv) + physicsFoam) * 0.5;
+        #ifdef WATER_NOISE
+            waterNoise *= (getCellNoise(waterNoiseUv) + physicsFoam) * 0.5;
+        #endif
 
         #if defined WATER_STYLIZE_ABSORPTION || defined WATER_FOAM
             // Water color and foam. Fast depth linearization by DrDesten
             // Not great, but plausible for most scenarios
-            float waterDepth = near / (1.0 - gl_FragCoord.z) - near / (1.0 - texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).x);
+            float blockDelta = near / (1.0 - gl_FragCoord.z) - near / (1.0 - getDepth(depthtex1, ivec2(gl_FragCoord.xy), 0));
+            float blockDepth = clamp(blockDelta, -far, 0) + 0.125;
         #endif
 
         #ifdef WATER_STYLIZE_ABSORPTION
             if(isEyeInWater == 0){
-                float depthBrightness = exp2(waterDepth * 0.25);
+                float depthBrightness = min(exp2(blockDepth * 0.25), 1.0);
                 material.albedo.rgb = material.albedo.rgb * (waterNoise * (1.0 - depthBrightness) + depthBrightness);
                 material.albedo.a = fastSqrt(material.albedo.a) * (1.0 - depthBrightness);
             }
@@ -261,14 +263,18 @@
             material.albedo.rgb *= waterNoise;
         #endif
 
+        // This is to make the water texture more prominent and part of the foam
+        material.albedo += cubed(sumOf(material.albedo.rgb)) * 0.1;
+
         #ifdef WATER_FOAM
-            material.albedo = min(vec4(1), material.albedo + exp2((waterDepth + 0.0625) * 8.0));
+            // Probably needs more work
+            material.albedo = min(vec4(1), material.albedo + min(0.66666667, exp2(blockDepth * 8.0) * 0.66666667));
         #endif
 
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
         // Write to HDR scene color
-        sceneColOut = vec4(complexShadingForward(material), material.albedo.a);
+        sceneColOut = complexShadingForward(material);
 
         // Write buffer datas
         normalDataOut = material.normal;

@@ -1,14 +1,14 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// Buffer features: TAA jittering, complex shading, animation, water noise, PBR, and world curvature
@@ -18,7 +18,7 @@
 #ifdef VERTEX
     flat out int blockId;
 
-    out vec2 lmCoord;
+    out vec2 vertexLightMap;
     out vec2 texCoord;
     out vec2 waterNoiseUv;
 
@@ -38,10 +38,6 @@
     uniform vec3 cameraPosition;
 
     uniform mat4 gbufferModelViewInverse;
-
-    #if defined WATER_ANIMATION || defined WORLD_CURVATURE
-        uniform mat4 gbufferModelView;
-    #endif
     
     #if ANTI_ALIASING == 2
         uniform int frameMod;
@@ -75,10 +71,10 @@
         vertexColor = gl_Color.rgb;
 
         // Lightmap fix for mods
-        #ifdef WORLD_CUSTOM_SKYLIGHT
-            lmCoord = vec2(lightMapCoord(gl_MultiTexCoord1.x), WORLD_CUSTOM_SKYLIGHT);
+        #if WORLD_SKYLIGHT == 1
+            vertexLightMap = lightMapCoord(gl_MultiTexCoord1.xy);
         #else
-            lmCoord = lightMapCoord(gl_MultiTexCoord1.xy);
+            vertexLightMap = vec2(lightMapCoord(gl_MultiTexCoord1.x), WORLD_SKYLIGHT_I);
         #endif
 
         // Get vertex normal
@@ -98,7 +94,7 @@
         waterNoiseUv = vertexWorldPos.xz * waterTileSizeInv;
 
         // Calculate TBN matrix
-	    TBN = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * mat3(vertexTangent, cross(vertexTangent, vertexNormal) * sign(at_tangent.w), vertexNormal));
+        TBN = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * mat3(vertexTangent, cross(vertexTangent, vertexNormal) * sign(at_tangent.w), vertexNormal));
 
         #if defined NORMAL_GENERATION || defined PARALLAX_OCCLUSION
             vec2 midCoord = (gl_TextureMatrix[0] * vec4(mc_midTexCoord, 0, 0)).xy;
@@ -120,7 +116,7 @@
 
         #if defined WATER_ANIMATION || defined WORLD_CURVATURE
             // Convert back to vertex view position
-            vertexViewPos = mat3(gbufferModelView) * vertexFeetPlayerPos + gbufferModelView[3].xyz;
+            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
         #endif
 
         // Convert to clip position and output as final position
@@ -139,15 +135,15 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4,1,2,3 */
-    layout(location = 0) out vec4 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0,1,2,3 */
+    layout(location = 0) out vec4 sceneColOut; // colortex0
     layout(location = 1) out vec3 normalDataOut; // colortex1
     layout(location = 2) out vec3 albedoDataOut; // colortex2
     layout(location = 3) out vec3 materialDataOut; // colortex3
 
     flat in int blockId;
 
-    in vec2 lmCoord;
+    in vec2 vertexLightMap;
     in vec2 texCoord;
     in vec2 waterNoiseUv;
 
@@ -169,37 +165,38 @@
     uniform float nightVision;
     uniform float lightningFlash;
 
+    uniform float far;
     uniform float near;
 
     uniform sampler2D depthtex1;
     uniform sampler2D gtexture;
 
-    #ifndef FORCE_DISABLE_WEATHER
+    #if WORLD_WEATHER == 1
         uniform float rainStrength;
     #endif
 
     #if defined SHADOW_FILTER && ANTI_ALIASING >= 2
-        uniform float frameFract;
+        uniform int frameCounter;
     #endif
 
-    #ifndef FORCE_DISABLE_DAY_CYCLE
+    #if WORLD_DAYCYCLE == 1
         uniform float dayCycle;
         uniform float twilightPhase;
     #endif
 
-    #ifdef WORLD_VANILLA_FOG_COLOR
+    #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
     #endif
 
-    #ifdef WORLD_CUSTOM_SKYLIGHT
-        const float eyeBrightFact = WORLD_CUSTOM_SKYLIGHT;
-    #else
+    #if WORLD_SKYLIGHT == 1
         uniform float eyeSkylight;
         
         float eyeBrightFact = eyeSkylight;
+    #else
+        const float eyeBrightFact = WORLD_SKYLIGHT_I;
     #endif
 
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1
         uniform float shdFade;
 
         uniform mat4 shadowModelView;
@@ -207,7 +204,9 @@
         #ifdef SHADOW_MAPPING
             uniform mat4 shadowProjection;
 
-            #include "/lib/lighting/shdMapping.glsl"
+            #include "/lib/utility/noiseFunctions.glsl"
+            #include "/lib/lighting/shdDistort.glsl"
+            #include "/lib/lighting/shdSample.glsl"
         #endif
 
         #include "/lib/lighting/GGX.glsl"
@@ -215,13 +214,15 @@
 
     #include "/lib/PBR/dataStructs.glsl"
 
-    #if PBR_MODE <= 1
+    #if PBR_MODE <= 2
         #include "/lib/PBR/integratedPBR.glsl"
     #else
         #include "/lib/PBR/labPBR.glsl"
     #endif
 
-    #include "/lib/utility/noiseFunctions.glsl"
+    #if (defined WATER_NORMAL || defined WATER_NOISE) || defined ENVIRONMENT_PBR && WORLD_WEATHER == 1
+        #include "/lib/utility/noiseSample.glsl"
+    #endif
 
     #if defined WATER_NORMAL || defined WATER_NOISE
         uniform float fragmentFrameTime;
@@ -229,25 +230,31 @@
         #include "/lib/surface/water.glsl"
     #endif
 
-    #if defined ENVIRONMENT_PBR && !defined FORCE_DISABLE_WEATHER
+    #if defined ENVIRONMENT_PBR && WORLD_WEATHER == 1
         uniform float isPrecipitationRain;
 
         #include "/lib/PBR/enviroPBR.glsl"
     #endif
 
+    #include "/lib/dimension/skyAdapter.glsl"
+    #include "/lib/dimension/lightAdapter.glsl"
+
+    #include "/lib/lighting/subsurfaceScattering.glsl"
     #include "/lib/lighting/complexShadingForward.glsl"
 
     void main(){
-	    // Declare materials
-	    dataPBR material;
+        // Declare materials
+        dataPBR material;
         getPBR(material, blockId);
+        
+        // Alpha test, discard and return immediately
+        if(material.albedo.a < ALPHA_THRESHOLD) return;
 
         if(blockId == 11102 || blockId == 12100){
             // Fast depth linearization by DrDesten
             // Not great, but plausible for most scenarios
-            float blockDepth = near / (1.0 - gl_FragCoord.z) - near / (1.0 - texelFetch(depthtex1, ivec2(gl_FragCoord.xy), 0).x);
-            // Get the depth outline for the end portal
-            float edgeBrightness = exp2((blockDepth + 0.0625) * 8.0);
+            float blockDelta = near / (1.0 - gl_FragCoord.z) - near / (1.0 - getDepth(depthtex1, ivec2(gl_FragCoord.xy), 0));
+            float blockDepth = clamp(blockDelta, -far, 0) + 0.125;
 
             // Water
             if(blockId == 11102){
@@ -268,7 +275,7 @@
 
                 #ifdef WATER_STYLIZE_ABSORPTION
                     if(isEyeInWater == 0){
-                        float depthBrightness = exp2(blockDepth * 0.25);
+                        float depthBrightness = min(exp2(blockDepth * 0.25), 1.0);
                         material.albedo.rgb = material.albedo.rgb * (waterNoise * (1.0 - depthBrightness) + depthBrightness);
                         material.albedo.a = fastSqrt(material.albedo.a) * (1.0 - depthBrightness);
                     }
@@ -277,23 +284,27 @@
                     material.albedo.rgb *= waterNoise;
                 #endif
 
+                // This is to make the water texture more prominent and part of the foam
+                material.albedo += cubed(sumOf(material.albedo.rgb)) * 0.1;
+
                 #ifdef WATER_FOAM
-                    material.albedo = min(vec4(1), material.albedo + edgeBrightness);
+                    // Probably needs more work
+                    material.albedo = min(vec4(1), material.albedo + min(0.66666667, exp2(blockDepth * 8.0) * 0.66666667));
                 #endif
             }
 
             // Nether portal
-            else material.albedo.rgb = min(vec3(1), material.albedo.rgb * (0.5 + edgeBrightness * 2.0));
+            else material.albedo.rgb = min(vec3(1), material.albedo.rgb * (0.5 + exp2(blockDepth * 8.0) * 2.0));
         }
 
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
-        #if defined ENVIRONMENT_PBR && !defined FORCE_DISABLE_WEATHER
-            if(blockId != 11102) enviroPBR(material, TBN[2]);
+        #if defined ENVIRONMENT_PBR && WORLD_WEATHER == 1
+            if(blockId != 11102) enviroPBR(material, vertexLightMap, TBN[2], vertexWorldPos);
         #endif
 
         // Write to HDR scene color
-        sceneColOut = vec4(complexShadingForward(material), material.albedo.a);
+        sceneColOut = complexShadingForward(material, vertexLightMap, vertexFeetPlayerPos);
 
         // Write buffer datas
         normalDataOut = material.normal;

@@ -1,14 +1,14 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// Buffer features: TAA jittering, complex shading, End portal, PBR, and world curvature
@@ -18,7 +18,7 @@
 #ifdef VERTEX
     flat out mat3 TBN;
 
-    out vec2 lmCoord;
+    out vec2 vertexLightMap;
     out vec2 texCoord;
 
     out vec3 vertexColor;
@@ -35,10 +35,6 @@
     uniform vec3 cameraPosition;
 
     uniform mat4 gbufferModelViewInverse;
-
-    #ifdef WORLD_CURVATURE
-        uniform mat4 gbufferModelView;
-    #endif
 
     #if ANTI_ALIASING == 2
         uniform int frameMod;
@@ -62,10 +58,10 @@
         vertexColor = gl_Color.rgb;
 
         // Lightmap fix for mods
-        #ifdef WORLD_CUSTOM_SKYLIGHT
-            lmCoord = vec2(lightMapCoord(gl_MultiTexCoord1.x), WORLD_CUSTOM_SKYLIGHT);
+        #if WORLD_SKYLIGHT == 1
+            vertexLightMap = lightMapCoord(gl_MultiTexCoord1.xy);
         #else
-            lmCoord = lightMapCoord(gl_MultiTexCoord1.xy);
+            vertexLightMap = vec2(lightMapCoord(gl_MultiTexCoord1.x), WORLD_SKYLIGHT_I);
         #endif
 
         // Get vertex normal
@@ -82,7 +78,7 @@
         vertexWorldPos = vertexFeetPlayerPos + cameraPosition;
 
         // Calculate TBN matrix
-	    TBN = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * mat3(vertexTangent, cross(vertexTangent, vertexNormal) * sign(at_tangent.w), vertexNormal));
+        TBN = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * mat3(vertexTangent, cross(vertexTangent, vertexNormal) * sign(at_tangent.w), vertexNormal));
 
         #if defined NORMAL_GENERATION || defined PARALLAX_OCCLUSION
             vec2 midCoord = (gl_TextureMatrix[0] * vec4(mc_midTexCoord, 0, 0)).xy;
@@ -98,7 +94,7 @@
             vertexFeetPlayerPos.y -= dot(vertexFeetPlayerPos.xz, vertexFeetPlayerPos.xz) * worldCurvatureInv;
 
             // Convert back to vertex view position
-            vertexViewPos = mat3(gbufferModelView) * vertexFeetPlayerPos + gbufferModelView[3].xyz;
+            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
         #endif
 
         // Convert to clip position and output as final position
@@ -117,15 +113,15 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4,1,2,3 */
-    layout(location = 0) out vec4 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0,1,2,3 */
+    layout(location = 0) out vec4 sceneColOut; // colortex0
     layout(location = 1) out vec3 normalDataOut; // colortex1
     layout(location = 2) out vec3 albedoDataOut; // colortex2
     layout(location = 3) out vec3 materialDataOut; // colortex3
     
     flat in mat3 TBN;
 
-    in vec2 lmCoord;
+    in vec2 vertexLightMap;
     in vec2 texCoord;
 
     in vec3 vertexColor;
@@ -148,37 +144,38 @@
 
     uniform float fragmentFrameTime;
 
+    uniform float far;
     uniform float near;
 
     uniform sampler2D depthtex0;
     uniform sampler2D gtexture;
 
-    #ifndef FORCE_DISABLE_WEATHER
+    #if WORLD_WEATHER == 1
         uniform float rainStrength;
     #endif
 
     #if defined SHADOW_FILTER && ANTI_ALIASING >= 2
-        uniform float frameFract;
+        uniform int frameCounter;
     #endif
 
-    #ifndef FORCE_DISABLE_DAY_CYCLE
+    #if WORLD_DAYCYCLE == 1
         uniform float dayCycle;
         uniform float twilightPhase;
     #endif
 
-    #ifdef WORLD_VANILLA_FOG_COLOR
+    #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
     #endif
 
-    #ifdef WORLD_CUSTOM_SKYLIGHT
-        const float eyeBrightFact = WORLD_CUSTOM_SKYLIGHT;
-    #else
+    #if WORLD_SKYLIGHT == 1
         uniform float eyeSkylight;
         
         float eyeBrightFact = eyeSkylight;
+    #else
+        const float eyeBrightFact = WORLD_SKYLIGHT_I;
     #endif
 
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1
         uniform float shdFade;
 
         uniform mat4 shadowModelView;
@@ -186,7 +183,9 @@
         #ifdef SHADOW_MAPPING
             uniform mat4 shadowProjection;
 
-            #include "/lib/lighting/shdMapping.glsl"
+            #include "/lib/utility/noiseFunctions.glsl"
+            #include "/lib/lighting/shdDistort.glsl"
+            #include "/lib/lighting/shdSample.glsl"
         #endif
 
         #include "/lib/lighting/GGX.glsl"
@@ -194,14 +193,18 @@
 
     #include "/lib/PBR/dataStructs.glsl"
 
-    #if PBR_MODE <= 1
+    #if PBR_MODE <= 2
         #include "/lib/PBR/integratedPBR.glsl"
     #else
         #include "/lib/PBR/labPBR.glsl"
     #endif
 
-    #include "/lib/utility/noiseFunctions.glsl"
+    #include "/lib/utility/noiseSample.glsl"
 
+    #include "/lib/dimension/skyAdapter.glsl"
+    #include "/lib/dimension/lightAdapter.glsl"
+
+    #include "/lib/lighting/subsurfaceScattering.glsl"
     #include "/lib/lighting/complexShadingForward.glsl"
 
     float getEndStarField(in vec2 uv, in float time){
@@ -210,9 +213,10 @@
 
     void main(){
         // End portal
-        if(blockEntityId == 12000){
+        if(blockEntityId == 12000 || blockEntityId == 14001){
             // Get portal depth
-            float blockDepth = near / (1.0 - gl_FragCoord.z) - near / (1.0 - texelFetch(depthtex0, ivec2(gl_FragCoord.xy), 0).x);
+            float blockDelta = near / (1.0 - gl_FragCoord.z) - near / (1.0 - getDepth(depthtex0, ivec2(gl_FragCoord.xy), 0));
+            float blockDepth = clamp(blockDelta, -far, 0) + 0.125;
 
             // Get start pos
             vec2 startPos = vertexWorldPos.zy * TBN[2].x + vertexWorldPos.xz * TBN[2].y + vertexWorldPos.xy * TBN[2].z;
@@ -220,20 +224,21 @@
             // Get end pos
             vec3 endPos = vertexFeetPlayerPos.zyx * TBN[2].x + vertexFeetPlayerPos.xzy * TBN[2].y + vertexFeetPlayerPos.xyz * TBN[2].z;
             endPos.xy /= endPos.z;
-            
+
             // End star uv
             float starSpeed = fragmentFrameTime * 0.0625;
 
             float endStarField = getEndStarField(startPos, starSpeed);
-            endStarField += getEndStarField(startPos.yx - endPos.yx * 0.5, starSpeed) * 0.66666667;
-            endStarField += getEndStarField(endPos.xy - startPos, starSpeed) * 0.33333333;
+            endStarField += getEndStarField(startPos.yx - endPos.yx, starSpeed) * 0.66666667;
+            endStarField += getEndStarField(endPos.xy * 2.0 - startPos, starSpeed) * 0.33333333;
 
             // Get the depth outline for the end portal
-            float edgeBrightness = exp2((blockDepth + 0.0625) * 8.0);
+            float edgeBrightness = min(exp2(blockDepth * 8.0), EMISSIVE_INTENSITY);
 
             // Get noise color to variate the end portal color
-            vec3 noiseCol = getRng3(ivec2(startPos * 16.0) & 255) * 0.5 + 0.5;
-            vec3 finalCol = (noiseCol * endStarField + edgeBrightness) * EMISSIVE_INTENSITY * vertexColor.rgb;
+            vec3 noiseCol = sin(getRng3(ivec2(startPos * 16.0) & 255) * TAU + fragmentFrameTime * 2.0) * 0.25 + 0.75;
+            // Dimensional Doors portal, credits to Kawwabi
+            vec3 finalCol = (noiseCol * endStarField + edgeBrightness) * (blockEntityId == 13401 ? vec3(0.25, 0.5, 1) : EMISSIVE_INTENSITY * vertexColor.rgb);
 
             sceneColOut = vec4(toLinear(finalCol), 1);
 
@@ -244,15 +249,18 @@
             return; // Return immediately, no need for lighting calculation
         }
 
-	    // Declare materials
-	    dataPBR material;
+        // Declare materials
+        dataPBR material;
         getPBR(material, blockEntityId);
+        
+        // Alpha test, discard and return immediately
+        if(material.albedo.a < ALPHA_THRESHOLD) return;
 
         // Convert to linear space
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
         // Write to HDR scene color
-        sceneColOut = vec4(complexShadingForward(material), material.albedo.a);
+        sceneColOut = complexShadingForward(material, vertexLightMap, vertexFeetPlayerPos);
 
         // Write buffer datas
         normalDataOut = material.normal;

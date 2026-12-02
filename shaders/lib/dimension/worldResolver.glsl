@@ -1,0 +1,95 @@
+/* -------- Resolver -------- */
+
+// Set WORLD_PREFIX per dimension before including this resolver:
+//   Overworld (0): WORLD0
+//   End (1):       WORLD1
+//   Nether (-1):   WORLDn1
+
+#define W_SYM(suffix) MACRO_CONCAT(WORLD_PREFIX, suffix)
+
+/* ----- World Flags (0 or 1) ----- */
+
+#define WORLD_SKYBOX W_SYM(_SKYBOX)
+#define WORLD_CLOUDS W_SYM(_CLOUDS)
+#define WORLD_WEATHER W_SYM(_WEATHER)
+#define WORLD_DAYCYCLE W_SYM(_DAYCYCLE)
+#define WORLD_SKYLIGHT W_SYM(_SKYLIGHT)
+
+/* ----- Shader Flags (0 or 1) ----- */
+
+#define WORLD_LIGHT W_SYM(_LIGHT)
+#define WORLD_STARS W_SYM(_STARS)
+#define WORLD_AETHER W_SYM(_AETHER)
+#define WORLD_SKYGROUND W_SYM(_SKYGROUND)
+#define WORLD_VANILLAFOG W_SYM(_VANILLAFOG)
+
+/* ----- Basic Config ----- */
+
+#define WORLD_SKYLIGHT_I W_SYM(_SKYLIGHT_I)
+#define WORLD_CELESTIAL W_SYM(_CELESTIAL)
+#define WORLD_CELESTIAL_SIZE W_SYM(_CELESTIAL_SIZE)
+#define WORLD_VANILLAFOG_STRENGTH W_SYM(_VANILLAFOG_STRENGTH)
+#define WORLD_VANILLAFOG_MODE W_SYM(_VANILLAFOG_MODE)
+
+/* ----- Star Config ----- */
+
+#define WORLD_STAR_CI W_SYM(_STAR_CI)
+#define WORLD_STAR_DI W_SYM(_STAR_DI)
+#define WORLD_STAR_TI W_SYM(_STAR_TI)
+#define WORLD_STAR_NI W_SYM(_STAR_NI)
+
+/* ----- Light Config ----- */
+
+#define WORLD_LIGHT_CR W_SYM(_LIGHT_CR)
+#define WORLD_LIGHT_CG W_SYM(_LIGHT_CG)
+#define WORLD_LIGHT_CB W_SYM(_LIGHT_CB)
+#define WORLD_LIGHT_CI W_SYM(_LIGHT_CI)
+
+#define WORLD_LIGHT_DR W_SYM(_LIGHT_DR)
+#define WORLD_LIGHT_DG W_SYM(_LIGHT_DG)
+#define WORLD_LIGHT_DB W_SYM(_LIGHT_DB)
+#define WORLD_LIGHT_DI W_SYM(_LIGHT_DI)
+
+#define WORLD_LIGHT_TR W_SYM(_LIGHT_TR)
+#define WORLD_LIGHT_TG W_SYM(_LIGHT_TG)
+#define WORLD_LIGHT_TB W_SYM(_LIGHT_TB)
+#define WORLD_LIGHT_TI W_SYM(_LIGHT_TI)
+
+#define WORLD_LIGHT_NR W_SYM(_LIGHT_NR)
+#define WORLD_LIGHT_NG W_SYM(_LIGHT_NG)
+#define WORLD_LIGHT_NB W_SYM(_LIGHT_NB)
+#define WORLD_LIGHT_NI W_SYM(_LIGHT_NI)
+
+/* ----- Sky Config ----- */
+
+#define WORLD_SKY_CR W_SYM(_SKY_CR)
+#define WORLD_SKY_CG W_SYM(_SKY_CG)
+#define WORLD_SKY_CB W_SYM(_SKY_CB)
+#define WORLD_SKY_CI W_SYM(_SKY_CI)
+
+#define WORLD_SKY_DR W_SYM(_SKY_DR)
+#define WORLD_SKY_DG W_SYM(_SKY_DG)
+#define WORLD_SKY_DB W_SYM(_SKY_DB)
+#define WORLD_SKY_DI W_SYM(_SKY_DI)
+
+#define WORLD_SKY_TR W_SYM(_SKY_TR)
+#define WORLD_SKY_TG W_SYM(_SKY_TG)
+#define WORLD_SKY_TB W_SYM(_SKY_TB)
+#define WORLD_SKY_TI W_SYM(_SKY_TI)
+
+#define WORLD_SKY_NR W_SYM(_SKY_NR)
+#define WORLD_SKY_NG W_SYM(_SKY_NG)
+#define WORLD_SKY_NB W_SYM(_SKY_NB)
+#define WORLD_SKY_NI W_SYM(_SKY_NI)
+
+/* ----- Fog Config ----- */
+
+#define WORLD_FOG_TOTAL_CI W_SYM(_FOG_TOTAL_CI)
+#define WORLD_FOG_TOTAL_DI W_SYM(_FOG_TOTAL_DI)
+#define WORLD_FOG_TOTAL_NI W_SYM(_FOG_TOTAL_NI)
+#define WORLD_FOG_TOTAL_TI W_SYM(_FOG_TOTAL_TI)
+
+#define WORLD_FOG_VERTICAL_CI W_SYM(_FOG_VERTICAL_CI)
+#define WORLD_FOG_VERTICAL_DI W_SYM(_FOG_VERTICAL_DI)
+#define WORLD_FOG_VERTICAL_NI W_SYM(_FOG_VERTICAL_NI)
+#define WORLD_FOG_VERTICAL_TI W_SYM(_FOG_VERTICAL_TI)

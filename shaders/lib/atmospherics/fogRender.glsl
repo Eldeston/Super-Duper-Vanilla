@@ -10,19 +10,27 @@ float getAtmosphericFog(in float nPlayerPosY, in float worldPosY, in float playe
 }
 
 float getFogFactor(in float viewDist, in float nEyePlayerPosY, in float worldPosY){
-    #ifdef FORCE_DISABLE_WEATHER
-        float verticalFogDensity = isEyeInWater == 0 ? FOG_VERTICAL_DENSITY : FOG_VERTICAL_DENSITY * 0.2;
-        float totalFogDensity = isEyeInWater == 0 ? FOG_TOTAL_DENSITY : FOG_TOTAL_DENSITY * TAU;
+    float verticalFogDensity = worldFogVerticalDensity();
+    float totalFogDensity = worldFogTotalDensity();
+
+    float verticalFogMult = 0.2;
+    float totalFogMult = TAU;
+
+    #if WORLD_WEATHER == 1
+        if(isEyeInWater == 0){
+            verticalFogMult = 1.0 - rainStrength * 0.8;
+            totalFogMult = rainStrength * eyeBrightFact * PI + 1.0;
+        }
     #else
-        float verticalFogDensity = isEyeInWater == 0 ? FOG_VERTICAL_DENSITY - FOG_VERTICAL_DENSITY * rainStrength * 0.8 : FOG_VERTICAL_DENSITY * 0.2;
-        float totalFogDensity = isEyeInWater == 0 ? FOG_TOTAL_DENSITY * (rainStrength * eyeBrightFact * PI + 1.0) : FOG_TOTAL_DENSITY * TAU;
+        if(isEyeInWater == 0){
+            verticalFogMult = 1.0;
+            totalFogMult = 1.0;
+        }
     #endif
 
-    // Return fog, need to cap world position to prevent further fogging
-    return min(1.0, getAtmosphericFog(nEyePlayerPosY, max(0.0, worldPosY), viewDist, totalFogDensity, verticalFogDensity)) * min(1.0, GROUND_FOG_STRENGTH + GROUND_FOG_STRENGTH * isEyeInWater);
-}
+    verticalFogDensity *= verticalFogMult;
+    totalFogDensity *= totalFogMult;
 
-float getFogEffectFactor(in float viewDist){
-    // Blindness fog
-    return exp2(-viewDist * effectFactor);
+    // Return fog, need to cap world position to prevent further fogging
+    return min(1.0, getAtmosphericFog(nEyePlayerPosY, max(0.0, worldPosY), viewDist, totalFogDensity, verticalFogDensity) * (GROUND_FOG_STRENGTH + GROUND_FOG_STRENGTH * isEyeInWater));
 }

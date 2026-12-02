@@ -1,14 +1,14 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// Buffer features: TAA jittering, and direct shading
@@ -18,7 +18,19 @@
 #ifdef VERTEX
     flat out vec4 vertexColor;
 
+    #if WORLD_CELESTIAL == 1 && SUN_MOON_TYPE == 2 && WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1
+        flat out vec3 sRGBSunCol;
+        flat out vec3 sRGBMoonCol;
+    #endif
+
     out vec2 texCoord;
+
+    #if WORLD_CELESTIAL == 1 && SUN_MOON_TYPE == 2 && WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1
+        uniform float dayCycle;
+        uniform float twilightPhase;
+
+        #include "/lib/dimension/lightAdapter.glsl"
+    #endif
 
     #if ANTI_ALIASING == 2
         uniform int frameMod;
@@ -35,6 +47,11 @@
         // Get buffer texture coordinates
         texCoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
 
+        #if WORLD_CELESTIAL == 1 && SUN_MOON_TYPE == 2 && WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1
+            sRGBSunCol = toSRGB(worldSunLight());
+            sRGBMoonCol = toSRGB(worldLightNight());
+        #endif
+
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
 
@@ -45,8 +62,6 @@
 
         gl_Position.w = -vertexViewPos.z;
 
-        gl_Position.z *= 0.9;
-
         #if ANTI_ALIASING == 2
             gl_Position.xy += jitterPos(gl_Position.w);
         #endif
@@ -56,18 +71,19 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    /* RENDERTARGETS: 4 */
-    layout(location = 0) out vec3 sceneColOut; // colortex4
+    /* RENDERTARGETS: 0 */
+    layout(location = 0) out vec3 sceneColOut; // colortex0
 
     flat in vec4 vertexColor;
+
+    #if WORLD_CELESTIAL == 1 && SUN_MOON_TYPE == 2 && WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1
+        flat in vec3 sRGBSunCol;
+        flat in vec3 sRGBMoonCol;
+    #endif
 
     in vec2 texCoord;
 
     uniform int renderStage;
-
-    #if WORLD_SUN_MOON == 1 && SUN_MOON_TYPE == 2 && defined WORLD_LIGHT && !defined FORCE_DISABLE_DAY_CYCLE
-        uniform float twilightPhase;
-    #endif
 
     uniform sampler2D gtexture;
     
@@ -78,18 +94,18 @@
         // Alpha test, discard and return immediately
         if(albedo.a < ALPHA_THRESHOLD){ discard; return; }
 
-        #if WORLD_SUN_MOON == 1 && SUN_MOON_TYPE == 2 && defined WORLD_LIGHT && !defined FORCE_DISABLE_DAY_CYCLE
+        #if WORLD_CELESTIAL == 1 && SUN_MOON_TYPE == 2 && WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1
             // Detect sun
             if(renderStage == MC_RENDER_STAGE_SUN){
                 // Convert to linear space
-                sceneColOut = toLinear(albedo.rgb * albedo.a) * SUN_COL_DATA_BLOCK * sunMoonIntensitySqrd;
+                sceneColOut = toLinear(albedo.rgb * albedo.a) * sRGBSunCol * sunMoonIntensitySqrd;
                 return;
             }
 
             // Detect moon
             if(renderStage == MC_RENDER_STAGE_MOON){
                 // Convert to linear space
-                sceneColOut = toLinear(albedo.rgb * albedo.a) * MOON_COL_DATA_BLOCK * sunMoonIntensitySqrd;
+                sceneColOut = toLinear(albedo.rgb * albedo.a) * sRGBMoonCol * sunMoonIntensitySqrd;
                 return;
             }
         #else
@@ -98,7 +114,11 @@
             if(renderStage == MC_RENDER_STAGE_MOON){ discard; return; }
         #endif
 
-        // Otherwise calculate skybox
-        sceneColOut = toLinear(albedo.rgb * albedo.a) * skyBoxIntensitySqrd;
+        #if WORLD_SKYBOX == 1
+            // Allow skybox and other celestial bodies to pass
+            sceneColOut = toLinear(albedo.rgb * albedo.a) * skyBoxIntensitySqrd;
+        #else
+            discard; return;
+        #endif
     }
 #endif

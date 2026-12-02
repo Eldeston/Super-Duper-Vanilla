@@ -1,27 +1,27 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
-/// Buffer features: Motion blur
+/// Buffer features: Does nothing, for now
 
 /// -------------------------------- /// Vertex Shader /// -------------------------------- ///
 
 #ifdef VERTEX
-    #ifdef MOTION_BLUR
+    #if defined VOLUMETRIC_LIGHTING && defined SHADOW_MAPPING && WORLD_LIGHT == 1
         noperspective out vec2 texCoord;
     #endif
 
     void main(){
-        #ifdef MOTION_BLUR
+        #if defined VOLUMETRIC_LIGHTING && defined SHADOW_MAPPING && WORLD_LIGHT == 1
             // Get buffer texture coordinates
             texCoord = gl_MultiTexCoord0.xy;
         #endif
@@ -34,48 +34,74 @@
 
 #ifdef FRAGMENT
     /* RENDERTARGETS: 4 */
-    layout(location = 0) out vec3 sceneColOut; // colortex4
+    layout(location = 0) out vec3 volColOut; // colortex4
 
-    uniform sampler2D colortex4;
-
-    #ifdef MOTION_BLUR
+    #if defined VOLUMETRIC_LIGHTING && defined SHADOW_MAPPING && WORLD_LIGHT == 1
+        /* RENDERTARGETS: 4,6 */
+        layout(location = 1) out vec3 tempColOut; // colortex6
+        
         noperspective in vec2 texCoord;
 
-        uniform vec3 cameraPosition;
-        uniform vec3 camPosDelta;
+        uniform int halfViewWidth;
+        uniform int halfViewHeight;
 
-        uniform mat4 gbufferModelViewInverse;
-        uniform mat4 gbufferPreviousModelView;
+        // uniform float frameTime;
+
+        uniform vec3 camPosDelta;
+        uniform vec3 cameraPosition;
 
         uniform mat4 gbufferProjectionInverse;
+        uniform mat4 gbufferModelViewInverse;
+
+        uniform mat4 gbufferPreviousModelView;
         uniform mat4 gbufferPreviousProjection;
 
+        uniform sampler2D colortex4;
+        uniform sampler2D colortex6;
         uniform sampler2D depthtex0;
 
         #include "/lib/utility/projectionFunctions.glsl"
         #include "/lib/utility/prevProjectionFunctions.glsl"
 
-        #include "/lib/utility/noiseFunctions.glsl"
+        // https://sugulee.wordpress.com/2021/06/21/temporal-anti-aliasingtaa-tutorial/
+        vec3 volumetricAccumulation(in ivec2 screenTexelCoord){
+            // Current color
+            vec3 currColor = texelFetch(colortex4, screenTexelCoord, 0).rgb;
 
-        #include "/lib/post/motionBlur.glsl"
+            // Previous coord
+            vec2 prevTexCoord = getPrevScreenCoord(texCoord, getDepth(depthtex0, screenTexelCoord, 0));
+            if(prevTexCoord.x < 0 || prevTexCoord.y < 0 || prevTexCoord.x > 1 || prevTexCoord.y > 1) return currColor;
+
+            // Previous color
+            vec3 prevColor = texelFetch(colortex6, ivec2(prevTexCoord.x * halfViewWidth, prevTexCoord.y * halfViewHeight), 0).rgb;
+
+            // Apply clamping on the history color.
+            vec3 nearCol0 = texelFetch(colortex4, ivec2(screenTexelCoord.x - 1, screenTexelCoord.y), 0).rgb;
+            vec3 nearCol1 = texelFetch(colortex4, ivec2(screenTexelCoord.x, screenTexelCoord.y - 1), 0).rgb;
+            vec3 nearCol2 = texelFetch(colortex4, ivec2(screenTexelCoord.x + 1, screenTexelCoord.y), 0).rgb;
+            vec3 nearCol3 = texelFetch(colortex4, ivec2(screenTexelCoord.x, screenTexelCoord.y + 1), 0).rgb;
+            
+            vec3 boxMin = min(currColor, min(nearCol0, min(nearCol1, min(nearCol2, nearCol3)))); // - 1.0 / 255.0;
+            vec3 boxMax = max(currColor, max(nearCol0, max(nearCol1, max(nearCol2, nearCol3)))); // + 1.0 / 255.0;
+
+            // Required to add the "sum color" of the remaining VL
+            prevColor = clamp(prevColor, boxMin, boxMax);
+
+            // float frameTimeExposure = frameTime;
+            // frameTimeExposure /= (1.0 + frameTimeExposure);
+
+            // Return temporal color
+            return currColor * 0.1 + prevColor * 0.9;
+            // return mix(prevColor, currColor, frameTimeExposure);
+        }
     #endif
 
     void main(){
-        // Screen texel coordinates
-        ivec2 screenTexelCoord = ivec2(gl_FragCoord.xy);
-
-        // Get scene color
-        sceneColOut = texelFetch(colortex4, screenTexelCoord, 0).rgb;
-
-        #ifdef MOTION_BLUR
-            // Declare and get positions
-            float depth = texelFetch(depthtex0, screenTexelCoord, 0).x;
-
-            // Return immediately if player hand
-            if(depth <= 0.56) return;
-
-            // Apply motion blur
-            sceneColOut = motionBlur(sceneColOut, depth, texelFetch(noisetex, screenTexelCoord & 255, 0).x);
+        #if defined VOLUMETRIC_LIGHTING && defined SHADOW_MAPPING && WORLD_LIGHT == 1
+            volColOut = volumetricAccumulation(ivec2(gl_FragCoord.xy));
+            tempColOut = volColOut;
+        #else
+            volColOut = vec3(0);
         #endif
     }
 #endif

@@ -1,19 +1,31 @@
-float getDepthTex(in ivec2 screenTexelCoord){
-    #ifdef DISTANT_HORIZONS
-        float mainDepth = texelFetch(depthtex0, screenTexelCoord, 0).x;
+// Not needed yet, too expensive for LODs
+// #ifdef DISTANT_HORIZONS
+//     float resizeDepthDH(in float oldDepth){
+//         float newDepth = getViewDepth(dhProjectionInverse, oldDepth);
+//         return min(1.0, getScreenDepth(gbufferProjection, newDepth));
+//     }
+// #endif
 
-        return mainDepth == 1 ? texelFetch(dhDepthTex0, screenTexelCoord, 0).x : mainDepth;
-    #else
-        return texelFetch(depthtex0, screenTexelCoord, 0).x;
+float getDepthTex(in ivec2 screenTexelCoord){
+    float mainDepth = getDepth(depthtex0, screenTexelCoord, 0);
+
+    #if defined DISTANT_HORIZONS
+        if(mainDepth == 1) return getDepth(dhDepthTex0, screenTexelCoord, 0);
+    #elif defined VOXY
+        if(mainDepth == 1) return getDepth(vxDepthTexOpaque, screenTexelCoord, 0);
     #endif
+
+    return mainDepth;
 }
 
 float getDepthTex(in vec2 screenCoord){
-    #ifdef DISTANT_HORIZONS
-        float mainDepth = textureLod(depthtex0, screenCoord, 0).x;
+    float mainDepth = getDepth(depthtex0, screenCoord, 0);
 
-        return mainDepth == 1 ? textureLod(dhDepthTex0, screenCoord, 0).x : mainDepth;
-    #else
-        return textureLod(depthtex0, screenCoord, 0).x;
+    #if defined DISTANT_HORIZONS
+        if(mainDepth == 1) return getDepth(dhDepthTex0, screenCoord, 0);
+    #elif defined VOXY
+        if(mainDepth == 1) return getDepth(vxDepthTexOpaque, screenCoord, 0);
     #endif
+
+    return mainDepth;
 }

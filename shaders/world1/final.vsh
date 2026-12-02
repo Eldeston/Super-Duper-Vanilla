@@ -8,4 +8,5 @@
 #include "/lib/utility/common.glsl"
 
 #include "world.glsl"
+#include "/lib/dimension/worldResolver.glsl"
 #include "/main/final.glsl"

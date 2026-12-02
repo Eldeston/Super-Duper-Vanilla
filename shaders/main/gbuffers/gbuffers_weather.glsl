@@ -1,14 +1,14 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// Buffer features: TAA jittering, and direct shading
@@ -16,12 +16,12 @@
 /// -------------------------------- /// Vertex Shader /// -------------------------------- ///
 
 #ifdef VERTEX
-    #ifdef FORCE_DISABLE_WEATHER
+    #if WORLD_WEATHER == 0
         void main(){
             gl_Position = vec4(-10);
         }
     #else
-        flat out float lmCoordX;
+        flat out float vertexLightMapX;
 
         out vec2 texCoord;
 
@@ -41,7 +41,6 @@
 
             uniform vec3 cameraPosition;
 
-            uniform mat4 gbufferModelView;
             uniform mat4 gbufferModelViewInverse;
 
             #include "/lib/vertex/weatherWave.glsl"
@@ -49,7 +48,7 @@
 
         void main(){
             // Lightmap fix for mods
-            lmCoordX = lightMapCoord(gl_MultiTexCoord1.x);
+            vertexLightMapX = lightMapCoord(gl_MultiTexCoord1.x);
             // Get buffer texture coordinates
             texCoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
 
@@ -69,7 +68,7 @@
                 if(rainStrength >= 0.005) vertexEyePlayerPos.xz = getWeatherWave(vertexEyePlayerPos, vertexWorldPosXZ);
 
                 // Convert back to vertex view position
-                vertexViewPos = mat3(gbufferModelView) * vertexEyePlayerPos;
+                vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
             #endif
 
             // Convert to clip position and output as final position
@@ -89,15 +88,15 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    #ifdef FORCE_DISABLE_WEATHER
+    #if WORLD_WEATHER == 0
         void main(){
             discard; return;
         }
     #else
-        /* RENDERTARGETS: 4 */
-        layout(location = 0) out vec4 sceneColOut; // colortex4
+        /* RENDERTARGETS: 0 */
+        layout(location = 0) out vec4 sceneColOut; // colortex0
 
-        flat in float lmCoordX;
+        flat in float vertexLightMapX;
 
         in vec2 texCoord;
 
@@ -106,13 +105,15 @@
 
         uniform sampler2D gtexture;
 
-        #ifndef FORCE_DISABLE_DAY_CYCLE
+        #if WORLD_DAYCYCLE == 1
             uniform float dayCycle;
         #endif
 
-        #ifdef WORLD_VANILLA_FOG_COLOR
+        #if WORLD_VANILLAFOG == 1
             uniform vec3 fogColor;
         #endif
+
+        #include "/lib/dimension/skyAdapter.glsl"
         
         void main(){
             // Get albedo color
@@ -124,7 +125,7 @@
             // Convert to linear space
             albedo.rgb = toLinear(albedo.rgb);
 
-            vec3 totalDiffuse = toLinear(SKY_COLOR_DATA_BLOCK) + toLinear(lmCoordX * blockLightColor) + toLinear(AMBIENT_LIGHTING + nightVision * 0.5);
+            vec3 totalDiffuse = worldSkyColor() + toLinear(vertexLightMapX * blockLightColor) + toLinear(AMBIENT_LIGHTING + nightVision * 0.5);
 
             totalDiffuse += lightningFlash;
 

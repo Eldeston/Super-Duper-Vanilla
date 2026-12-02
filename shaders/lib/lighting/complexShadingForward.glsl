@@ -1,159 +1,226 @@
-vec3 complexShadingForward(in dataPBR material){
-	// Get block light squared
-	float blockLightSquared = squared(lmCoord.x);
-	// Get sky light squared
-	float skyLightSquared = squared(lmCoord.y);
+#if WORLD_LIGHT == 1 && defined SHADOW_MAPPING
+    vec3 getShdMapping(in vec3 albedo, in vec3 normal, in vec2 lmCoord, in float NLZ, in float parallaxShd, in float ss, in float ambient, in bool isShadow, in bool isSubSurface){
+        if(!isShadow && !isSubSurface) return vec3(0);
 
-	// Calculate sky diffusion first, begining with the sky itself
-	// Occlude the appled sky and thunder flash calculation by sky light amount
-	vec3 totalIllumination = (toLinear(SKY_COLOR_DATA_BLOCK) + lightningFlash) * skyLightSquared;
+        vec3 feetPlayerPos = vertexFeetPlayerPos;
 
-	// Calculate ambient lightning
-	totalIllumination += toLinear(AMBIENT_LIGHTING + nightVision * 0.5);
+        #ifdef ENTITIES
+            // Fixes boats having water shadows inside them
+            // Not the best fix for a water leak in a boat
+            if(entityId == 10133) feetPlayerPos.y += 0.2;
+        #endif
 
-	#if defined DIRECTIONAL_LIGHTMAPS && (defined TERRAIN || defined WATER)
-		vec3 dirLightMapPos = fastNormalize(dFdx(vertexFeetPlayerPos) * dFdx(lmCoord.x) + dFdy(vertexFeetPlayerPos) * dFdy(lmCoord.x));
-		float dirLightMap = min(1.0, max(0.0, dot(dirLightMapPos, material.normal)) * blockLightSquared * DIRECTIONAL_LIGHTMAP_STRENGTH + lmCoord.x);
+        // Get shadow pos
+        vec3 shdPos = vec3(shadowProjection[0].x, shadowProjection[1].y, shadowProjection[2].z) * (mat3(shadowModelView) * feetPlayerPos + shadowModelView[3].xyz);
+        shdPos.z += shadowProjection[3].z;
 
-		// Calculate block light
-		totalIllumination += toLinear((float(material.emissive == 0) * 0.25 + 1.0) * squared(dirLightMap) * blockLightColor);
-	#else
-		// Calculate block light
-		totalIllumination += toLinear((float(material.emissive == 0) * 0.25 + 1.0) * blockLightSquared * blockLightColor);
-	#endif
+        // Apply shadow distortion and transform to shadow screen space
+        float distortShape = getDistortShape(shdPos.xy);
+        shdPos = getShdDistort(shdPos, distortShape);
 
-	// Apply baked ambient occlussion
-	totalIllumination *= material.ambient;
+        // Hand doesn't need the bias as it is squished and close to the camera so we can totally skip it
+        #if !defined HAND && !defined HAND_WATER
+            // Normal offset in shadow map pixels
+            const float BIAS_FACTOR = shadowMapPixelSize * 2.0;
+            // Distortion error multiplier
+            const float DISTORT_ERROR = shadowMapPixelSize * 64.0;
 
-	#ifdef WORLD_LIGHT
-		// Get sRGB light color
-		vec3 sRGBLightCol = LIGHT_COLOR_DATA_BLOCK0;
+            // Since we already have NLZ, we just need NLX and NLY to complete the shadow normal. mat3(shadowModelView) * normal
+            float NLX = dot(normal, vec3(shadowModelView[0].x, shadowModelView[1].x, shadowModelView[2].x));
+            float NLY = dot(normal, vec3(shadowModelView[0].y, shadowModelView[1].y, shadowModelView[2].y));
 
-		float NLZ = dot(material.normal, vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z));
-		// also equivalent to:
-		// vec3(0, 0, 1) * mat3(shadowModelView) = vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z)
-    	// shadowLightPosition is broken in other dimensions. The current is equivalent to:
-    	// (mat3(gbufferModelViewInverse) * shadowLightPosition + gbufferModelViewInverse[3].xyz) * 0.01
+            float sqrdNLZ = abs(NLZ) * NLZ;
+            // This is for reducing "shadow leaking"
+            float sinNL = sqrt(1.0 - max(sqrdNLZ, 0.0));
+            // In this equation, Z accounts for the distortion error only, XY only handles the slope-normal bias
+            float slopeZ = distortShape * NLZ * DISTORT_ERROR;
 
-		bool isShadow = NLZ > 0;
-		bool isSubSurface = material.ss > 0;
+            // Offset xy in pixel offsets, while the Z accounts for the distortion error
+            shdPos += vec3(vec2(NLX, NLY) * sinNL * BIAS_FACTOR, slopeZ * shadowProjection[2].z);
+        #endif
 
-		#if defined SHADOW_MAPPING && !defined DH_GBUFFERS
-			vec3 shdCol = vec3(0);
+        // Shadow horizon fade
+        float shdFactor = shdFade;
 
-			// If the area isn't shaded, apply shadow mapping
-			if(isShadow || isSubSurface){
-				vec3 feetPlayerPos = vertexFeetPlayerPos;
+        #if defined PARALLAX_OCCLUSION && defined PARALLAX_SHADOW
+            // POM shadows
+            shdFactor *= parallaxShd;
+        #endif
 
-				#ifdef ENTITIES
-					// Fixes boats having water shadows inside them
-					// Not the best fix for a water leak in a boat
-					if(entityId == 10133) feetPlayerPos.y += 0.2;
-				#endif
+        #if defined TERRAIN || defined WATER
+            // Cave light leak fix
+            if(isEyeInWater == 0) shdFactor *= min(1.0, (lmCoord.y + eyeBrightFact) * 16.0);
+        #endif
 
-				// Get shadow pos
-				vec3 shdPos = vec3(shadowProjection[0].x, shadowProjection[1].y, shadowProjection[2].z) * (mat3(shadowModelView) * feetPlayerPos + shadowModelView[3].xyz);
-				shdPos.z += shadowProjection[3].z;
+        // Removes the extra blobs at the edges occurring from shadow distortion
+        if(shdPos.x < 0 || shdPos.x > 1 || shdPos.y < 0 || shdPos.y > 1){
+            // Apply fake shadows using lightmaps
+            shdFactor *= squared(cubed(cubed(lmCoord.y)));
 
-				// Apply shadow distortion and transform to shadow screen space
-				shdPos = vec3(shdPos.xy / (length(shdPos.xy) * 2.0 + 0.2), shdPos.z * 0.1) + 0.5;
+            if(!isSubSurface) return vec3(shdFactor * NLZ);
 
-				// Items that are not subject to depth do not need a bias
-				#if !defined HAND && !defined HAND_WATER
-					// Bias mutilplier, adjusts according to the current resolution
-					// The Z is instead a constant and the only extra bias that isn't accounted for is shadow distortion "blobs"
-					// 0.00006103515625 = exp2(-14)
-					const vec3 biasAdjustFactor = vec3(shadowMapPixelSize * 2.0, shadowMapPixelSize * 2.0, -0.00006103515625);
+            // Approximate subsurface scattering shadowing
+            return getSubSurfaceShd(albedo, min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1) * shdFactor);
+        }
 
-					// Since we already have NLZ, we just need NLX and NLY to complete the shadow normal
-					float NLX = dot(material.normal, vec3(shadowModelView[0].x, shadowModelView[1].x, shadowModelView[2].x));
-					float NLY = dot(material.normal, vec3(shadowModelView[0].y, shadowModelView[1].y, shadowModelView[2].y));
+        // Sample shadows, reduce whenever possible
+        #ifdef SHADOW_FILTER
+            // Dithering with interleaved gradient noise
+            #if ANTI_ALIASING >= 2
+                float dither = IGN(gl_FragCoord.xy, frameCounter);
+            #else
+                float dither = IGN(gl_FragCoord.xy);
+            #endif
 
-					// Apply normal based bias
-					shdPos += vec3(NLX, NLY, NLZ) * biasAdjustFactor;
-				#endif
+            // Multiply by TAU to get a full rotation
+            dither *= TAU;
 
-				// Sample shadows
-				#ifdef SHADOW_FILTER
-					#if ANTI_ALIASING >= 2
-						float dither = fract(texelFetch(noisetex, ivec2(gl_FragCoord.xy) & 255, 0).x + frameFract);
-					#else
-						float dither = texelFetch(noisetex, ivec2(gl_FragCoord.xy) & 255, 0).x;
-					#endif
+            // Use more samples for subsurface scattering
+            if(isSubSurface){
+                #ifdef SUBSURFACE_SCATTERING
+                    // Calculate the offset size based on the subsurface scattering material
+                    float subSurfaceFactor = 1.0 - ss;
+                    // Shadows in the direction of the light should be as sharp as normal shadows
+                    if(isShadow) subSurfaceFactor = min(NLZ * 16.0 + subSurfaceFactor, 1.0);
+                    // Switch between 1 block unit and shadow map pixel offset for shadows
+                    float offSetSize = mix(shadowDistanceInv, shadowMapPixelSize, subSurfaceFactor);
+                    // Sample the shadow map with the offset size and dither
+                    vec4 shdColVis = getShdColVis(shdPos, dither, offSetSize, 4u);
+                    // Approximating the additional diffuse shading for SSS
+                    float approxSSS = min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
+                    shdColVis.a = mix(shdColVis.a, approxSSS, approxSSS);
+                #else
+                    #if ANTI_ALIASING >= 2
+                        vec4 shdColVis = getShdColVis(shdPos, dither, shadowMapPixelSize, 1u) * min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
+                    #else
+                        vec4 shdColVis = getShdColVis(shdPos, dither, shadowMapPixelSize, 2u) * min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
+                    #endif
+                #endif
 
-					shdCol = getShdCol(shdPos, dither * TAU);
-				#else
-					shdCol = getShdCol(shdPos);
-				#endif
+                // Wrapped lighting dims faces turned away from the light
+                return getSubSurfaceShd(albedo, shdColVis * shdFactor);
+            }
 
-				// Cave light leak fix
-				float shdFactor = shdFade;
+            // Apply diffuse shadowing for non-subsurface scattering materials
+            #if ANTI_ALIASING >= 2
+                return getShdCol(shdPos, dither, shadowMapPixelSize, 1u) * (shdFactor * NLZ);
+            #else
+                return getShdCol(shdPos, dither, shadowMapPixelSize, 2u) * (shdFactor * NLZ);
+            #endif
+        #else
+            // Approximate subsurface scattering
+            if(isSubSurface) return getSubSurfaceShd(albedo, getShdColVis(shdPos) * (min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1) * shdFactor));
 
-				#if defined PARALLAX_OCCLUSION && defined PARALLAX_SHADOW
-					shdFactor *= material.parallaxShd;
-				#endif
+            return getShdCol(shdPos) * (shdFactor * NLZ);
+        #endif
+    }
+#endif
 
-				#if defined TERRAIN || defined WATER
-					if(isEyeInWater == 0) shdFactor *= min(1.0, (lmCoord.y + eyeBrightFact) * 4.0);
-				#endif
+vec4 complexShadingForward(in dataPBR material, in vec2 lmCoord, in vec3 feetPlayerPos){
+    // Get sky light squared
+    float skyLightSquared = squared(lmCoord.y);
 
-				shdCol *= shdFactor;
-			}
-		#else
-			// Calculate fake shadows
-			float shdCol = saturate(hermiteMix(0.9, 1.0, lmCoord.y)) * shdFade;
+    // Calculate sky diffusion first, begining with the sky itself
+    // Occlude the appled sky and thunder flash calculation by sky light amount
+    vec3 totalIllumination = (worldSkyColor() + lightningFlash) * skyLightSquared;
 
-			#if defined PARALLAX_OCCLUSION && defined PARALLAX_SHADOW
-				shdCol *= material.parallaxShd;
-			#endif
-		#endif
+    // Calculate ambient lightning
+    totalIllumination += toLinear(AMBIENT_LIGHTING + nightVision * 0.5);
 
-		float dirLight = isShadow ? NLZ : 0.0;
+    #if defined DIRECTIONAL_LIGHTMAPS && (defined TERRAIN || defined WATER)
+        vec3 dirLightMapPos = fastNormalize(dFdx(feetPlayerPos) * dFdx(lmCoord.x) + dFdy(feetPlayerPos) * dFdy(lmCoord.x));
+        float dirLightMap = min(1.0, max(0.0, dot(dirLightMapPos, material.normal)) * lightmapCurve(lmCoord.x) * DIRECTIONAL_LIGHTMAP_STRENGTH + lmCoord.x);
 
-		#ifdef SUBSURFACE_SCATTERING
-			// Diffuse with simple SS approximation
-			if(isSubSurface) dirLight += (1.0 - dirLight) * material.ambient * material.ss * 0.5;
-		#endif
+        // Calculate block light
+        totalIllumination += toLinear((lightmapCurve(dirLightMap) * (1.0 + float(material.emissive == 0.0) * 0.25)) * blockLightColor);
+    #else
+        // Calculate block light
+        totalIllumination += toLinear((lightmapCurve(lmCoord.x) * (1.0 + float(material.emissive == 0.0) * 0.25)) * blockLightColor);
+    #endif
 
-		shdCol *= dirLight;
+    // Apply baked ambient occlussion
+    totalIllumination *= material.ambient;
 
-		#ifndef FORCE_DISABLE_WEATHER
-			// Approximate rain diffusing light shadow
-			float rainDiffuseAmount = rainStrength * 0.5;
-			shdCol *= 1.0 - rainDiffuseAmount;
+    // Get view direction
+    vec3 viewDir = -fastNormalize(feetPlayerPos);
 
-			shdCol += rainDiffuseAmount * material.ambient * skyLightSquared * (1.0 - shdFade);
-		#endif
+    #if WORLD_LIGHT == 1
+        // Get light color
+        vec3 lightCol = worldLightColor();
 
-		// Calculate and add shadow diffuse
-		totalIllumination += toLinear(sRGBLightCol) * shdCol;
-	#endif
+        // also equivalent to:
+        // vec3(0, 0, 1) * mat3(shadowModelView) = vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z)
+        // shadowLightPosition is broken in other dimensions. The current is equivalent to:
+        // (mat3(gbufferModelViewInverse) * shadowLightPosition + gbufferModelViewInverse[3].xyz) * 0.01
+        float NLZ = dot(material.normal, vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z));
 
-	// Get view direction
-	vec3 viewDir = -fastNormalize(vertexFeetPlayerPos);
+        bool isShadow = NLZ > 0;
+        bool isSubSurface = material.ss > 0;
 
-	// Modified version of BSL's reflection PBR calculation
-	// vec3 fresnel = (F0 + (1.0 - F0) * cosTheta) * smoothness
-	// Fresnel calculation derived and optimized from this equation
-	float NV = dot(material.normal, viewDir);
-	float smoothCosTheta = NV > 0 ? exp2(-9.28 * NV) * material.smoothness : material.smoothness;
-	float oneMinusCosTheta = material.smoothness - smoothCosTheta;
+        #ifdef SHADOW_MAPPING
+            // If the area isn't shaded, apply shadow mapping
+            vec3 shdCol = getShdMapping(material.albedo.rgb, material.normal, lmCoord, NLZ, material.parallaxShd, material.ss, material.ambient, isShadow, isSubSurface);
+        #else
+            // Calculate fake shadows
+            float shdFactor = squared(cubed(cubed(lmCoord.y))) * shdFade;
 
-	if(material.metallic <= 0.9) totalIllumination *= 1.0 - (smoothCosTheta + material.metallic * oneMinusCosTheta);
-	else totalIllumination *= 1.0 - material.smoothness;
+            #if defined PARALLAX_OCCLUSION && defined PARALLAX_SHADOW
+                shdFactor *= material.parallaxShd;
+            #endif
 
-	// Apply emissives
-	totalIllumination += material.emissive * EMISSIVE_INTENSITY;
+            float dirLight = isShadow ? NLZ : 0.0;
 
-	vec3 totalLighting = material.albedo.rgb * totalIllumination;
+            vec3 shdCol = vec3(shdFactor * dirLight);
 
-	#if defined WORLD_LIGHT && defined SPECULAR_HIGHLIGHTS
-		if(isShadow){
-			// Get specular GGX
-			vec3 specCol = getSpecularBRDF(viewDir, material.normal, material.albedo.rgb, NLZ, NV, material.metallic, material.smoothness);
-			totalLighting += specCol * shdCol * sRGBLightCol;
-		}
-	#endif
+            // Approximate subsurface scattering shadowing
+            if(isSubSurface) shdCol = getSubSurfaceShd(material.albedo.rgb, min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1) * shdFactor);
+        #endif
 
-	return totalLighting;
+        if(isSubSurface){
+            // Normalize the shadow color for subsurface scattering
+            vec3 shadowTint = shdCol / (0.015625 + maxOf(shdCol)) - shdCol;
+            // Get the subsurface scattering transmitted light
+            float transmittance = exp2(dot(vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z), -viewDir) * 20.0 - 20.0) * material.ss;
+            // To give more light concentration at the point of light
+            shdCol += transmittance * shadowTint;
+        }
+
+        #if WORLD_WEATHER == 1
+            // Approximate rain diffusing light shadow
+            float rainDiffuseAmount = rainStrength * 0.5;
+            shdCol *= 1.0 - rainDiffuseAmount;
+
+            shdCol += rainDiffuseAmount * material.ambient * skyLightSquared * (1.0 - shdFade);
+        #endif
+
+        // Calculate and add shadow diffuse
+        totalIllumination += lightCol * shdCol;
+    #endif
+
+    // Modified version of BSL's reflection PBR calculation
+    // vec3 fresnel = (F0 + (1.0 - F0) * cosTheta) * smoothness
+    // Fresnel calculation derived and optimized from this equation
+    float NV = dot(material.normal, viewDir);
+    float smoothCosTheta = NV > 0 ? exp2(-9.28 * NV) * material.smoothness : material.smoothness;
+    float oneMinusCosTheta = material.smoothness - smoothCosTheta;
+
+    // Hubba dubbah (reduce diffuse according to relfectance calculation)
+    if(material.metallic <= 0.9) totalIllumination *= 1.0 - (smoothCosTheta + material.metallic * oneMinusCosTheta);
+    else totalIllumination *= 1.0 - material.smoothness;
+
+    // Apply emissives
+    totalIllumination += material.emissive * EMISSIVE_INTENSITY;
+
+    vec4 totalLighting = vec4(material.albedo.rgb * totalIllumination, material.albedo.a);
+
+    #if WORLD_LIGHT == 1 && defined SPECULAR_HIGHLIGHTS
+        if(isShadow){
+            // Get specular GGX
+            vec3 specCol = getSpecularBRDF(viewDir, material.normal, material.albedo.rgb, NLZ, NV, material.metallic, material.smoothness) * shdCol;
+            totalLighting.rgb += sunMoonIntensitySqrd * specCol * toSRGB(lightCol);
+            if(material.albedo.a < 1) totalLighting.a = max(maxOf(specCol), totalLighting.a);
+        }
+    #endif
+
+    return totalLighting;
 }

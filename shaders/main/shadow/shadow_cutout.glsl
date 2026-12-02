@@ -1,21 +1,23 @@
 /*
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
-    Copyright (C) 2023 Eldeston | FlameRender (C) Studios License
+    Copyright (C) 2025 Eldeston | FlameRender (C) Studios License
 
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.8 /// ================================
+================================ /// Super Duper Vanilla v1.3.9 /// ================================
 */
 
 /// -------------------------------- /// Vertex Shader /// -------------------------------- ///
 
 #ifdef VERTEX
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1 && defined SHADOW_MAPPING
         out vec2 texCoord;
+
+        attribute vec3 mc_Entity;
 
         #if defined TERRAIN_ANIMATION || defined WORLD_CURVATURE
             uniform mat4 shadowModelView;
@@ -32,7 +34,7 @@
             #include "/lib/vertex/waveTerrain.glsl"
         #endif
 
-        attribute vec3 mc_Entity;
+        #include "/lib/lighting/shdDistort.glsl"
 
         void main(){
             // Get buffer texture coordinates
@@ -51,7 +53,7 @@
 
             #ifdef TERRAIN_ANIMATION
                 // Apply terrain wave animation
-                vertexShdEyePlayerPos = getTerrainWave(vertexShdEyePlayerPos, vertexShdFeetPlayerPosXZ + cameraPosition.xz, at_midBlock.y * 0.015625, mc_Entity.x, lightMapCoord(gl_MultiTexCoord1.y), vertexFrameTime);
+                vertexShdEyePlayerPos = getTerrainWave(vertexShdEyePlayerPos, vertexShdFeetPlayerPosXZ + cameraPosition.xz, at_midBlock * 0.015625, fastNormalize(gl_Normal), mc_Entity.x, lightMapCoord(gl_MultiTexCoord1.y), vertexFrameTime);
             #endif
     
             #ifdef WORLD_CURVATURE
@@ -72,7 +74,7 @@
             gl_Position.w = 1.0;
 
             // Apply shadow distortion
-            gl_Position.xyz = vec3(gl_Position.xy / (length(gl_Position.xy) + 0.1), gl_Position.z * 0.2);
+            gl_Position.xyz = getShdClipDistort(gl_Position.xyz);
         }
     #else
         void main(){
@@ -84,9 +86,9 @@
 /// -------------------------------- /// Fragment Shader /// -------------------------------- ///
 
 #ifdef FRAGMENT
-    #ifdef WORLD_LIGHT
+    #if WORLD_LIGHT == 1 && defined SHADOW_MAPPING
         /* RENDERTARGETS: 0 */
-        layout(location = 0) out vec3 shadowColOut; // colortex0
+        layout(location = 0) out vec3 shadowColOut; // shadowcolor0
 
         in vec2 texCoord;
 
