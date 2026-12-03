@@ -29,9 +29,8 @@
             float NLX = dot(normal, vec3(shadowModelView[0].x, shadowModelView[1].x, shadowModelView[2].x));
             float NLY = dot(normal, vec3(shadowModelView[0].y, shadowModelView[1].y, shadowModelView[2].y));
 
-            float sqrdNLZ = abs(NLZ) * NLZ;
             // This is for reducing "shadow leaking"
-            float sinNL = sqrt(1.0 - max(sqrdNLZ, 0.0));
+            float sinNL = sqrt(max(1.0 - squared(NLZ), 0.0));
             // In this equation, Z accounts for the distortion error only, XY only handles the slope-normal bias
             float slopeZ = distortShape * NLZ * DISTORT_ERROR;
 
