@@ -117,6 +117,9 @@ void getPBR(inout dataPBR material, in int id){
         material.albedo = textureGrad(gtexture, texUv, dcdx, dcdy);
     #endif
 
+    // Make glass ever so slightly transparent
+    if(id == 12500) material.albedo.a = max(material.albedo.a, ALPHA_THRESHOLD);
+
     // Alpha test, discard and return immediately
     if(material.albedo.a < ALPHA_THRESHOLD){ discard; return; }
 

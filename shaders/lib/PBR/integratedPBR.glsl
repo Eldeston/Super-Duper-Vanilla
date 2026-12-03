@@ -71,6 +71,9 @@ void getPBR(inout dataPBR material, in int id){
         material.albedo = textureGrad(gtexture, texCoord, dcdx, dcdy);
     #endif
 
+    // Make glass ever so slightly transparent
+    if(id == 12500) material.albedo.a = max(material.albedo.a, ALPHA_THRESHOLD);
+
     // Alpha test, discard and return immediately
     if(material.albedo.a < ALPHA_THRESHOLD){ discard; return; }
 
@@ -454,7 +457,7 @@ void getPBR(inout dataPBR material, in int id){
 
         #if defined WATER || defined BLOCK
             // Glass, and jelly blocks
-            if(id == 12500) material.smoothness = fastSqrt(maxOf(material.albedo.rgb)) * 0.96;
+            if(id == 12500) material.smoothness = fastSqrt(maxOf(material.albedo.rgb)) * 0.81 + 0.15;
 
             // Translucent jelly blocks
             else if(id == 12550){
