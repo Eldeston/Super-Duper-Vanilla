@@ -7,8 +7,8 @@
 ## Description
 Super Duper Vanilla is a Minecraft shader pack created to convey the cancelled __Super Duper Graphics Pack__ and other popular Minecraft titles. Developed by [@Eldeston](https://github.com/Eldeston) and presented by __FlameRender Studios__.
 
-## Shader Overview
-SDV brings a PBR-focused take on Minecraft, pairing dynamic lighting with atmospheric effects and a deep set of visual options. Features include SSAO/SSR and experimental SSGI, voxel clouds and volumetric lighting, anti-aliasing, motion blur, depth of field, bloom, and tone mapping. See [Mod Compatibility](#mod-compatibility) for integrations.
+## Feature Overview
+Super Duper Vanilla brings a PBR-focused take on Minecraft, pairing dynamic lighting with atmospheric effects and a deep set of visual options. Features include SSAO/SSR and experimental SSGI, voxel clouds and volumetric lighting, anti-aliasing, motion blur, depth of field, bloom, and tone mapping. See [Mod Compatibility](#mod-compatibility) for integrations.
 
 For the rendering pipeline, settings, buffers, program map, and implementation references, see [DOCUMENTATION.md](DOCUMENTATION.md).
 
@@ -42,7 +42,7 @@ This shader pack is distributed under the **FlameRender (C) Studios License**. S
 ## Contribution
 If you plan to contribute to this project, see [**CONTRIBUTION**](CONTRIBUTION.md) for more info.
 
-## Compatibility and Support
+## Compatibility & Support
 Current builds target Iris. The table summarizes the published Minecraft version and platform compatibility; OptiFine entries are retained from the older README table and are historical only.
 
 | Loader | Minecraft version | Windows/Linux (Intel, AMD, NVIDIA) | Apple M1 |
@@ -56,13 +56,13 @@ Current builds target Iris. The table summarizes the published Minecraft version
 OptiFine maintenance ended with SDV 1.3.7 and officially incompatible by 1.4.0. Older AMD graphics drivers may show visual issues. Pojav Launcher use is unofficial, and results vary by device. For detailed compatibility notes, see [DOCUMENTATION.md](DOCUMENTATION.md).
 
 ## Mod Compatibility
-
 SDV has built-in support for these mods, so they look right with the shader on:
 
 | Mod | What you get |
 |---|---|
 | Distant Horizons | Distant terrain and water are lit and fogged to match nearby terrain. |
 | Voxy | Distant terrain and water blend in with the pack's look. |
+| Colorwheel | Colorwheel's rendering optimizations for the Create mod. |
 | Physics Mod | Realistic ocean waves with foam, lit and shadowed by the pack. |
 | Dimensional Doors | Each kind of dimension (pockets, Limbo, personal pockets) gets its own look, with matching fabric blocks and portals. |
 | Farmer's Delight, Create, Cobblemon Raid Dens, Twilight Forest, Undergarden | Integrated PBR support for blocks from these mods, such as swaying crops, metallic blocks, glowing crystals, and portals. The Undergarden dimension uses the Nether look. |
