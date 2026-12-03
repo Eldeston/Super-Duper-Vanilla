@@ -19,10 +19,10 @@ Super Duper Vanilla (SDV) is a Minecraft shader pack for Iris. This document is 
 
 Documentation information:
 
-- Documented version: 1.3.9 (unreleased, release candidate)
+- Documented version: 1.3.9
 - Shader loader: Iris 1.6.10 or later, Minecraft 1.18.2 or later
 - GLSL version: 3.3 Compatibility (`gbuffers_line` uses GLSL 3.3 Core)
-- OptiFine maintenance: ended with SDV 1.3.7
+- OptiFine maintenance: ended with SDV 1.3.7, 1.4.0 incompatible
 
 > [!NOTE]
 > The shader source is authoritative. If this documentation and the source disagree, trust the source and report the mismatch.
@@ -62,6 +62,7 @@ Documentation information:
 - **Physics Mod**: `physics_ocean` and `physics_ocean_shadow` programs, controlled by `PHYSICS_OCEAN_SUPPORT`.
 - **Dimensional Doors**: dedicated dimension slots (`world-2`, `world-3`, `world-4`) and block IDs for its fabric and portal blocks.
 - Block IDs also cover some Farmer's Delight, Create, Undergarden, Twilight Forest, and Cobblemon Raid Dens blocks.
+- **Colorwheel (Create, Flywheel)**: `clrwl_gbuffers`, `clrwl_gbuffers_translucent`, `clrwl_shadow`, and `clrwl_shadow_translucent` programs, configured by `colorwheel.properties` with order-independent transparency.
 
 ## Settings
 
@@ -170,6 +171,7 @@ Classifications describe shading complexity: **Complex** (full PBR and lighting)
 | Translucent / special | `gbuffers_water`, `gbuffers_textured`, `gbuffers_clouds`, `gbuffers_spidereyes`, `gbuffers_weather`, `gbuffers_lightning` | Iris |
 | Distant Horizons | `dh_terrain`, `dh_generic`, `dh_water` | Distant Horizons |
 | Voxy | `voxy.json`, `voxy_opaque`, `voxy_translucent` | Voxy |
+| Colorwheel | `clrwl_gbuffers`, `clrwl_gbuffers_translucent`, `clrwl_shadow`, `clrwl_shadow_translucent` | Colorwheel |
 | Physics ocean | `physics_ocean` | Physics Mod |
 | Deferred and composite | `deferred`, `deferred1`, `composite` through `composite14` | Iris |
 | Final | `final` | Iris |
