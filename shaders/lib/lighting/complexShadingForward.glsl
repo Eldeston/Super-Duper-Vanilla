@@ -86,17 +86,18 @@
                     float offSetSize = mix(shadowDistanceInv, shadowMapPixelSize, subSurfaceFactor);
                     // Sample the shadow map with the offset size and dither
                     vec4 shdColVis = getShdColVis(shdPos, dither, offSetSize, 4u);
-                    // Approximating the additional diffuse shading for SSS
-                    float approxSSS = min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
-                    shdColVis.a = mix(shdColVis.a, approxSSS, approxSSS);
                 #else
                     #if ANTI_ALIASING >= 2
-                        vec4 shdColVis = getShdColVis(shdPos, dither, shadowMapPixelSize, 1u) * min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
+                        vec4 shdColVis = getShdColVis(shdPos, dither, shadowMapPixelSize, 1u);
                     #else
-                        vec4 shdColVis = getShdColVis(shdPos, dither, shadowMapPixelSize, 2u) * min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
+                        vec4 shdColVis = getShdColVis(shdPos, dither, shadowMapPixelSize, 2u);
                     #endif
                 #endif
 
+                // Approximating the additional diffuse shading for SSS
+                float approxSSS = min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
+                // mix(1.0, approxSSS, approxSSS) * shdColVis.a
+                shdColVis.a *= 1.0 - approxSSS + squared(approxSSS);
                 // Wrapped lighting dims faces turned away from the light
                 return getSubSurfaceShd(albedo, shdColVis * shdFactor);
             }
@@ -109,8 +110,17 @@
             #endif
         #else
             // Approximate subsurface scattering
-            if(isSubSurface) return getSubSurfaceShd(albedo, getShdColVis(shdPos) * (min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1) * shdFactor));
+            if(isSubSurface){
+                vec4 shdColVis = getShdColVis(shdPos);
+                // Approximating the additional diffuse shading for SSS
+                float approxSSS = min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
+                // mix(1.0, approxSSS, approxSSS) * shdColVis.a
+                shdColVis.a *= 1.0 - approxSSS + squared(approxSSS);
+                // Wrapped lighting dims faces turned away from the light
+                return getSubSurfaceShd(albedo, shdColVis * shdFactor);
+            }
 
+            // Apply diffuse shadowing for non-subsurface scattering materials
             return getShdCol(shdPos) * (shdFactor * NLZ);
         #endif
     }

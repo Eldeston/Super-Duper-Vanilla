@@ -221,4 +221,6 @@ When `VANILLAFOG` is `1`, the adapter reads the vanilla fog color as `toLinear(f
 
 ## Portability Note
 
-The resolver relies on `##` token pasting inside a macro. It is established practice in preprocessors, but the shader language specification for the GLSL version this pack targets is not explicit about it. It is confirmed on Intel and AMD. NVIDIA and Mesa are untested. If a driver rejects it, the fallback is generating each dimension's `WORLD_*` defines directly in `world.glsl`.
+The resolver relies on `##` token pasting inside a macro. It has been part of the GLSL specification since version 1.20, so it is valid for the GLSL 3.30 Compatibility profile this pack targets. The pasted result must form a single valid token (for example `WORLD0` + `_SKYBOX`), because stricter preprocessors, notably AMD's, reject pastes that produce multiple tokens. Pasting happens before macro expansion, which is why the prefix goes through a two-level macro.
+
+Confirmed working on Intel, AMD, NVIDIA and Mesa. macOS is untested. If a driver rejects it, the fallback is generating each dimension's `WORLD_*` defines directly in `world.glsl`.

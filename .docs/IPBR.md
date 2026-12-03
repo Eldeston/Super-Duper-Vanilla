@@ -3,7 +3,7 @@
 **Scope**: How Super Duper Vanilla derives PBR materials from vanilla textures and block/entity IDs, the ID map, the per-material rules, and how to add a material  
 **Related Docs**: [PROGRAMS.md](PROGRAMS.md) | [SETTINGS.md](SETTINGS.md) | [OPTIMIZATION.md](OPTIMIZATION.md) | [ARCHITECTURE.md](ARCHITECTURE.md)
 
-> iPBR is scheduled for a redesign (see [TODO.md](../TODO.md)). This document describes the system as it exists in the code today.
+> iPBR was redesigned for 1.3.9.h. This document describes the system as it exists in the code today.
 
 ---
 
@@ -336,8 +336,5 @@ The factor pulls the normal toward the geometric normal, sets a small `metallic`
 
 These are differences between the code and the ID files as they currently stand. Remove an entry here once it is fixed.
 
-- **`PBR_MODE 0` is not separate.** Nothing tests `PBR_MODE > 0`, so mode `0` runs the same integrated path as mode `1`.
-- **`labPBR.glsl` uses old entity IDs.** It tests `10130`, `10131`, and `10132` for whole-entity emission, the end crystal, and the charged creeper. `entity.properties` now uses `20100`, `20200`, and `20201`.
-- **Sculk IDs in `gbuffers_terrain`.** The sculk noise and the darker-side tweak test `13005` and `13202`, but `block.properties` assigns sculk to `13105` and `13106`. Those two checks never match.
 - **Signs.** `12001` is assigned but no code reads it.
 - **Entities `20000` to `20006`.** They are assigned but no material code reads them yet.
