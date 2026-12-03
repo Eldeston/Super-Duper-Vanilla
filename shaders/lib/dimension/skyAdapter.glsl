@@ -18,13 +18,6 @@ vec3 worldSkyConstant(){
     }
 #endif
 
-#if WORLD_VANILLAFOG == 1
-    vec3 worldVanillaFogSky(){
-        // Same value as before the linear conversion: toLinear(fastSqrt(fogColor))
-        return toLinear(fastSqrt(fogColor));
-    }
-#endif
-
 vec3 worldSkyColor(){
     #if WORLD_DAYCYCLE == 1
         vec3 baseSky = lerp(
@@ -39,11 +32,11 @@ vec3 worldSkyColor(){
 
     #if WORLD_VANILLAFOG == 1
         #if WORLD_VANILLAFOG_MODE == 1
-            return mix(baseSky, worldVanillaFogSky(), WORLD_VANILLAFOG_STRENGTH);
+            return mix(baseSky, squared(fogColor), WORLD_VANILLAFOG_STRENGTH);
         #elif WORLD_VANILLAFOG_MODE == 2
-            return baseSky * mix(vec3(1.0), worldVanillaFogSky(), WORLD_VANILLAFOG_STRENGTH);
+            return baseSky * mix(vec3(1), squared(fogColor), WORLD_VANILLAFOG_STRENGTH);
         #else
-            return worldVanillaFogSky();
+            return squared(fogColor);
         #endif
     #else
         return baseSky;
