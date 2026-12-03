@@ -163,18 +163,10 @@ void getPBR(inout dataPBR material, in int id){
         material.ambient = clrwlAO;
     #endif
 
-    // Assign ambient occlusion
-    #if defined ENTITIES || defined ENTITIES_TRANSLUCENT || defined HAND || defined HAND_WATER
-        // Ambient occlusion fallback fix
-        if(id <= 0) material.ambient = 1.0;
-    #endif
-
     #ifdef TERRAIN
         // Apply vanilla AO with it in terrain
         material.ambient *= vertexAO;
-    #endif
 
-    #ifdef TERRAIN
         // If lava and fire
         if(id == 11100 || id == 12101) material.emissive = 1.0;
 
@@ -210,6 +202,12 @@ void getPBR(inout dataPBR material, in int id){
 
         // Charged creeper
         else if(id == 20201) material.emissive = float(material.albedo.b > material.albedo.g);
+    #endif
+
+    // Assign ambient occlusion
+    #if defined ENTITIES || defined ENTITIES_TRANSLUCENT || defined HAND || defined HAND_WATER
+        // Ambient occlusion fallback fix
+        if(id <= 0) material.ambient = 1.0;
     #endif
 
     #if COLOR_MODE == 0

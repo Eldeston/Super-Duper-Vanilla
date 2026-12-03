@@ -108,7 +108,9 @@ void getPBR(inout dataPBR material, in int id){
 
     #ifdef CLRWL_GBUFFERS
         material.ambient = clrwlAO;
-    #elif defined TERRAIN
+    #endif
+    
+    #ifdef TERRAIN
         // Apply vanilla AO with it in terrain
         material.ambient = vertexAO;
 
@@ -140,7 +142,7 @@ void getPBR(inout dataPBR material, in int id){
         }
     #endif
 
-    #if defined ENTITIES || defined ENTITIES_TRANSLUCENT
+    #if PBR_MODE > 0 && (defined ENTITIES || defined ENTITIES_TRANSLUCENT)
         // Basic whole entity emission
         if(id == 20100) material.emissive = cubed(sumOf(material.albedo.rgb) * 0.33333333);
 
