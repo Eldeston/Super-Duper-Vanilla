@@ -1,5 +1,5 @@
 /*
-================================ /// Super Duper Vanilla v1.3.9.h /// ================================
+================================ /// Super Duper Vanilla v1.3.9.h2 /// ================================
 
     Developed by Eldeston, presented by FlameRender (C) Studios.
 
@@ -8,7 +8,7 @@
 
     By downloading this content you have agreed to the license and its terms of use.
 
-================================ /// Super Duper Vanilla v1.3.9.h /// ================================
+================================ /// Super Duper Vanilla v1.3.9.h2 /// ================================
 */
 
 /// Colorwheel translucent shadow program
