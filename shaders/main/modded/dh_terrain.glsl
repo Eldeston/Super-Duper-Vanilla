@@ -189,8 +189,12 @@
         #ifdef DISTANT_HORIZONS_TEXTURES
             if(dh_hasTexture()){
                 vec4 rawAlbedo = dh_sampleTexture();
-                rawAlbedo.rgb = rawAlbedo.rgb * (rawAlbedo.a * 2.0) + (1.0 - rawAlbedo.a) * 0.5;
+                rawAlbedo.rgb = rawAlbedo.rgb * (rawAlbedo.a * 2.0) + (1.0 - rawAlbedo.a);
                 material.albedo = vec4(min(rawAlbedo.rgb * vertexColor, vec3(1)), 1);
+            }else{
+                vec2 noiseCol = texelFetch(noisetex, ivec2(surfaceNoiseUV) & 255, 0).xy;
+                float dhNoise = (noiseCol.x + noiseCol.y) * 0.2 + 0.8;
+                material.albedo = vec4(min(vertexColor * dhNoise, vec3(1)), 1);
             }
         #else
             vec2 noiseCol = texelFetch(noisetex, ivec2(surfaceNoiseUV) & 255, 0).xy;
