@@ -3,7 +3,7 @@
 **Scope**: How Super Duper Vanilla derives PBR materials from vanilla textures and block/entity IDs, the ID map, the per-material rules, and how to add a material  
 **Related Docs**: [PROGRAMS.md](PROGRAMS.md) | [SETTINGS.md](SETTINGS.md) | [OPTIMIZATION.md](OPTIMIZATION.md) | [ARCHITECTURE.md](ARCHITECTURE.md)
 
-> iPBR was redesigned for 1.3.9. This document describes the system as it exists in the code today.
+> iPBR was redesigned for 1.3.9.h. This document describes the system as it exists in the code today.
 
 ---
 
