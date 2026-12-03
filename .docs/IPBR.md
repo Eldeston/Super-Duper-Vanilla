@@ -3,7 +3,10 @@
 **Scope**: How Super Duper Vanilla derives PBR materials from vanilla textures and block/entity IDs, the ID map, the per-material rules, and how to add a material  
 **Related Docs**: [PROGRAMS.md](PROGRAMS.md) | [SETTINGS.md](SETTINGS.md) | [OPTIMIZATION.md](OPTIMIZATION.md) | [ARCHITECTURE.md](ARCHITECTURE.md)
 
-> iPBR was redesigned for 1.3.9.h. This document describes the system as it exists in the code today.
+> **Credit:** Majority of the modded block and tag lists in `block.properties` are by [SpacEagle17 and the Euphoria Patches community](https://github.com/EuphoriaPatches/propertiesFiles).
+
+> [!NOTE]
+> iPBR was redesigned for 1.3.9.h2. This document describes the system as it exists in the code today.
 
 ---
 
@@ -144,8 +147,8 @@ Common derived values inside `getPBR`: `albedoSum` (R+G+B), `albedoMax`, and `al
 
 | ID | Blocks | Rule |
 |---|---|---|
-| `12100` | Nether, Undergarden, and Twilight Forest portals | `emissive = average albedo`, `smoothness 0.96` (water program) |
-| `12101` | Fire, soul fire | `emissive 1.0` |
+| `12100` | Nether and modded portals | `emissive = average albedo`, `smoothness 0.96` (water program) |
+| `12101` | Fire, soul fire, modded fires | `emissive 1.0` |
 | `12102` | Potted crimson and warped fungus | Fungus emission |
 | `12103` | Potted torchflower | Torchflower emission |
 | `12200` | Kelp, seagrass | `ss 1.0` |
@@ -338,3 +341,4 @@ These are differences between the code and the ID files as they currently stand.
 
 - **Signs.** `12001` is assigned but no code reads it.
 - **Entities `20000` to `20006`.** They are assigned but no material code reads them yet.
+- **Plain glass.** `glass` and `glass_pane` are left out of `layer.translucent` until the hybrid deferred work, so they likely render through the terrain program without the `12500` rule.

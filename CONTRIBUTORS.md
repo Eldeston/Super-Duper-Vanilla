@@ -19,7 +19,7 @@
 * **foxtrot112**: the `smoothMax` function.
 * **DrDesten**: fast depth linearization.
 * **Bálint**: the fix for the reflection blob near surfaces.
-* **SpaceEagle**: the block tag list.
+* **SpacEagle17 & the Euphoria Patches community**: the block tag list. https://github.com/EuphoriaPatches/propertiesFiles
 * **haubna (Physics Mod)** and **afl_ext**: the ocean wave code the Physics Mod support is based on.
 
 ## References
