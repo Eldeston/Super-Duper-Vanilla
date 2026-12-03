@@ -261,7 +261,7 @@
             if(rawAlbedo.a < ALPHA_THRESHOLD) discard;
 
             vec3 texCol = toLinear(rawAlbedo.rgb);
-            if(blockId == 13202) texCol *= 0.33333333 + abs(TBN[2].y) * 0.66666667 + abs(TBN[2].z) * 0.33333333; // Sculk blocks are slightly darker on the sides, like vanilla wool
+            if(blockId == 14002) texCol *= 0.33333333 + abs(TBN[2].y) * 0.66666667 + abs(TBN[2].z) * 0.33333333; // Sculk blocks are slightly darker on the sides, like vanilla wool
 
             sceneColOut = texCol; // Very, VERY specific number to get the same color as vanilla
             normalDataOut = vec3(0); // Zero normals kill SSAO edge shadows

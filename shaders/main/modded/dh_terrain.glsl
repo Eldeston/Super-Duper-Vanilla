@@ -181,7 +181,6 @@
         // Prevents overdraw
         if(far > vertexViewDist){ discard; return; }
 
-
         // Declare materials
         dataPBR material;
         material.normal = vertexNormal;
