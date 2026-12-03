@@ -88,7 +88,8 @@
                     vec4 shdColVis = getShdColVis(shdPos, dither, offSetSize, 4u);
                     // Approximating the additional diffuse shading for SSS
                     float approxSSS = min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
-                    shdColVis.a = mix(shdColVis.a, approxSSS, approxSSS);
+                    // mix(1.0, approxSSS, approxSSS) * shdColVis.a
+                    shdColVis.a *= 1.0 - approxSSS + squared(approxSSS);
                 #else
                     #if ANTI_ALIASING >= 2
                         vec4 shdColVis = getShdColVis(shdPos, dither, shadowMapPixelSize, 1u) * min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
