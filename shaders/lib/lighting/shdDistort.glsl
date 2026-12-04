@@ -4,7 +4,7 @@ float getDistortShape(in vec2 shdPos){
     // to reduce artifacts caused by the distortion
 
     // return length(shdPos) * 0.9 + 0.1;
-    // return sqrt(sqrt(sumOf(squared(squared(shdPos)))));
+    // return sqrt(sqrt(sumOf(squared(squared(shdPos))))) * 0.9 + 0.1;
 
     vec2 absSquare = abs(shdPos.xy);
     return smoothMax(absSquare.x, absSquare.y, 16.0) * 0.9 + 0.1;

@@ -20,22 +20,20 @@
 
         // Hand doesn't need the bias as it is squished and close to the camera so we can totally skip it
         #if !defined HAND && !defined HAND_WATER
-            // Normal offset in shadow map pixels
+            // Normal offset in shadow map pixels, 2 to account for the PCF and hardware filtering
             const float BIAS_FACTOR = shadowMapPixelSize * 2.0;
-            // Distortion error multiplier
-            const float DISTORT_ERROR = shadowMapPixelSize * 64.0;
 
             // Since we already have NLZ, we just need NLX and NLY to complete the shadow normal. mat3(shadowModelView) * normal
             float NLX = dot(normal, vec3(shadowModelView[0].x, shadowModelView[1].x, shadowModelView[2].x));
             float NLY = dot(normal, vec3(shadowModelView[0].y, shadowModelView[1].y, shadowModelView[2].y));
 
-            // This is for reducing "shadow leaking"
-            float sinNL = sqrt(max(1.0 - squared(NLZ), 0.0));
-            // In this equation, Z accounts for the distortion error only, XY only handles the slope-normal bias
-            float slopeZ = distortShape * NLZ * DISTORT_ERROR;
+            // Calculate the derived slope
+            float baseBias = (abs(NLX) + abs(NLY)) * BIAS_FACTOR;
+            // Apply distortion error scaled by the Z depth scale
+            float slopeZ = 2.0 * baseBias * squared(distortShape) * (shadowProjection[2].z * shadowDistance);
 
-            // Offset xy in pixel offsets, while the Z accounts for the distortion error
-            shdPos += vec3(vec2(NLX, NLY) * sinNL * BIAS_FACTOR, slopeZ * shadowProjection[2].z);
+            // Core normal offset
+            shdPos += vec3(vec2(NLX, NLY) * baseBias, NLZ * (slopeZ + shadowProjection[2].z * shadowDistanceInv * 0.1));
         #endif
 
         // Shadow horizon fade
