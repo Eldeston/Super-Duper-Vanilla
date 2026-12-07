@@ -117,6 +117,35 @@ Lava (`11100`) and fire (`12101`) are emissive at `1.0`.
 
 ---
 
+### Modded Blocks
+
+Modded blocks share the vanilla IDs: a modded block goes into the ID whose rule fits its texture. Which mods are covered is in [MOD_SUPPORT.md](MOD_SUPPORT.md). Before adding a block, check the ID's row below, and confirm the ID has no code branch of its own by searching `integratedPBR.glsl` and `waveTerrain.glsl` for `id == <ID>`.
+
+| IDs | What fits | Adding or modifying |
+|---|---|---|
+| `10000` to `10099` (animated, simple) | Blocks whose whole model should sway: leaves, hanging plants | **Safe to add.** Every vertex moves, so avoid blocks with a solid base |
+| `10600`, `10700` (animated, grounded) | Plants rooted at the bottom. Lower halves go in `10600`, upper halves in `10700` | **Safe to add.** Put both halves of a tall plant in matching IDs, or the plant tears apart |
+| `10800`, `10900` (animated, hanged and wall) | Blocks hanging from a ceiling; vines on walls | **Safe to add.** Wall blocks must really attach to a wall |
+| `10001`, `10002`, `10601`, `10602`, `10801` | Own glow rules: cave vines, weeping vines, fungus, torchflower, hanging lanterns | **Only add the same block types.** The rule reads specific pixel colors |
+| `11100` to `11103` (fluids) | One ID per fluid rule: lava-like fluids, lily pads, water, Dimensional Doors fluid | **Add lava-like fluids to `11100` only.** `11102` replaces the surface procedurally, so use it for real water only |
+| `11200` to `11500` (wall fans) | One ID per facing | **Safe to add** if you list the `facing` state for each direction |
+| `11600`, `11700` (water plants) | Corals, rice, and similar | **Safe to add**, with the same two-half rule as land plants |
+| `12000`, `12001` | End portal and signs | **Don't add.** `12000` is a procedural effect and `12001` is unused |
+| `12100` to `12103`, `12200` | Portals, fire, potted fungus, kelp-like plants | **Safe to add** for the same block types |
+| `12300` to `12306`, `12400` to `12403` | Glows, amethyst, metals | **Safe to add** if the texture's brightness behaves like the vanilla block, since the rule reads `albedoSum` and `albedoMax` |
+| `12500` to `12551` | Glass, ice, snow, soil, stone families, concrete | **Safe to add** to the family the block resembles. `12502` is the fallback for stone-like blocks |
+| `12600` to `13300` (complex) | Ores, torches, redstone, sculk, crystals | **Add only after checking the texture.** These rules pick pixels by color, so a different layout makes the wrong pixels glow. Never use tags here |
+| `14000` to `14002` | Dimensional Doors | **Don't add.** Unshaded, only for that mod |
+| Empty IDs (`10100`, `10200` to `10500`, `10603`, `10701`, `10802`, `10901`, `11000`, `11601`, `11800`, `11900`) | Reserved | **Needs shader code first.** Animated IDs are matched by range, so a new movement needs its own rule in `waveTerrain.glsl` |
+
+Also:
+- **Modifying an ID's rule** changes every block in it, vanilla included. Moving one block to another ID is the safer change.
+- **Glass:** `12500` only applies in the water and block programs, so glass that renders as cutout, such as plain glass while it is out of `layer.translucent`, does not get it.
+- **`BLOCK`-only IDs:** `12304` applies to block entities only.
+- **Duplicates:** a block must appear in one ID only. The ID wins over any tag.
+
+---
+
 ## Material Data
 
 `dataPBR` holds everything `getPBR` fills in:
@@ -251,26 +280,6 @@ Ore overlays only increase smoothness (`max` against the host's value). Each is 
 | `10001` | Glow berries (cave vines) | Emission from the berry pixels |
 | `10002`, `10601` | Weeping vines, fungus | `1.0` on bright pixels |
 | `10602` | Torchflower | Emission on the red petals |
-
----
-
-## Modded Blocks
-
-Modded blocks share the vanilla IDs and are assigned in `block.properties` by their texture makeup. Each ID lists vanilla blocks first, then modded blocks (one line per mod), then tags. Which mods are covered is in [MOD_SUPPORT.md](MOD_SUPPORT.md).
-
-| Group | IDs | What it holds |
-|---|---|---|
-| Foliage | `10000`, `10600`, `10700`, `10900` | Leaves, hedges, short and tall plants, crops, vines |
-| Fluids | `11100` to `11102` | Molten metals and other lava-like fluids, modded water |
-| Water plants | `11101`, `11200` to `11600`, `12200` | Lily pads, corals, kelp and seagrass |
-| Portals and fire | `12100`, `12101` | Modded portals and fires |
-| Glows and crystals | `12300` to `12306` | Froglights, glowstone and lamps, redstone blocks, amethyst |
-| Metals | `12400` to `12402` | Iron, gold, copper, and netherite families, and other metal blocks |
-| Glass, crystals, ice | `12500`, `12501`, `12516`, `12551` | Glass, crystal blocks, obsidian, ice |
-| Stone and soil | `12502` to `12519` | Stone types, sand, dirt, mud, clay, concrete, terracotta, snow |
-| Plants and misc. | `12520`, `12550` | Cactus, berries, fallen leaves, slime, honey |
-
-**Left at default materials:** per-pixel blocks, which are modded ores, torches, lanterns, candles, redstone parts, sculk-like blocks, and colored light sources, because tags and simple IDs cannot describe them. Wood, wool, hay, bone, and mushrooms have no iPBR material in SDV.
 
 ---
 
