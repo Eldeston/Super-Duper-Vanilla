@@ -1,7 +1,7 @@
 # Integrated PBR (iPBR)
 
 **Scope**: How Super Duper Vanilla derives PBR materials from vanilla textures and block/entity IDs, the ID map, the per-material rules, and how to add a material  
-**Related Docs**: [PROGRAMS.md](PROGRAMS.md) | [SETTINGS.md](SETTINGS.md) | [OPTIMIZATION.md](OPTIMIZATION.md) | [ARCHITECTURE.md](ARCHITECTURE.md)
+**Related Docs**: [PROGRAMS.md](PROGRAMS.md) | [SETTINGS.md](SETTINGS.md) | [OPTIMIZATION.md](OPTIMIZATION.md) | [ARCHITECTURE.md](ARCHITECTURE.md) | [MOD_SUPPORT.md](MOD_SUPPORT.md)
 
 > **Credit:** Majority of the modded block and tag lists in `block.properties` are by [SpacEagle17 and the Euphoria Patches community](https://github.com/EuphoriaPatches/propertiesFiles).
 
@@ -251,6 +251,26 @@ Ore overlays only increase smoothness (`max` against the host's value). Each is 
 | `10001` | Glow berries (cave vines) | Emission from the berry pixels |
 | `10002`, `10601` | Weeping vines, fungus | `1.0` on bright pixels |
 | `10602` | Torchflower | Emission on the red petals |
+
+---
+
+## Modded Blocks
+
+Modded blocks share the vanilla IDs and are assigned in `block.properties` by their texture makeup. Each ID lists vanilla blocks first, then modded blocks (one line per mod), then tags. Which mods are covered is in [MOD_SUPPORT.md](MOD_SUPPORT.md).
+
+| Group | IDs | What it holds |
+|---|---|---|
+| Foliage | `10000`, `10600`, `10700`, `10900` | Leaves, hedges, short and tall plants, crops, vines |
+| Fluids | `11100` to `11102` | Molten metals and other lava-like fluids, modded water |
+| Water plants | `11101`, `11200` to `11600`, `12200` | Lily pads, corals, kelp and seagrass |
+| Portals and fire | `12100`, `12101` | Modded portals and fires |
+| Glows and crystals | `12300` to `12306` | Froglights, glowstone and lamps, redstone blocks, amethyst |
+| Metals | `12400` to `12402` | Iron, gold, copper, and netherite families, and other metal blocks |
+| Glass, crystals, ice | `12500`, `12501`, `12516`, `12551` | Glass, crystal blocks, obsidian, ice |
+| Stone and soil | `12502` to `12519` | Stone types, sand, dirt, mud, clay, concrete, terracotta, snow |
+| Plants and misc. | `12520`, `12550` | Cactus, berries, fallen leaves, slime, honey |
+
+**Left at default materials:** per-pixel blocks, which are modded ores, torches, lanterns, candles, redstone parts, sculk-like blocks, and colored light sources, because tags and simple IDs cannot describe them. Wood, wool, hay, bone, and mushrooms have no iPBR material in SDV.
 
 ---
 

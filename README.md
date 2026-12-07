@@ -56,20 +56,14 @@ Current builds target Iris. The table summarizes the published Minecraft version
 OptiFine maintenance ended with SDV 1.3.7 and officially incompatible by 1.4.0. Older AMD graphics drivers may show visual issues. Pojav Launcher use is unofficial, and results vary by device. For detailed compatibility notes, see [DOCUMENTATION.md](DOCUMENTATION.md).
 
 ## Mod Compatibility
-SDV has built-in support for these mods, so they look right with the shader on:
+SDV supports mods in up to three ways: **iPBR** (materials and animations for their blocks), **dimensions** (their own sky and lighting), and **special effects** (advanced effects made for the mod). Distant Horizons, Voxy, Colorwheel, and Physics Mod are supported through dedicated integrations.
 
-| Mod | What you get |
-|---|---|
-| Distant Horizons | Distant terrain and water are lit and fogged to match nearby terrain. |
-| Voxy | Distant terrain and water blend in with the pack's look. |
-| Colorwheel | Colorwheel's rendering optimizations for the Create mod. |
-| Physics Mod | Realistic ocean waves with foam, lit and shadowed by the pack. |
-| Dimensional Doors | Each kind of dimension (pockets, Limbo, personal pockets) gets its own look, with matching fabric blocks and portals. |
-| Farmer's Delight, Create, Cobblemon Raid Dens, Twilight Forest, Undergarden | Integrated PBR support for blocks from these mods, such as swaying crops, metallic blocks, glowing crystals, and portals. The Undergarden dimension uses the Nether look. |
+The complete list of supported mods, and how far each goes, is in [MOD_SUPPORT.md](.docs/MOD_SUPPORT.md).
 
-**Incompatible mods:** these mods have visual issues with SDV. Fixes are low priority and support will likely remain unimplemented.
-* Astrocraft
-* Nuit
+**Incompatible mods:** these have visual issues with SDV. Fixes are low priority and support will likely remain unimplemented.
+* Ad Astra: its dimension effects change the celestial bodies in a way that does not line up with the shader's. Its blocks still get iPBR.
+* AstroCraft: same celestial body mismatch.
+* Nuit: visual issues.
 
 Missing a mod you use? Open an issue and link its project page. If you are adding support yourself, see [CONTRIBUTION.md](CONTRIBUTION.md).
 

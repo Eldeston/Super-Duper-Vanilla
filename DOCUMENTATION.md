@@ -211,7 +211,8 @@ Profiles are practical starting points, not guaranteed FPS targets.
 - **Current support**: Iris 1.6.10 or later on Minecraft 1.18.2 or later, on Windows and Linux (Intel, AMD, NVIDIA) and Apple M1.
 - **Platform caveats**: older AMD drivers may show visual issues; Pojav Launcher is unofficial.
 - **Mod compatibility**: open a repository issue with a link to the mod page; code contributions should follow [CONTRIBUTION.md](CONTRIBUTION.md).
-- **Known mod issues**: Astrocraft and Nuit have low-priority visual issues.
+- **Mod support**: the full list of supported mods and their feature coverage is in [MOD_SUPPORT.md](.docs/MOD_SUPPORT.md).
+- **Known mod issues**: Ad Astra and AstroCraft are incompatible because their dimension effects misalign the celestial bodies with the shader's. Nuit has visual issues. All are low priority.
 - **Translations**: the main language file is `en_US.lang` (format v1.1.4). Other `.lang` files must update to match; see [CONTRIBUTION.md](CONTRIBUTION.md) and [TRANSLATORS.md](TRANSLATORS.md).
 - **Open work**: see [TODO.md](TODO.md).
 
