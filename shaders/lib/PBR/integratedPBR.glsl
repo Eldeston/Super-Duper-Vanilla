@@ -369,14 +369,24 @@ void getPBR(inout dataPBR material, in int id){
             }
 
             // Soil blocks and netherrack ores
-            else if(id == 12518 || id == 12601 || id == 12701){
+            else if(id == 12518 || id == 12521 || id == 12601 || id == 12701){
                 // Base
                 #if PBR_MODE == 2 && defined ROUGH_REFLECTIONS
                     material.smoothness = fastSqrt(albedoMax) * 0.3;
                 #endif
 
+                // Snow block
+                if(id == 12521 && albedoSum > 2.0){
+                    float materialSnow = albedoSum * 0.33333333 * 0.45;
+                    material.ss = materialSnow;
+
+                    #if PBR_MODE == 2 && defined ROUGH_REFLECTIONS
+                        material.smoothness = materialSnow;
+                    #endif
+                }
+
                 // Ore overlays
-                if(id == 12601) oreCrystalsNether(material, albedoSum);
+                else if(id == 12601) oreCrystalsNether(material, albedoSum);
                 else if(id == 12701) oreMetalsNether(material);
             }
 
