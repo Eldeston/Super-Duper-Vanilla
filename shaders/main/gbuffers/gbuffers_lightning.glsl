@@ -60,13 +60,11 @@
 
     in vec4 vertexColor;
 
-    uniform int entityId;
-
     void main(){
-        const vec3 lightingCol = vec3(0.25 * EMISSIVE_INTENSITY, 0.5 * EMISSIVE_INTENSITY, EMISSIVE_INTENSITY);
+        const vec3 lightingCol = vec3(0.5 * EMISSIVE_INTENSITY, EMISSIVE_INTENSITY, EMISSIVE_INTENSITY * 2.0);
 
         // Write to HDR scene color
-        if(entityId == 10129) sceneColOut = vertexColor.rgb * lightingCol;
+        if(abs(maxOf(vertexColor.rgb) - minOf(vertexColor.rgb)) < 0.0625) sceneColOut = vertexColor.rgb * lightingCol * vertexColor.a;
         else sceneColOut = toLinear(vertexColor.rgb * vertexColor.a) * EMISSIVE_INTENSITY;
     }
 #endif
