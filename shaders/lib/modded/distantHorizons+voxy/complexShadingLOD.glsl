@@ -41,7 +41,7 @@ vec4 complexShadingLOD(in dataPBR material, in vec2 lmCoord, in vec3 feetPlayerP
 
         if(material.ss > 0){
             // Approximate subsurface scattering shadowing
-            shdCol = getSubSurfaceShd(material.albedo.rgb, min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1) * shdFactor);
+            shdCol = getSubSurfaceShd(material.albedo.rgb, saturate(NLZ * 2.0 + 0.67) * shdFactor);
 
             // Normalize the shadow color for subsurface scattering
             vec3 shadowTint = shdCol / (0.015625 + maxOf(shdCol)) - shdCol;
