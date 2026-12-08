@@ -95,17 +95,15 @@
 
     void main(){
         // Get albedo color
-        vec4 albedo = textureLod(gtexture, texCoord, 0) * vertexColor;
+        vec4 albedo = textureLod(gtexture, texCoord, 0);
 
         // Alpha test, discard and return immediately
         if(albedo.a < ALPHA_THRESHOLD){ discard; return; }
 
         // Convert to linear space
-        albedo.rgb = toLinear(albedo.rgb);
+        albedo.rgb = toLinear(albedo.rgb * vertexColor.rgb);
 
         // Since the blend is set to add, simply base the glow from the avarage of the albedo's luminance squared
-        // Then use vertexAlpha where it stores the vanilla emissive brightness
-        float emissiveMap = maxOf(albedo.rgb) * albedo.a;
-        sceneColOut = albedo.rgb * emissiveMap;
+        sceneColOut = albedo.rgb * (albedo.a * vertexColor.a);
     }
 #endif
