@@ -70,7 +70,7 @@
 
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
-        // Get vertex feet player position
+        // Get vertex feet player position (Hand's is unique because of view bobbing)
         vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos - gbufferModelViewInverse[3].xyz;
 
         // Calculate TBN matrix
@@ -208,6 +208,13 @@
 
         // Write to HDR scene color
         sceneColOut = complexShadingForward(material, vertexLightMap, vertexFeetPlayerPos);
+
+        #ifdef IRIS_INLINE_GLINT
+            if(mc_hasGlint()){
+                vec3 glint = toLinear(mc_sampleGlint());
+                sceneColOut.rgb += glint * glint * EMISSIVE_INTENSITY; // this is the specific blending glint uses
+            }
+        #endif
 
         // Write buffer datas
         normalDataOut = material.normal;

@@ -215,6 +215,13 @@
         // Write to HDR scene color
         sceneColOut = complexShadingForward(material, vertexLightMap, vertexFeetPlayerPos);
 
+        #ifdef IRIS_INLINE_GLINT
+            if(mc_hasGlint()){
+                vec3 glint = toLinear(mc_sampleGlint());
+                sceneColOut.rgb += glint * glint * EMISSIVE_INTENSITY; // this is the specific blending glint uses
+            }
+        #endif
+
         // Write buffer datas
         normalDataOut = material.normal;
         albedoDataOut = material.albedo.rgb;
