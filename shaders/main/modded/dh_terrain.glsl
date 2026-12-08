@@ -236,7 +236,7 @@
         }
 
         // If leaves
-        else if(blockId == DH_BLOCK_LEAVES) material.ss = 1.0;
+        else if(blockId == DH_BLOCK_LEAVES || blockId == DH_BLOCK_SNOW) material.ss = 1.0;
 
         // Convert to linear space
         material.albedo.rgb = toLinear(material.albedo.rgb);
