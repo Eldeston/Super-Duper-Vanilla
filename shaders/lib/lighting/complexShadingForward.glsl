@@ -32,7 +32,7 @@
             // Apply distortion error scaled by the Z depth scale
             float slopeZ = 2.0 * baseBias * squared(distortShape) * (shadowProjection[2].z * shadowDistance);
 
-            // Core normal offset
+            // Core normal offset +addional distortion error bias
             shdPos += vec3(vec2(NLX, NLY) * baseBias, NLZ * (slopeZ + shadowProjection[2].z * shadowDistanceInv * 0.1));
         #endif
 
@@ -57,7 +57,7 @@
             if(!isSubSurface) return vec3(shdFactor * NLZ);
 
             // Approximate subsurface scattering shadowing
-            return getSubSurfaceShd(albedo, min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1) * shdFactor);
+            return getSubSurfaceShd(albedo, saturate(NLZ * 2.0 + 0.67) * shdFactor);
         }
 
         // Sample shadows, reduce whenever possible
@@ -78,10 +78,10 @@
                     // Calculate the offset size based on the subsurface scattering material
                     float subSurfaceFactor = 1.0 - ss;
                     // Shadows in the direction of the light should be as sharp as normal shadows
-                    if(isShadow) subSurfaceFactor = min(NLZ * 16.0 + subSurfaceFactor, 1.0);
+                    if(isShadow) subSurfaceFactor = min(NLZ * 16.0 + subSurfaceFactor, 1);
                     // Switch between 1 block unit and shadow map pixel offset for shadows
                     float offSetSize = mix(shadowDistanceInv, shadowMapPixelSize, subSurfaceFactor);
-                    // Sample the shadow map with the offset size and dither
+                    // Sample the shadow map with colors and solids seperately with the offset size and dither
                     vec4 shdColVis = getShdColVis(shdPos, dither, offSetSize, 4u);
                 #else
                     #if ANTI_ALIASING >= 2
@@ -91,10 +91,6 @@
                     #endif
                 #endif
 
-                // Approximating the additional diffuse shading for SSS
-                float approxSSS = min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
-                // mix(1.0, approxSSS, approxSSS) * shdColVis.a
-                shdColVis.a *= 1.0 - approxSSS + squared(approxSSS);
                 // Wrapped lighting dims faces turned away from the light
                 return getSubSurfaceShd(albedo, shdColVis * shdFactor);
             }
@@ -108,11 +104,10 @@
         #else
             // Approximate subsurface scattering
             if(isSubSurface){
+                // Sample the shadow map with colors and solids seperately
                 vec4 shdColVis = getShdColVis(shdPos);
                 // Approximating the additional diffuse shading for SSS
-                float approxSSS = min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1);
-                // mix(1.0, approxSSS, approxSSS) * shdColVis.a
-                shdColVis.a *= 1.0 - approxSSS + squared(approxSSS);
+                shdColVis.a *= min(abs(NLZ * 2.0 + 0.67), 1);
                 // Wrapped lighting dims faces turned away from the light
                 return getSubSurfaceShd(albedo, shdColVis * shdFactor);
             }
@@ -180,7 +175,7 @@ vec4 complexShadingForward(in dataPBR material, in vec2 lmCoord, in vec3 feetPla
             vec3 shdCol = vec3(shdFactor * dirLight);
 
             // Approximate subsurface scattering shadowing
-            if(isSubSurface) shdCol = getSubSurfaceShd(material.albedo.rgb, min(cubed(NLZ * 0.33 + 0.67) * 2.0, 1) * shdFactor);
+            if(isSubSurface) shdCol = getSubSurfaceShd(material.albedo.rgb, saturate(NLZ * 2.0 + 0.67) * shdFactor);
         #endif
 
         if(isSubSurface){
