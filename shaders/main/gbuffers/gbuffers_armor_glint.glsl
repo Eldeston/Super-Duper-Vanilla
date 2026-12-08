@@ -46,18 +46,17 @@
         vec3 vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
 
         // This is because world curvature isn't applied to the player hand
-        if(renderStage != MC_RENDER_STAGE_HAND_SOLID && renderStage != MC_RENDER_STAGE_HAND_TRANSLUCENT){
-            // Get vertex feet player position
-            vertexFeetPlayerPos += gbufferModelViewInverse[3].xyz;
-
-            #ifdef WORLD_CURVATURE
-                // Apply curvature distortion
-                vertexFeetPlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz + gbufferModelViewInverse[3].xz) * worldCurvatureInv;
-            #endif
-        }else{
+        if(renderStage == MC_RENDER_STAGE_HAND_SOLID || renderStage == MC_RENDER_STAGE_HAND_TRANSLUCENT){
             // Hand's is unique because of view bobbing
             vertexFeetPlayerPos -= gbufferModelViewInverse[3].xyz;
         }
+        
+        #ifdef WORLD_CURVATURE
+            else{
+                // Apply curvature distortion
+                vertexFeetPlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz + gbufferModelViewInverse[3].xz) * worldCurvatureInv;
+            }
+        #endif
             
         // Convert back to vertex view position
         vertexViewPos = vertexFeetPlayerPos * mat3(gbufferModelViewInverse);
