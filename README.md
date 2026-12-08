@@ -7,10 +7,10 @@
 ## Description
 Super Duper Vanilla is a Minecraft shader pack created to convey the cancelled __Super Duper Graphics Pack__ and other popular Minecraft titles. Developed by [@Eldeston](https://github.com/Eldeston) and presented by __FlameRender Studios__.
 
-## Feature Overview
-Super Duper Vanilla brings a PBR-focused take on Minecraft, pairing dynamic lighting with atmospheric effects and a deep set of visual options. Features include SSAO/SSR and experimental SSGI, voxel clouds and volumetric lighting, anti-aliasing, motion blur, depth of field, bloom, and tone mapping. See [Mod Compatibility](#mod-compatibility) for integrations.
+## Features
+Super Duper Vanilla while not a perfect imitation of Super Duper Graphics Pack, is a performance optimized shader pack featuring PBR, SSAO/SSR and experimental SSGI, voxel clouds and volumetric lighting, anti-aliasing, motion blur, depth of field, bloom, and tone mapping. Super Duper Vanilla also supports a select few of mods, see [Mod Compatibility](#mod-compatibility) for more info.
 
-For the rendering pipeline, settings, buffers, program map, and implementation references, see [DOCUMENTATION.md](DOCUMENTATION.md).
+For information regarding the settings, rendering pipeline, buffers, program map, and developer references, see [DOCUMENTATION.md](DOCUMENTATION.md).
 
 ## Sponsored by BisectHosting
 [![Sponsor](https://github.com/Eldeston/Super-Duper-Vanilla/blob/master/shaders/textures/sponsor0.png?raw=true)](https://bisecthosting.com/FLAMERENDERSTUDIOS)
