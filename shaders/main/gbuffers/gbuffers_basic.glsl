@@ -24,9 +24,9 @@
         out vec3 vertexShdPos;
     #endif
 
-    #if defined SHADOW_MAPPING && WORLD_LIGHT == 1 || defined WORLD_CURVATURE
-        uniform mat4 gbufferModelViewInverse;
-    #endif
+    uniform int renderStage;
+
+    uniform mat4 gbufferModelViewInverse;
 
     #if WORLD_LIGHT == 1
         uniform mat4 shadowModelView;
@@ -59,18 +59,22 @@
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
 
-        #if defined SHADOW_MAPPING && WORLD_LIGHT == 1 || defined WORLD_CURVATURE
-            // Get vertex feet player position
-            vec3 vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos + gbufferModelViewInverse[3].xyz;
-        #endif
+        // Get vertex eye player position
+        vec3 vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
 
-        #ifdef WORLD_CURVATURE
-            // Apply curvature distortion
-            vertexFeetPlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
-
-            // Convert back to vertex view position
-            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
-        #endif
+        // This is because world curvature isn't applied to the player hand
+        if(renderStage == MC_RENDER_STAGE_HAND_SOLID || renderStage == MC_RENDER_STAGE_HAND_TRANSLUCENT){
+            // Hand's is unique because of view bobbing
+            vertexFeetPlayerPos -= gbufferModelViewInverse[3].xyz;
+        }else{
+            #ifdef WORLD_CURVATURE
+                // Apply curvature distortion
+                vertexFeetPlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz + gbufferModelViewInverse[3].xz) * worldCurvatureInv;
+            #endif
+        }
+            
+        // Convert back to vertex view position
+        vertexViewPos = vertexFeetPlayerPos * mat3(gbufferModelViewInverse);
 
         #if defined SHADOW_MAPPING && WORLD_LIGHT == 1
             // Calculate shadow pos in vertex

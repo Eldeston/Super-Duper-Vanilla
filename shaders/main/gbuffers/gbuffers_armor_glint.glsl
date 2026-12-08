@@ -20,10 +20,17 @@
 
     out vec2 texCoord;
 
-    #ifdef WORLD_CURVATURE
-        uniform mat4 gbufferModelViewInverse;
+    uniform int renderStage;
 
-        uniform int renderStage;
+    uniform mat4 gbufferModelViewInverse;
+
+    #if ANTI_ALIASING == 2
+        uniform int frameMod;
+
+        uniform float pixelWidth;
+        uniform float pixelHeight;
+
+        #include "/lib/utility/taaJitter.glsl"
     #endif
 
     void main(){
@@ -35,22 +42,25 @@
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
 
-        #ifdef WORLD_CURVATURE
-            // This is because world curvature isn't applied to the player hand
-            if(renderStage != MC_RENDER_STAGE_HAND_SOLID && renderStage != MC_RENDER_STAGE_TERRAIN_TRANSLUCENT){
-                // Get vertex eye player position
-                vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
-                
-                // Get vertex feet player position
-                vec2 vertexFeetPlayerPosXZ = vertexEyePlayerPos.xz + gbufferModelViewInverse[3].xz;
+        // Get vertex eye player position
+        vec3 vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
 
+        // This is because world curvature isn't applied to the player hand
+        if(renderStage != MC_RENDER_STAGE_HAND_SOLID && renderStage != MC_RENDER_STAGE_HAND_TRANSLUCENT){
+            // Get vertex feet player position
+            vertexFeetPlayerPos += gbufferModelViewInverse[3].xyz;
+
+            #ifdef WORLD_CURVATURE
                 // Apply curvature distortion
-                vertexEyePlayerPos.y -= lengthSquared(vertexFeetPlayerPosXZ) * worldCurvatureInv;
-                
-                // Convert back to vertex view position
-                vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
-            }
-        #endif
+                vertexFeetPlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz + gbufferModelViewInverse[3].xz) * worldCurvatureInv;
+            #endif
+        }else{
+            // Hand's is unique because of view bobbing
+            vertexFeetPlayerPos -= gbufferModelViewInverse[3].xyz;
+        }
+            
+        // Convert back to vertex view position
+        vertexViewPos = vertexFeetPlayerPos * mat3(gbufferModelViewInverse);
 
         // Convert to clip position and output as final position
         // gl_Position = gl_ProjectionMatrix * vertexViewPos;
@@ -58,6 +68,13 @@
         gl_Position.z += gl_ProjectionMatrix[3].z;
 
         gl_Position.w = -vertexViewPos.z;
+
+        #if ANTI_ALIASING == 2
+            // This is because TAA jittering isn't applied to the player hand
+            if(renderStage == MC_RENDER_STAGE_HAND_SOLID || renderStage == MC_RENDER_STAGE_HAND_TRANSLUCENT){
+                gl_Position.xy += jitterPos(gl_Position.w);
+            }
+        #endif
     }
 #endif
 
