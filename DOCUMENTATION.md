@@ -11,6 +11,7 @@ Super Duper Vanilla (SDV) is a Minecraft shader pack for Iris. This document is 
 | [PROGRAMS.md](.docs/PROGRAMS.md) | Shader program classifications, responsibilities, and execution order |
 | [BUFFERS.md](.docs/BUFFERS.md) | Render targets, data flow, and buffer lifetimes |
 | [FEATURES.md](.docs/FEATURES.md) | Rendering features and implementation references |
+| [MODS.md](.docs/MODS.md) | Mod support and its specifications including compatible and incompatible mods |
 | [SETTINGS.md](.docs/SETTINGS.md) | Settings, profiles, defaults, and configuration options |
 | [OPTIMIZATION.md](.docs/OPTIMIZATION.md) | Performance characteristics, profiling, and measurement guidance |
 | [LEGACY.md](.docs/LEGACY.md) | Archived original documentation and project notes |
@@ -211,7 +212,7 @@ Profiles are practical starting points, not guaranteed FPS targets.
 - **Current support**: Iris 1.6.10 or later on Minecraft 1.18.2 or later, on Windows and Linux (Intel, AMD, NVIDIA) and Apple M1.
 - **Platform caveats**: older AMD drivers may show visual issues; Pojav Launcher is unofficial.
 - **Mod compatibility**: open a repository issue with a link to the mod page; code contributions should follow [CONTRIBUTION.md](CONTRIBUTION.md).
-- **Mod support**: the full list of supported mods and their feature coverage is in [MOD_SUPPORT.md](.docs/MOD_SUPPORT.md).
+- **Mod support**: the full list of supported mods and their feature coverage is in [MODS.md](.docs/MODS.md).
 - **Known mod issues**: Ad Astra and AstroCraft are incompatible because their dimension effects misalign the celestial bodies with the shader's. Nuit has visual issues. All are low priority.
 - **Translations**: the main language file is `en_US.lang` (format v1.1.4). Other `.lang` files must update to match; see [CONTRIBUTION.md](CONTRIBUTION.md) and [TRANSLATORS.md](TRANSLATORS.md).
 - **Open work**: see [TODO.md](TODO.md).

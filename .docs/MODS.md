@@ -24,16 +24,17 @@ Integrations and the first mods supported by the shader come first. The rest are
 
 | Mod | iPBR | Dimension | Special effects |
 |---|---|---|---|
+| Dimensional Doors | Supported | Supported | Supported |
+| Undergarden | Incomplete | Supported | — |
+| Cobblemon Raid Dens | Supported | — | — |
 | Distant Horizons | — | — | Supported |
 | Voxy | — | — | Supported |
 | Colorwheel | — | — | Supported |
 | Physics Mod | — | — | Supported |
-| Dimensional Doors | Supported | Supported | Supported |
+| Nuit | — | — | Incomplete |
 | Farmer's Delight | Incomplete | — | — |
 | Create | Incomplete | — | — |
-| Cobblemon Raid Dens | Supported | — | — |
 | Twilight Forest | Incomplete | — | — |
-| Undergarden | Incomplete | Supported | — |
 | `absentbydesign` | Supported | — | — |
 | `advancednetherite` | Supported | — | — |
 | `adventurez` | Supported | — | — |
@@ -316,6 +317,5 @@ Integrations and the first mods supported by the shader come first. The rest are
 
 | Mod | iPBR | Dimension | Special effects | Reason |
 |---|---|---|---|---|
-| Ad Astra | Supported | Incompatible | — | Its dimension effects change the celestial bodies in a way that does not line up with the shader's |
-| AstroCraft | — | Incompatible | — | Same celestial body mismatch as Ad Astra |
-| Nuit | — | Incompatible | — | Visual issues (add the reason) |
+| Ad Astra | Supported | Incompatible | Incompatible | Its dimension effects change the celestial bodies in a way that does not line up with the shader's |
+| AstroCraft | — | Incompatible | Incompatible | Same celestial body mismatch as Ad Astra |

@@ -1,7 +1,7 @@
 # Integrated PBR (iPBR)
 
 **Scope**: How Super Duper Vanilla derives PBR materials from vanilla textures and block/entity IDs, the ID map, the per-material rules, and how to add a material  
-**Related Docs**: [PROGRAMS.md](PROGRAMS.md) | [SETTINGS.md](SETTINGS.md) | [OPTIMIZATION.md](OPTIMIZATION.md) | [ARCHITECTURE.md](ARCHITECTURE.md) | [MOD_SUPPORT.md](MOD_SUPPORT.md)
+**Related Docs**: [PROGRAMS.md](PROGRAMS.md) | [SETTINGS.md](SETTINGS.md) | [OPTIMIZATION.md](OPTIMIZATION.md) | [ARCHITECTURE.md](ARCHITECTURE.md) | [MODS.md](MODS.md)
 
 > **Credit:** Majority of the modded block and tag lists in `block.properties` are by [SpacEagle17 and the Euphoria Patches community](https://github.com/EuphoriaPatches/propertiesFiles).
 
@@ -119,7 +119,7 @@ Lava (`11100`) and fire (`12101`) are emissive at `1.0`.
 
 ### Modded Blocks
 
-Modded blocks share the vanilla IDs: a modded block goes into the ID whose rule fits its texture. Which mods are covered is in [MOD_SUPPORT.md](MOD_SUPPORT.md). Before adding a block, check the ID's row below, and confirm the ID has no code branch of its own by searching `integratedPBR.glsl` and `waveTerrain.glsl` for `id == <ID>`.
+Modded blocks share the vanilla IDs: a modded block goes into the ID whose rule fits its texture. Which mods are covered is in [MODS.md](MODS.md). Before adding a block, check the ID's row below, and confirm the ID has no code branch of its own by searching `integratedPBR.glsl` and `waveTerrain.glsl` for `id == <ID>`.
 
 | IDs | What fits | Adding or modifying |
 |---|---|---|

@@ -58,12 +58,11 @@ OptiFine maintenance ended with SDV 1.3.7 and officially incompatible by 1.4.0. 
 ## Mod Compatibility
 SDV supports mods in up to three ways: **iPBR** (materials and animations for their blocks), **dimensions** (their own sky and lighting), and **special effects** (advanced effects made for the mod). Distant Horizons, Voxy, Colorwheel, and Physics Mod are supported through dedicated integrations.
 
-The complete list of supported mods, and how far each goes, is in [MOD_SUPPORT.md](.docs/MOD_SUPPORT.md).
+The complete list of supported mods, and how far each goes, is in [MODS.md](.docs/MODS.md).
 
 **Incompatible mods:** these have visual issues with SDV. Fixes are low priority and support will likely remain unimplemented.
 * Ad Astra: its dimension effects change the celestial bodies in a way that does not line up with the shader's. Its blocks still get iPBR.
 * AstroCraft: same celestial body mismatch.
-* Nuit: visual issues.
 
 Missing a mod you use? Open an issue and link its project page. If you are adding support yourself, see [CONTRIBUTION.md](CONTRIBUTION.md).
 
