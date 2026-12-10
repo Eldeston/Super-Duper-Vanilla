@@ -1,5 +1,19 @@
 # Mod Support
 
+**Scope**: Compatibility matrix of mods supported, partially supported, or unsupported across iPBR, dimensions, and special effects  
+**Related Docs**: [IPBR.md](IPBR.md) | [DIMENSION.md](DIMENSION.md) | [FEATURES.md](FEATURES.md) | [PROGRAMS.md](PROGRAMS.md)
+
+---
+
+## Contents
+
+1. [Features](#features)
+2. [Statuses](#statuses)
+3. [Supported Mods](#supported-mods)
+4. [Unsupported Mods](#unsupported-mods)
+
+---
+
 Every mod the shader attempts to support. Mods without a display name are shown by their namespace (the part before the colon in a block ID). A dash means the shader does nothing for that feature.
 
 ## Features

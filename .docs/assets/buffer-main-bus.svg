@@ -1,0 +1,511 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 596" width="1440" height="596" role="img" aria-label="Super Duper Vanilla 8-lane Color-Target Main Bus">
+  <defs>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --bg-border: #d0d7de;
+        --surface: #f6f8fa;
+        --surface-opt: #fbfcfd;
+        --surface-border: #d0d7de;
+        --divider: #e5e7eb;
+        --text: #1f2328;
+        --muted: #57606a;
+        --rail-idle: #d0d7de;
+        --tap-pill: #ffffff;
+        --c0: #d97706;
+        --c1: #0284c7;
+        --c2: #059669;
+        --c3: #7c3aed;
+        --c3-post: #c026d3;
+        --c4-cloud: #0d9488;
+        --c4-vol: #2563eb;
+        --c4-bloom: #e11d48;
+        --c5: #ea580c;
+        --c6: #4f46e5;
+        --c7: #65a30d;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1117;
+          --bg-border: #30363d;
+          --surface: #161b22;
+          --surface-opt: #131922;
+          --surface-border: #30363d;
+          --divider: #21262d;
+          --text: #f0f6fc;
+          --muted: #8b949e;
+          --rail-idle: #30363d;
+          --tap-pill: #0d1117;
+          --c0: #f59e0b;
+          --c1: #38bdf8;
+          --c2: #34d399;
+          --c3: #a78bfa;
+          --c3-post: #e879f9;
+          --c4-cloud: #2dd4bf;
+          --c4-vol: #60a5fa;
+          --c4-bloom: #fb7185;
+          --c5: #fb923c;
+          --c6: #818cf8;
+          --c7: #a3e635;
+        }
+      }
+
+      .bg { fill: var(--bg); stroke: var(--bg-border); stroke-width: 1.5; }
+      .panel { fill: var(--surface); stroke: var(--surface-border); stroke-width: 1; }
+      .title { fill: var(--text); font: 700 17px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.4px; }
+      .sub { fill: var(--muted); font: 400 12px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .legend { fill: var(--text); font: 500 11px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .lane-id { font: 700 12px ui-monospace, SFMono-Regular, Consolas, monospace; }
+      .lane-desc { fill: var(--muted); font: 400 11px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .rail-idle { fill: none; stroke: var(--rail-idle); stroke-width: 1.75; }
+      .rail-on { fill: none; stroke-width: 4; stroke-linecap: round; }
+      .rail-hist { fill: none; stroke-width: 3; stroke-dasharray: 8 5; stroke-linecap: round; }
+      .tap { fill: none; stroke-width: 2; }
+      .tap-pill { fill: var(--tap-pill); }
+      .tap-num { font: 700 9.5px ui-monospace, SFMono-Regular, Consolas, monospace; text-anchor: middle; }
+      .card { fill: var(--surface); stroke: var(--surface-border); stroke-width: 1.25; }
+      .card-opt { fill: var(--surface-opt); stroke: var(--surface-border); stroke-width: 1.25; stroke-dasharray: 4 3; }
+      .st-name { fill: var(--text); font: 700 12px ui-monospace, SFMono-Regular, Consolas, monospace; text-anchor: middle; }
+      .st-role { fill: var(--muted); font: 400 10.5px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; text-anchor: middle; }
+      .cargo-lbl { font: 600 9.5px ui-monospace, SFMono-Regular, Consolas, monospace; text-anchor: middle; }
+      .edge-lbl { font: 600 9px ui-monospace, SFMono-Regular, Consolas, monospace; }
+      .footer { fill: var(--muted); font: 400 11px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    </style>
+  </defs>
+
+  <!-- Adaptive Frame -->
+  <rect class="bg" x="1" y="1" width="1438" height="594" rx="12"/>
+
+  <!-- Header -->
+  <text class="title" x="24" y="30">COLOR-TARGET MAIN BUS</text>
+  <text class="sub" x="24" y="48">Eight parallel color lanes (colortex0–colortex7) · Stations tap straight off active rails to pull (↓) inputs and push (↑) outputs</text>
+
+  <!-- Full-Width Legend Bar (y = 58..90) -->
+  <g>
+    <rect class="panel" x="24" y="58" width="1390" height="32" rx="6"/>
+
+    <!-- Pull -->
+    <polygon points="42,78 38,70 46,70" fill="var(--text)"/>
+    <text class="legend" x="52" y="78">Pull (read)</text>
+
+    <!-- Push -->
+    <polygon points="134,70 130,78 138,78" fill="var(--text)"/>
+    <text class="legend" x="144" y="78">Push (write)</text>
+
+    <!-- Read/Write -->
+    <polygon points="232,68 228,73 236,73" fill="var(--text)"/>
+    <polygon points="232,80 228,75 236,75" fill="var(--text)"/>
+    <text class="legend" x="242" y="78">Read / Write</text>
+
+    <!-- Active cargo -->
+    <line x1="334" y1="74" x2="362" y2="74" stroke="var(--c0)" stroke-width="4" stroke-linecap="round"/>
+    <text class="legend" x="370" y="78">Active cargo</text>
+
+    <!-- Idle lane -->
+    <line x1="464" y1="74" x2="492" y2="74" stroke="var(--rail-idle)" stroke-width="2"/>
+    <text class="legend" x="500" y="78">Idle / unused</text>
+
+    <!-- Temporal history -->
+    <line x1="598" y1="74" x2="628" y2="74" stroke="var(--c5)" stroke-width="3" stroke-dasharray="6 4"/>
+    <polygon points="633,74 626,70 626,78" fill="var(--c5)"/>
+    <text class="legend" x="640" y="78">Temporal history (prev / next frame)</text>
+
+    <!-- Cargo switch -->
+    <polygon points="866,68 872,74 866,80 860,74" fill="var(--bg)" stroke="var(--c4-bloom)" stroke-width="2"/>
+    <text class="legend" x="879" y="78">Cargo switch</text>
+
+    <!-- Tap badge -->
+    <rect x="974" y="67" width="14" height="14" rx="2.5" fill="var(--bg)" stroke="var(--c1)" stroke-width="1"/>
+    <text class="tap-num" x="981" y="77" fill="var(--c1)">1</text>
+    <text class="legend" x="995" y="78">Lane index</text>
+
+    <!-- Always-on vs Optional cards -->
+    <rect class="card" x="1078" y="67" width="18" height="14" rx="3"/>
+    <text class="legend" x="1102" y="78">Always on</text>
+
+    <rect class="card-opt" x="1178" y="67" width="18" height="14" rx="3"/>
+    <text class="legend" x="1202" y="78">Optional (shaders.properties)</text>
+  </g>
+
+  <!-- Left Lane Labels (y = 122, 152, 182, 212, 242, 272, 302, 332) -->
+  <g>
+    <text class="lane-id" x="24" y="126" fill="var(--c0)">colortex0</text>
+    <text class="lane-desc" x="102" y="126">HDR Scene</text>
+
+    <text class="lane-id" x="24" y="156" fill="var(--c1)">colortex1</text>
+    <text class="lane-desc" x="102" y="156">Normals</text>
+
+    <text class="lane-id" x="24" y="186" fill="var(--c2)">colortex2</text>
+    <text class="lane-desc" x="102" y="186">Albedo + SSAO</text>
+
+    <text class="lane-id" x="24" y="216" fill="var(--c3)">colortex3</text>
+    <text class="lane-desc" x="102" y="216">Mat → Post LDR</text>
+
+    <text class="lane-id" x="24" y="246" fill="var(--c4-cloud)">colortex4</text>
+    <text class="lane-desc" x="102" y="246">½ Clouds/Vol/Blm</text>
+
+    <text class="lane-id" x="24" y="276" fill="var(--c5)">colortex5</text>
+    <text class="lane-desc" x="102" y="276">Prev Frame</text>
+
+    <text class="lane-id" x="24" y="306" fill="var(--c6)">colortex6</text>
+    <text class="lane-desc" x="102" y="306">½ Vol History</text>
+
+    <text class="lane-id" x="24" y="336" fill="var(--c7)">colortex7</text>
+    <text class="lane-desc" x="102" y="336">1×1 Exposure</text>
+  </g>
+
+  <!-- Neutral Monochrome Idle Guide Tracks (x = 216..1414) -->
+  <g>
+    <line class="rail-idle" x1="216" y1="122" x2="1414" y2="122"/>
+    <line class="rail-idle" x1="216" y1="152" x2="1414" y2="152"/>
+    <line class="rail-idle" x1="216" y1="182" x2="1414" y2="182"/>
+    <line class="rail-idle" x1="216" y1="212" x2="1414" y2="212"/>
+    <line class="rail-idle" x1="216" y1="242" x2="1414" y2="242"/>
+    <line class="rail-idle" x1="216" y1="272" x2="1414" y2="272"/>
+    <line class="rail-idle" x1="216" y1="302" x2="1414" y2="302"/>
+    <line class="rail-idle" x1="216" y1="332" x2="1414" y2="332"/>
+  </g>
+
+  <!-- Active Bus Rail Segments & Temporal History Rails -->
+  <g>
+    <!-- c0: HDR Scene from Gbuffers (246) through C14 (1186) -->
+    <line class="rail-on" x1="246" y1="122" x2="1186" y2="122" stroke="var(--c0)"/>
+    <!-- c1: Normals from Gbuffers (262) through C0 (548) -->
+    <line class="rail-on" x1="262" y1="152" x2="548" y2="152" stroke="var(--c1)"/>
+    <!-- c2: Albedo + SSAO from Gbuffers (278) through C0 (563) -->
+    <line class="rail-on" x1="278" y1="182" x2="563" y2="182" stroke="var(--c2)"/>
+    <!-- c3: Material/Mask (294..578), then Post LDR (1152..1314) -->
+    <line class="rail-on" x1="294" y1="212" x2="578" y2="212" stroke="var(--c3)"/>
+    <line class="rail-on" x1="1152" y1="212" x2="1314" y2="212" stroke="var(--c3-post)"/>
+    <!-- c4: Clouds texture (216..593), Volumetrics (636..697), Bloom (944..1020) -->
+    <line class="rail-on" x1="216" y1="242" x2="593" y2="242" stroke="var(--c4-cloud)"/>
+    <line class="rail-on" x1="636" y1="242" x2="697" y2="242" stroke="var(--c4-vol)"/>
+    <line class="rail-on" x1="944" y1="242" x2="1020" y2="242" stroke="var(--c4-bloom)"/>
+    <!-- c5: Previous frame incoming (216..810) & outgoing (810..1414) -->
+    <line class="rail-hist" x1="216" y1="272" x2="810" y2="272" stroke="var(--c5)"/>
+    <line class="rail-hist" x1="810" y1="272" x2="1414" y2="272" stroke="var(--c5)"/>
+    <!-- c6: Volumetric history incoming (216..720) & outgoing (720..1414) -->
+    <line class="rail-hist" x1="216" y1="302" x2="720" y2="302" stroke="var(--c6)"/>
+    <line class="rail-hist" x1="720" y1="302" x2="1414" y2="302" stroke="var(--c6)"/>
+    <!-- c7: Exposure history incoming (216..1116), active (1116..1236), outgoing (1236..1414) -->
+    <line class="rail-hist" x1="216" y1="332" x2="1116" y2="332" stroke="var(--c7)"/>
+    <line class="rail-on"   x1="1116" y1="332" x2="1236" y2="332" stroke="var(--c7)"/>
+    <line class="rail-hist" x1="1236" y1="332" x2="1414" y2="332" stroke="var(--c7)"/>
+  </g>
+
+  <!-- Cargo Labels, Switch Diamonds, & Temporal Edge Arrows -->
+  <g>
+    <text class="cargo-lbl" x="320" y="233" fill="var(--c4-cloud)">clouds</text>
+    <polygon points="636,236 642,242 636,248 630,242" fill="var(--bg)" stroke="var(--c4-vol)" stroke-width="2"/>
+    <text class="cargo-lbl" x="656" y="233" fill="var(--c4-vol)">vol</text>
+    <polygon points="944,236 950,242 944,248 938,242" fill="var(--bg)" stroke="var(--c4-bloom)" stroke-width="2"/>
+    <text class="cargo-lbl" x="967" y="233" fill="var(--c4-bloom)">bloom</text>
+
+    <polygon points="1152,206 1158,212 1152,218 1146,212" fill="var(--bg)" stroke="var(--c3-post)" stroke-width="2"/>
+    <text class="cargo-lbl" x="1275" y="203" fill="var(--c3-post)">post LDR</text>
+
+    <!-- Temporal entry/exit indicators -->
+    <text class="edge-lbl" x="218" y="264" fill="var(--c5)">prev</text>
+    <text class="edge-lbl" x="218" y="294" fill="var(--c6)">prev</text>
+    <text class="edge-lbl" x="218" y="324" fill="var(--c7)">prev</text>
+
+    <text class="edge-lbl" x="1382" y="264" fill="var(--c5)">next</text>
+    <polygon points="1414,272 1406,268 1406,276" fill="var(--c5)"/>
+
+    <text class="edge-lbl" x="1382" y="294" fill="var(--c6)">next</text>
+    <polygon points="1414,302 1406,298 1406,306" fill="var(--c6)"/>
+
+    <text class="edge-lbl" x="1382" y="324" fill="var(--c7)">next</text>
+    <polygon points="1414,332 1406,328 1406,336" fill="var(--c7)"/>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- VERTICAL TAPS (Straight drops from rails y=122..332 to stations y=442)    -->
+  <!-- Tap lane-digit band: y=364 | Push ▲: y=388 | Pull ▼: y=438                -->
+  <!-- ========================================================================= -->
+
+  <!-- 1. Gbuffers (x=230..312): c0↑(246), c1↑(262), c2↑(278), c3↑(294) -->
+  <g>
+    <line class="tap" x1="246" y1="122" x2="246" y2="442" stroke="var(--c0)"/>
+    <circle cx="246" cy="122" r="4" fill="var(--c0)"/>
+    <polygon points="246,386 242,394 250,394" fill="var(--c0)"/>
+    <rect class="tap-pill" x="240" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="246" y="364" fill="var(--c0)">0</text>
+
+    <line class="tap" x1="262" y1="152" x2="262" y2="442" stroke="var(--c1)"/>
+    <circle cx="262" cy="152" r="4" fill="var(--c1)"/>
+    <polygon points="262,386 258,394 266,394" fill="var(--c1)"/>
+    <rect class="tap-pill" x="256" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="262" y="364" fill="var(--c1)">1</text>
+
+    <line class="tap" x1="278" y1="182" x2="278" y2="442" stroke="var(--c2)"/>
+    <circle cx="278" cy="182" r="4" fill="var(--c2)"/>
+    <polygon points="278,386 274,394 282,394" fill="var(--c2)"/>
+    <rect class="tap-pill" x="272" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="278" y="364" fill="var(--c2)">2</text>
+
+    <line class="tap" x1="294" y1="212" x2="294" y2="442" stroke="var(--c3)"/>
+    <circle cx="294" cy="212" r="4" fill="var(--c3)"/>
+    <polygon points="294,386 290,394 298,394" fill="var(--c3)"/>
+    <rect class="tap-pill" x="288" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="294" y="364" fill="var(--c3)">3</text>
+  </g>
+
+  <!-- 2. deferred (x=322..388): c1↓(346), c2↕(366) -->
+  <g>
+    <line class="tap" x1="346" y1="152" x2="346" y2="436" stroke="var(--c1)"/>
+    <circle cx="346" cy="152" r="4" fill="var(--c1)"/>
+    <polygon points="346,440 342,432 350,432" fill="var(--c1)"/>
+    <rect class="tap-pill" x="340" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="346" y="364" fill="var(--c1)">1</text>
+
+    <line class="tap" x1="366" y1="182" x2="366" y2="436" stroke="var(--c2)"/>
+    <circle cx="366" cy="182" r="4" fill="var(--c2)"/>
+    <polygon points="366,386 362,394 370,394" fill="var(--c2)"/>
+    <polygon points="366,440 362,432 370,432" fill="var(--c2)"/>
+    <rect class="tap-pill" x="360" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="366" y="364" fill="var(--c2)">2</text>
+  </g>
+
+  <!-- 3. deferred1 (x=398..506): c0↕(414), c1↓(429), c2↓(444), c3↓(459), c4↓(474), c5↓(489) -->
+  <g>
+    <line class="tap" x1="414" y1="122" x2="414" y2="436" stroke="var(--c0)"/>
+    <circle cx="414" cy="122" r="4" fill="var(--c0)"/>
+    <polygon points="414,386 410,394 418,394" fill="var(--c0)"/>
+    <polygon points="414,440 410,432 418,432" fill="var(--c0)"/>
+    <rect class="tap-pill" x="408" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="414" y="364" fill="var(--c0)">0</text>
+
+    <line class="tap" x1="429" y1="152" x2="429" y2="436" stroke="var(--c1)"/>
+    <circle cx="429" cy="152" r="4" fill="var(--c1)"/>
+    <polygon points="429,440 425,432 433,432" fill="var(--c1)"/>
+    <rect class="tap-pill" x="423" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="429" y="364" fill="var(--c1)">1</text>
+
+    <line class="tap" x1="444" y1="182" x2="444" y2="436" stroke="var(--c2)"/>
+    <circle cx="444" cy="182" r="4" fill="var(--c2)"/>
+    <polygon points="444,440 440,432 448,432" fill="var(--c2)"/>
+    <rect class="tap-pill" x="438" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="444" y="364" fill="var(--c2)">2</text>
+
+    <line class="tap" x1="459" y1="212" x2="459" y2="436" stroke="var(--c3)"/>
+    <circle cx="459" cy="212" r="4" fill="var(--c3)"/>
+    <polygon points="459,440 455,432 463,432" fill="var(--c3)"/>
+    <rect class="tap-pill" x="453" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="459" y="364" fill="var(--c3)">3</text>
+
+    <line class="tap" x1="474" y1="242" x2="474" y2="436" stroke="var(--c4-cloud)"/>
+    <circle cx="474" cy="242" r="4" fill="var(--c4-cloud)"/>
+    <polygon points="474,440 470,432 478,432" fill="var(--c4-cloud)"/>
+    <rect class="tap-pill" x="468" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="474" y="364" fill="var(--c4-cloud)">4</text>
+
+    <line class="tap" x1="489" y1="272" x2="489" y2="436" stroke="var(--c5)"/>
+    <circle cx="489" cy="272" r="4" fill="var(--c5)"/>
+    <polygon points="489,440 485,432 493,432" fill="var(--c5)"/>
+    <rect class="tap-pill" x="483" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="489" y="364" fill="var(--c5)">5</text>
+  </g>
+
+  <!-- 4. composite 0 (x=517..625): c0↕(533), c1↓(548), c2↓(563), c3↓(578), c4↓(593), c5↓(608) -->
+  <g>
+    <line class="tap" x1="533" y1="122" x2="533" y2="436" stroke="var(--c0)"/>
+    <circle cx="533" cy="122" r="4" fill="var(--c0)"/>
+    <polygon points="533,386 529,394 537,394" fill="var(--c0)"/>
+    <polygon points="533,440 529,432 537,432" fill="var(--c0)"/>
+    <rect class="tap-pill" x="527" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="533" y="364" fill="var(--c0)">0</text>
+
+    <line class="tap" x1="548" y1="152" x2="548" y2="436" stroke="var(--c1)"/>
+    <circle cx="548" cy="152" r="4" fill="var(--c1)"/>
+    <polygon points="548,440 544,432 552,432" fill="var(--c1)"/>
+    <rect class="tap-pill" x="542" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="548" y="364" fill="var(--c1)">1</text>
+
+    <line class="tap" x1="563" y1="182" x2="563" y2="436" stroke="var(--c2)"/>
+    <circle cx="563" cy="182" r="4" fill="var(--c2)"/>
+    <polygon points="563,440 559,432 567,432" fill="var(--c2)"/>
+    <rect class="tap-pill" x="557" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="563" y="364" fill="var(--c2)">2</text>
+
+    <line class="tap" x1="578" y1="212" x2="578" y2="436" stroke="var(--c3)"/>
+    <circle cx="578" cy="212" r="4" fill="var(--c3)"/>
+    <polygon points="578,440 574,432 582,432" fill="var(--c3)"/>
+    <rect class="tap-pill" x="572" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="578" y="364" fill="var(--c3)">3</text>
+
+    <line class="tap" x1="593" y1="242" x2="593" y2="436" stroke="var(--c4-cloud)"/>
+    <circle cx="593" cy="242" r="4" fill="var(--c4-cloud)"/>
+    <polygon points="593,440 589,432 597,432" fill="var(--c4-cloud)"/>
+    <rect class="tap-pill" x="587" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="593" y="364" fill="var(--c4-cloud)">4</text>
+
+    <line class="tap" x1="608" y1="272" x2="608" y2="436" stroke="var(--c5)"/>
+    <circle cx="608" cy="272" r="4" fill="var(--c5)"/>
+    <polygon points="608,440 604,432 612,432" fill="var(--c5)"/>
+    <rect class="tap-pill" x="602" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="608" y="364" fill="var(--c5)">5</text>
+  </g>
+
+  <!-- 5. C1–C3 Volumetrics (x=648..748): c0↕(674), c4↕(697), c6↕(720) -->
+  <g>
+    <line class="tap" x1="674" y1="122" x2="674" y2="436" stroke="var(--c0)"/>
+    <circle cx="674" cy="122" r="4" fill="var(--c0)"/>
+    <polygon points="674,386 670,394 678,394" fill="var(--c0)"/>
+    <polygon points="674,440 670,432 678,432" fill="var(--c0)"/>
+    <rect class="tap-pill" x="668" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="674" y="364" fill="var(--c0)">0</text>
+
+    <line class="tap" x1="697" y1="242" x2="697" y2="436" stroke="var(--c4-vol)"/>
+    <circle cx="697" cy="242" r="4" fill="var(--c4-vol)"/>
+    <polygon points="697,386 693,394 701,394" fill="var(--c4-vol)"/>
+    <polygon points="697,440 693,432 701,432" fill="var(--c4-vol)"/>
+    <rect class="tap-pill" x="691" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="697" y="364" fill="var(--c4-vol)">4</text>
+
+    <line class="tap" x1="720" y1="302" x2="720" y2="436" stroke="var(--c6)"/>
+    <circle cx="720" cy="302" r="4" fill="var(--c6)"/>
+    <polygon points="720,386 716,394 724,394" fill="var(--c6)"/>
+    <polygon points="720,440 716,432 724,432" fill="var(--c6)"/>
+    <rect class="tap-pill" x="714" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="720" y="364" fill="var(--c6)">6</text>
+  </g>
+
+  <!-- 6. C4 TAA (x=758..838): c0↕(786), c5↕(810) -->
+  <g>
+    <line class="tap" x1="786" y1="122" x2="786" y2="436" stroke="var(--c0)"/>
+    <circle cx="786" cy="122" r="4" fill="var(--c0)"/>
+    <polygon points="786,386 782,394 790,394" fill="var(--c0)"/>
+    <polygon points="786,440 782,432 790,432" fill="var(--c0)"/>
+    <rect class="tap-pill" x="780" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="786" y="364" fill="var(--c0)">0</text>
+
+    <line class="tap" x1="810" y1="272" x2="810" y2="436" stroke="var(--c5)"/>
+    <circle cx="810" cy="272" r="4" fill="var(--c5)"/>
+    <polygon points="810,386 806,394 814,394" fill="var(--c5)"/>
+    <polygon points="810,440 806,432 814,432" fill="var(--c5)"/>
+    <rect class="tap-pill" x="804" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="810" y="364" fill="var(--c5)">5</text>
+  </g>
+
+  <!-- 7. C5–C7 FXAA / Blur / DOF (x=848..932): c0↕(890) -->
+  <g>
+    <line class="tap" x1="890" y1="122" x2="890" y2="436" stroke="var(--c0)"/>
+    <circle cx="890" cy="122" r="4" fill="var(--c0)"/>
+    <polygon points="890,386 886,394 894,394" fill="var(--c0)"/>
+    <polygon points="890,440 886,432 894,432" fill="var(--c0)"/>
+    <rect class="tap-pill" x="884" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="890" y="364" fill="var(--c0)">0</text>
+  </g>
+
+  <!-- 8. C8–C12 Bloom + Flare (x=956..1054): c0↕(988), c4↕(1020) -->
+  <g>
+    <line class="tap" x1="988" y1="122" x2="988" y2="436" stroke="var(--c0)"/>
+    <circle cx="988" cy="122" r="4" fill="var(--c0)"/>
+    <polygon points="988,386 984,394 992,394" fill="var(--c0)"/>
+    <polygon points="988,440 984,432 992,432" fill="var(--c0)"/>
+    <rect class="tap-pill" x="982" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="988" y="364" fill="var(--c0)">0</text>
+
+    <line class="tap" x1="1020" y1="242" x2="1020" y2="436" stroke="var(--c4-bloom)"/>
+    <circle cx="1020" cy="242" r="4" fill="var(--c4-bloom)"/>
+    <polygon points="1020,386 1016,394 1024,394" fill="var(--c4-bloom)"/>
+    <polygon points="1020,440 1016,432 1024,432" fill="var(--c4-bloom)"/>
+    <rect class="tap-pill" x="1014" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="1020" y="364" fill="var(--c4-bloom)">4</text>
+  </g>
+
+  <!-- 9. C13 Auto Exposure (x=1064..1140): c0↓(1088), c7↕(1116) -->
+  <g>
+    <line class="tap" x1="1088" y1="122" x2="1088" y2="436" stroke="var(--c0)"/>
+    <circle cx="1088" cy="122" r="4" fill="var(--c0)"/>
+    <polygon points="1088,440 1084,432 1092,432" fill="var(--c0)"/>
+    <rect class="tap-pill" x="1082" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="1088" y="364" fill="var(--c0)">0</text>
+
+    <line class="tap" x1="1116" y1="332" x2="1116" y2="436" stroke="var(--c7)"/>
+    <circle cx="1116" cy="332" r="4" fill="var(--c7)"/>
+    <polygon points="1116,386 1112,394 1120,394" fill="var(--c7)"/>
+    <polygon points="1116,440 1112,432 1120,432" fill="var(--c7)"/>
+    <rect class="tap-pill" x="1110" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="1116" y="364" fill="var(--c7)">7</text>
+  </g>
+
+  <!-- 10. C14 Tonemap (x=1162..1260): c0↓(1186), c3↑(1212), c7↓(1236) -->
+  <g>
+    <line class="tap" x1="1186" y1="122" x2="1186" y2="436" stroke="var(--c0)"/>
+    <circle cx="1186" cy="122" r="4" fill="var(--c0)"/>
+    <polygon points="1186,440 1182,432 1190,432" fill="var(--c0)"/>
+    <rect class="tap-pill" x="1180" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="1186" y="364" fill="var(--c0)">0</text>
+
+    <line class="tap" x1="1212" y1="212" x2="1212" y2="442" stroke="var(--c3-post)"/>
+    <circle cx="1212" cy="212" r="4" fill="var(--c3-post)"/>
+    <polygon points="1212,386 1208,394 1216,394" fill="var(--c3-post)"/>
+    <rect class="tap-pill" x="1206" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="1212" y="364" fill="var(--c3-post)">3</text>
+
+    <line class="tap" x1="1236" y1="332" x2="1236" y2="436" stroke="var(--c7)"/>
+    <circle cx="1236" cy="332" r="4" fill="var(--c7)"/>
+    <polygon points="1236,440 1232,432 1240,432" fill="var(--c7)"/>
+    <rect class="tap-pill" x="1230" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="1236" y="364" fill="var(--c7)">7</text>
+  </g>
+
+  <!-- 11. final (x=1270..1358): c3↓(1314) -->
+  <g>
+    <line class="tap" x1="1314" y1="212" x2="1314" y2="436" stroke="var(--c3-post)"/>
+    <circle cx="1314" cy="212" r="4" fill="var(--c3-post)"/>
+    <polygon points="1314,440 1310,432 1318,432" fill="var(--c3-post)"/>
+    <rect class="tap-pill" x="1308" y="354" width="12" height="13" rx="2"/><text class="tap-num" x="1314" y="364" fill="var(--c3-post)">3</text>
+  </g>
+
+  <!-- ========================================================================= -->
+  <!-- STATION CARDS (y = 442..548, execution left -> right)                     -->
+  <!-- ========================================================================= -->
+  <g>
+    <rect class="card" x="230" y="442" width="82" height="106" rx="8"/>
+    <text class="st-name" x="271" y="466">Gbuffers</text>
+    <text class="st-role" x="271" y="488">Forward lit</text>
+    <text class="st-role" x="271" y="504">normals, alb,</text>
+    <text class="st-role" x="271" y="520">mat &amp; mask</text>
+
+    <rect class="card" x="322" y="442" width="66" height="106" rx="8"/>
+    <text class="st-name" x="355" y="466">deferred</text>
+    <text class="st-role" x="355" y="488">4-tap</text>
+    <text class="st-role" x="355" y="504">SSAO</text>
+    <text class="st-role" x="355" y="520">→ c2.a</text>
+
+    <rect class="card" x="398" y="442" width="108" height="106" rx="8"/>
+    <text class="st-name" x="452" y="466">deferred1</text>
+    <text class="st-role" x="452" y="488">Sky, SSR/SSGI,</text>
+    <text class="st-role" x="452" y="504">outlines, SSAO</text>
+    <text class="st-role" x="452" y="520">blur &amp; fog</text>
+
+    <rect class="card" x="517" y="442" width="108" height="106" rx="8"/>
+    <text class="st-name" x="571" y="466">composite0</text>
+    <text class="st-role" x="571" y="488">Mask (0..1)</text>
+    <text class="st-role" x="571" y="504">reflections/fog</text>
+    <text class="st-role" x="571" y="520">+ voxel clouds</text>
+
+    <rect class="card" x="648" y="442" width="100" height="106" rx="8"/>
+    <text class="st-name" x="698" y="466">C1 – C3</text>
+    <text class="st-role" x="698" y="488">Volumetrics</text>
+    <text class="st-role" x="698" y="504">half-res march,</text>
+    <text class="st-role" x="698" y="520">blend, upsample</text>
+
+    <rect class="card-opt" x="758" y="442" width="80" height="106" rx="8"/>
+    <text class="st-name" x="798" y="466">C4</text>
+    <text class="st-role" x="798" y="488">TAA &amp;</text>
+    <text class="st-role" x="798" y="504">save prev</text>
+    <text class="st-role" x="798" y="520">frame (c5)</text>
+
+    <rect class="card-opt" x="848" y="442" width="84" height="106" rx="8"/>
+    <text class="st-name" x="890" y="466">C5 – C7</text>
+    <text class="st-role" x="890" y="488">FXAA,</text>
+    <text class="st-role" x="890" y="504">motion blur</text>
+    <text class="st-role" x="890" y="520">&amp; DOF</text>
+
+    <rect class="card-opt" x="956" y="442" width="98" height="106" rx="8"/>
+    <text class="st-name" x="1005" y="466">C8 – C12</text>
+    <text class="st-role" x="1005" y="488">Bloom tiles,</text>
+    <text class="st-role" x="1005" y="504">H/V blur, flare</text>
+    <text class="st-role" x="1005" y="520">&amp; apply</text>
+
+    <rect class="card-opt" x="1064" y="442" width="76" height="106" rx="8"/>
+    <text class="st-name" x="1102" y="466">C13</text>
+    <text class="st-role" x="1102" y="488">Auto exp.</text>
+    <text class="st-role" x="1102" y="504">(c0 LOD 8</text>
+    <text class="st-role" x="1102" y="520">→ 1×1 c7)</text>
+
+    <rect class="card" x="1162" y="442" width="98" height="106" rx="8"/>
+    <text class="st-name" x="1211" y="466">C14</text>
+    <text class="st-role" x="1211" y="488">Exposure,</text>
+    <text class="st-role" x="1211" y="504">tonemap, grade</text>
+    <text class="st-role" x="1211" y="520">&amp; dither</text>
+
+    <rect class="card" x="1270" y="442" width="88" height="106" rx="8"/>
+    <text class="st-name" x="1314" y="466">final</text>
+    <text class="st-role" x="1314" y="488">Retro, chroma</text>
+    <text class="st-role" x="1314" y="504">&amp; sharpen</text>
+    <text class="st-role" x="1314" y="520">→ Screen</text>
+
+    <!-- Screen output arrow -->
+    <line x1="1358" y1="495" x2="1408" y2="495" stroke="var(--c3-post)" stroke-width="2.5"/>
+    <polygon points="1414,495 1405,490 1405,500" fill="var(--c3-post)"/>
+  </g>
+
+  <!-- Execution Flow Indicator & Footer -->
+  <line x1="24" y1="564" x2="1414" y2="564" stroke="var(--divider)" stroke-width="1"/>
+  <text class="footer" x="24" y="582">Execution flows left → right · Neutral gray rails carry no active data · Colored solid rails carry intra-frame cargo · Dashed rails persist across frames (c5, c6, c7)</text>
+</svg>

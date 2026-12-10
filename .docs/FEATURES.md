@@ -1,6 +1,21 @@
 # Feature Catalog
 
-This document summarizes the rendering features implemented by Super Duper Vanilla (SDV) and points to their source files. The shader source is authoritative for implementation details. UI labels, defaults, and value domains are documented in [SETTINGS.md](SETTINGS.md); stage order and program inputs/outputs are in [PROGRAMS.md](PROGRAMS.md).
+**Scope**: Rendering feature index mapping each Super Duper Vanilla (SDV) capability to its shader source files  
+**Related Docs**: [SETTINGS.md](SETTINGS.md) | [PROGRAMS.md](PROGRAMS.md) | [BUFFERS.md](BUFFERS.md) | [DIMENSION.md](DIMENSION.md) | [IPBR.md](IPBR.md) | [MODS.md](MODS.md)
+
+---
+
+## Contents
+
+1. [Materials and Surface Shading](#materials-and-surface-shading)
+2. [Lighting](#lighting)
+3. [Atmosphere and World Rendering](#atmosphere-and-world-rendering)
+4. [Post-Processing](#post-processing)
+5. [Integrations](#integrations)
+
+---
+
+The shader source is authoritative for implementation details. UI labels and player descriptions live in [SETTINGS.md](SETTINGS.md); pass order and buffer I/O live in [PROGRAMS.md](PROGRAMS.md) and [BUFFERS.md](BUFFERS.md).
 
 ## Materials and Surface Shading
 
@@ -30,6 +45,7 @@ These features are selected or parameterized by the PBR and material settings li
 | SSAO | Four-sample screen-space ambient occlusion with a box blur | [`SSAO.glsl`](../shaders/lib/lighting/SSAO.glsl), `deferred.glsl`, `deferred1.glsl` |
 | SSR and SSGI | Screen-space ray marching with binary refinement for reflections and experimental indirect light; rough reflections and previous-frame color are optional | [`rayTracer.glsl`](../shaders/lib/rayTracing/rayTracer.glsl), [`complexShadingDeferred.glsl`](../shaders/lib/lighting/complexShadingDeferred.glsl) |
 | Directional lightmaps | Optional direction-aware block-light contribution for terrain and water | [`complexShadingForward.glsl`](../shaders/lib/lighting/complexShadingForward.glsl) |
+| Directional sky occlusion | Normal-weighted sky ambient occlusion (scaled by skylight level, boosted by directional light via `max(skyOcclussion, NLZ * shdFade)` when `WORLD_LIGHT == 1`, and normal-inverted when `WORLD_LIGHT == 0`) | [`complexShadingForward.glsl`](../shaders/lib/lighting/complexShadingForward.glsl), [`complexShadingLOD.glsl`](../shaders/lib/modded/distantHorizons+voxy/complexShadingLOD.glsl) |
 | Underwater caustics | Water-surface cell noise modulates the colored shadow of water; requires `SHADOW_COLOR` | `shadow`, `shadow_water`, `physics_ocean_shadow`, [`water.glsl`](../shaders/lib/surface/water.glsl) |
 | Basic and LOD lighting | Reduced lighting for simple programs and for Distant Horizons and Voxy terrain (no shadow map for LOD) | [`basicShadingForward.glsl`](../shaders/lib/lighting/basicShadingForward.glsl), [`complexShadingLOD.glsl`](../shaders/lib/modded/distantHorizons+voxy/complexShadingLOD.glsl) |
 
@@ -43,7 +59,7 @@ These features are selected or parameterized by the PBR and material settings li
 | Vanilla clouds | Vanilla cloud geometry with gradient shading when `CLOUD_TYPE` is `0` | `gbuffers_clouds` |
 | Voxel clouds | DDA-traced voxel clouds read from a cloud map, with an optional second layer, weather response, and fade animation; replaces the older ray-marched `volumetricClouds.glsl`, which no program includes anymore | [`voxelClouds.glsl`](../shaders/lib/rayTracing/voxelClouds.glsl), `composite.glsl` |
 | Terrain, water, and weather animation | Wind-driven and current-driven vertex displacement | [`waveTerrain.glsl`](../shaders/lib/vertex/waveTerrain.glsl), [`waveWater.glsl`](../shaders/lib/vertex/waveWater.glsl), [`weatherWave.glsl`](../shaders/lib/vertex/weatherWave.glsl) |
-| World curvature | Optional downward bend of the world with distance, applied in vertex shaders | Vertex stages of the Gbuffers and shadow programs |
+| World curvature | Optional downward (or upward with negative size) bend of the world with distance, applied in vertex shaders | Vertex stages of the Gbuffers and shadow programs |
 | Day cycle and timelapse | Light and sky colors are converted to linear space first, then blended across day, twilight, and night; timelapse smooths animations by world time | [DIMENSION.md](DIMENSION.md), custom uniforms in `shaders.properties` |
 | Per-dimension configuration | Every dimension has the same full option set: feature flags, skylight, celestial body, vanilla fog color, star, light, sky, and fog settings for each time of day. All of it is exposed in the Configuration menu | [DIMENSION.md](DIMENSION.md), `shaders/world-X/world.glsl` files |
 

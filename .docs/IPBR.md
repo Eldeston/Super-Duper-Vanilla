@@ -10,7 +10,7 @@
 
 ---
 
-## Table of Contents
+## Contents
 
 1. [Overview](#overview)
 2. [PBR Modes](#pbr-modes)

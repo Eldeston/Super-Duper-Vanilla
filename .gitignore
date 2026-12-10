@@ -1,2 +1,6 @@
-# Local AI agent workspace rules (not shipped in shaderpack builds)
+# Local AI agent workspace rules & skills (not shipped in shaderpack builds)
 AGENTS.md
+.agents/
+
+# Local release zip output from tools/package-release.mjs
+build/

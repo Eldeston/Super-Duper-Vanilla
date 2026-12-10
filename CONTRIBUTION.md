@@ -1,17 +1,27 @@
-## Basic Guidelines
-   Important standards that must be followed when contributing to this project. These guidelines must remain consistent wherever possible. Please also read [DOCUMENTATION.md](DOCUMENTATION.md) for information about the current pipeline.
+# Contributing to Super Duper Vanilla
 
-* Do not submit your pull request without testing the shader.
-* Optimize your code wherever possible, leave comments when necessary. See [OPTIMIZATION.md](.docs/OPTIMIZATION.md) for guidance.
-* If you're making a pull request for mod compatibility, make sure it follows the above guidelines.
+These guidelines keep the shader codebase fast, readable, and consistent. Before making structural changes, read [DOCUMENTATION.md](DOCUMENTATION.md) and the relevant reference under `.docs/`.
+
+## Basic Guidelines
+
+* **Test before submitting**: Never open a pull request without verifying your changes in-game across relevant settings and dimensions.
+* **Performance first**: Minimize texture fetches, buffer bandwidth, and ALU cost wherever possible. Leave brief comments when an optimization or workaround is non-obvious. See [OPTIMIZATION.md](.docs/OPTIMIZATION.md) for guidelines.
+* **Mod compatibility PRs**: Follow the same testing and optimization standards, keep block/entity IDs unique, and check [IPBR.md](.docs/IPBR.md) and [MODS.md](.docs/MODS.md) before adding entries to `block.properties` or `entity.properties`.
 
 ## Translation
-   For translation, it should be based from the latest commit to ensure compatibility and avoid conflicts, and that another person fluent of the language you're translating to should verify the final product. Please also update to the latest .lang version format as the main language file [en_US](shaders/lang/en_US.lang).
 
-   If you're updating an existing translation, the same rules will apply unless someone is already working on it. If that were the case, please communicate with the user working on the translation before making a pull request.
-   
-## Format guidelines
-   No spaces around parentheses: `if(condition){`, `this = function()`
+Translations live under [`shaders/lang/`](shaders/lang/) and must follow [`en_US.lang`](shaders/lang/en_US.lang) as the source of truth.
+
+* **Start from the latest commit**: Base new or updated translations on the latest branch commit to avoid merge conflicts.
+* **Match the `.lang` format version**: Update the header version and all keys/comments to match the current format version at the top of [`en_US.lang`](shaders/lang/en_US.lang).
+* **Preserve Minecraft formatting codes**: Keep color and reset codes (such as `§a`, `§b`, `§c`, `§d`, `§e`, and `§r`) intact around performance warnings, notes, and credits.
+* **Review by a fluent speaker**: Have another person fluent in the target language verify the translation before submitting.
+* **Avoid duplicate work**: If someone is already updating a language, coordinate with them before opening a separate pull request.
+* **Credits**: Add your name and language to [TRANSLATORS.md](TRANSLATORS.md) in the same PR.
+
+## Format Guidelines
+
+No spaces around parentheses or opening braces: `if(condition){`, `this = function()`.
 
 ```glsl
 vec3 neverGonna(vec3 GiveYouUp){
@@ -25,7 +35,7 @@ vec3 neverGonna(vec3 GiveYouUp){
 }
 ```
 
-   Use `SCREAMING_CASE` for defined macros only.
+Use `SCREAMING_CASE` for `#define` macros only.
 
 ```glsl
 #define THIS_IS_CORRECT 0.0
@@ -33,7 +43,7 @@ vec3 neverGonna(vec3 GiveYouUp){
 #define this_is_incorrect 0.0
 ```
 
-   Use `camelCase` on everything else.
+Use `camelCase` for everything else (structs, functions, variables, and `const` values).
 
 ```glsl
 struct thisIsCorrect{
@@ -48,7 +58,7 @@ thisIsCorrect thisIsAlsoCorrect(vec3 THIS_IS_INCORRECT){
 }
 ```
 
-   When commenting, leave a space after `//` or `/*`.
+Leave a space after `//` or `/*` in comments.
 
 ```glsl
 // This is a comment.
@@ -62,9 +72,6 @@ Is this a bird?
 /*BLASPHEMY!*/
 ```
 
-## Miscellaneous
-   You may add your name in [**CONTRIBUTORS**](CONTRIBUTORS.md) under the contributors list with your PR. If you're a translator, add your name in [**TRANSLATORS**](TRANSLATORS.md) under the translators list.
+## Credits
 
-## TO DO (for Eldeston)
-   * Update the descriptions of this file.
-   * Make a separate file for translation.
+You may add your name (in chronological order) to [CONTRIBUTORS.md](CONTRIBUTORS.md) for code or documentation PRs, or to [TRANSLATORS.md](TRANSLATORS.md) for translation PRs.
