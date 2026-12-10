@@ -13,172 +13,172 @@ profile.ULTRA = Ultra
 screen.DEBUG = Super Duper Vanilla v1.3.9.h3
 screen.DEBUG.comment = Developed by §aEldeston§r, presented by §bFlameRender (C) Studios§r. §dClick me to open developer settings§r.
     option.COLOR_MODE = Color mode
-    option.COLOR_MODE.comment = Changes the §dalbedo color mode§r: Off, White Mode, Black Mode or Foliage Mode.
+    option.COLOR_MODE.comment = §dChanges block and entity textures while keeping lighting active§r: Off (normal), White Mode (clay look), Black Mode (isolates lighting and reflections), or Foliage Mode (keeps only foliage colored).
         value.COLOR_MODE.0 = OFF
         value.COLOR_MODE.1 = White Mode
         value.COLOR_MODE.2 = Black Mode
         value.COLOR_MODE.3 = Foliage Mode
 
     option.BUFFER_VIEW = Buffer view
-    option.BUFFER_VIEW.comment = §dDebug internal buffer images/views from the shader§r. This exposes/changes the final buffer image/view. 0 and up are colortexes, -1 to -3 depthtex0-2, -4 shadowcolor0, -5 and -6 Distant Horizons depth.
+    option.BUFFER_VIEW.comment = §dDebug view of internal shader buffers. Leave at 3 for normal play§r. 0-7 are color buffers, -1 to -3 are depth buffers, -4 is shadow color, and -5 to -6 are Distant Horizons depth. §b-5 and -6 require Distant Horizons§r.
 
 screen.POST = Post
 screen.POST.comment = Post-processing effects: outlines, anti-aliasing, retro filter, and image sharpening.
     option.OUTLINES = Outlines
-    option.OUTLINES.comment = Enables outlines. Standard gives classic outlined blocks; Dungeons gives Dungeons/SDGP styled outlines.
+    option.OUTLINES.comment = Draws outlines around blocks and geometry: Standard gives classic block edges; Dungeons gives Minecraft Dungeons/SDGP styled edges.
         value.OUTLINES.0 = OFF
         value.OUTLINES.1 = Standard
         value.OUTLINES.2 = Dungeons
 
     option.OUTLINE_BRIGHTNESS = Outline brightness
-    option.OUTLINE_BRIGHTNESS.comment = Outline brightness. Set it to -1 for black outlines, or 1 for highlighted outlines. §bOnly used when Outlines is not Off§r.
+    option.OUTLINE_BRIGHTNESS.comment = Controls outline shading: -1 gives dark black outlines, 1 gives bright highlighted outlines, and 0 hides them. §bOnly used when Outlines is not Off§r.
 
     option.OUTLINE_PIXEL_SIZE = Outline pixel size
-    option.OUTLINE_PIXEL_SIZE.comment = Outline pixel size. Adjust to change the thickness of the outlines. §bOnly used when Outlines is not Off§r.
+    option.OUTLINE_PIXEL_SIZE.comment = Thickness of outlines in screen pixels. Higher values draw bolder lines. §bOnly used when Outlines is not Off§r.
 
     option.RETRO_FILTER = Retro filter
-    option.RETRO_FILTER.comment = Enables the retro filter. Works best at low render quality.
+    option.RETRO_FILTER.comment = Pixelates the screen into a lower-resolution retro look. Works best at lower render quality.
 
     option.ANTI_ALIASING = Anti aliasing
-    option.ANTI_ALIASING.comment = Anti-aliasing mode. FXAA is fast and works with screenshot sizes. TAA is slower but smooths accumulated noise, but §bdoes not work with custom-resolution screenshots§r. Lite TAA + FXAA runs TAA without projection jitter reducing flickering, followed by FXAA. Profiles use §aFXAA§r for Potato and Low, and §eTAA§r from Medium.
+    option.ANTI_ALIASING.comment = Smooths jagged edges. FXAA is fast and works with custom screenshot sizes. TAA smooths edges and noise over time, but §bdoes not work with custom-resolution screenshots§r. Lite TAA + FXAA runs TAA without jitter to reduce flicker, followed by FXAA. Profiles use §aFXAA§r for Potato and Low, and §eTAA§r from Medium.
         value.ANTI_ALIASING.0 = OFF
         value.ANTI_ALIASING.1 = FXAA
         value.ANTI_ALIASING.2 = TAA
         value.ANTI_ALIASING.3 = Lite TAA + FXAA
 
     option.SHARPEN_FILTER = Sharpen filter
-    option.SHARPEN_FILTER.comment = Enables image sharpening. Use this if the image appears blurry. §bOnly applies when anti-aliasing is not Off§r. §cHigh performance impact§r.
+    option.SHARPEN_FILTER.comment = Restores crisp detail if anti-aliasing makes the image look soft. §bOnly applies when Anti aliasing is not Off§r. §cHigh performance impact§r.
 
     screen.CAMERA = Camera settings
     screen.CAMERA.comment = Camera and lens effects: depth of field, chromatic aberration, bloom, lens flare, vignette, and motion blur.
         option.DOF = Depth of field
-        option.DOF.comment = Enables depth of field. Works better with anti-aliasing on.
+        option.DOF.comment = Blurs the foreground and background outside the center focus distance like a camera lens. Works best with anti-aliasing on.
 
         option.DOF_STRENGTH = Depth of field strength
-        option.DOF_STRENGTH.comment = Depth of field strength. §bOnly used when Depth of field is On§r.
+        option.DOF_STRENGTH.comment = Controls how strongly out-of-focus areas blur. §bOnly used when Depth of field is On§r.
 
         option.CHROMATIC_ABERRATION = Chromatic aberration
-        option.CHROMATIC_ABERRATION.comment = Enables chromatic aberration.
+        option.CHROMATIC_ABERRATION.comment = Splits red and blue color fringes slightly toward the edges of the screen like a camera lens.
 
         option.ABERRATION_PIXEL_SIZE = Aberration pixel size
-        option.ABERRATION_PIXEL_SIZE.comment = Chromatic aberration length. Increase for stronger effects. §bOnly used when Chromatic aberration is On§r.
+        option.ABERRATION_PIXEL_SIZE.comment = How many pixels apart the red and blue fringes split at screen edges. Higher values make the effect stronger. §bOnly used when Chromatic aberration is On§r.
 
         option.BLOOM = Bloom
-        option.BLOOM.comment = Enables bloom. §aLow performance impact§r.
+        option.BLOOM.comment = Adds a soft glow around bright lights, the sun, and glowing blocks. §aLow performance impact§r.
 
         option.BLOOM_STRENGTH = Bloom strength
-        option.BLOOM_STRENGTH.comment = Bloom brightness. §bOnly used when Bloom is On§r.
+        option.BLOOM_STRENGTH.comment = Controls how bright the bloom glow appears. §bOnly used when Bloom is On§r.
 
         option.LENS_FLARE = Lens flare
-        option.LENS_FLARE.comment = Enables lens flare.
+        option.LENS_FLARE.comment = Draws stylized optical streaks and rings across the screen when looking toward the sun, moon, or black hole.
 
         option.LENS_FLARE_STRENGTH = Lens flare strength
-        option.LENS_FLARE_STRENGTH.comment = Lens flare intensity. §bOnly used when Lens flare is On§r.
+        option.LENS_FLARE_STRENGTH.comment = Controls how bright and noticeable the lens flare appears. §bOnly used when Lens flare is On§r.
 
         option.VIGNETTE = Vignette
-        option.VIGNETTE.comment = Enables vignette.
+        option.VIGNETTE.comment = Softly darkens the corners and edges of the screen to frame the center.
 
         option.VIGNETTE_STRENGTH = Vignette strength
-        option.VIGNETTE_STRENGTH.comment = Vignette intensity. §bOnly used when Vignette is On§r.
+        option.VIGNETTE_STRENGTH.comment = Controls how heavily the screen corners darken. §bOnly used when Vignette is On§r.
 
         option.MOTION_BLUR = Motion blur
-        option.MOTION_BLUR.comment = Enables motion blur.
+        option.MOTION_BLUR.comment = Softly blurs the view when turning the camera quickly for smoother-looking motion.
 
         option.MOTION_BLUR_STRENGTH = Motion blur strength
-        option.MOTION_BLUR_STRENGTH.comment = Motion blur strength. §bOnly used when Motion blur is On§r.
+        option.MOTION_BLUR_STRENGTH.comment = Controls how strong the blur trail is during camera movement. §bOnly used when Motion blur is On§r.
 
     screen.TONEMAP = Tonemap settings
     screen.TONEMAP.comment = Tonemapping and color grading: contrast, saturation, white point, shoulder strength, exposure, and color tint.
         option.CONTRAST = Contrast
-        option.CONTRAST.comment = Controls color contrast.
+        option.CONTRAST.comment = Controls the gap between bright and dark tones. Higher values look punchier, lower values look flatter.
 
         option.SATURATION = Saturation
-        option.SATURATION.comment = Controls color saturation.
+        option.SATURATION.comment = Controls overall color vividness. 0 is grayscale, 1 is neutral, and higher values make colors richer.
 
         option.WHITE_POINT = White point
-        option.WHITE_POINT.comment = Tonemap white point.
+        option.WHITE_POINT.comment = Brightness level where intense highlights turn pure white. Lower values blow out bright spots sooner, higher values keep more highlight detail.
 
         option.SHOULDER_STRENGTH = Shoulder strength
-        option.SHOULDER_STRENGTH.comment = Tonemap shoulder strength.
+        option.SHOULDER_STRENGTH.comment = Controls how firmly bright highlights roll off while boosting midtone punch. Higher values look brighter and firmer in highlights.
 
         option.AUTO_EXPOSURE = Auto exposure
-        option.AUTO_EXPOSURE.comment = Enables real-time auto exposure. §bDoes not work with custom-resolution screenshots§r.
+        option.AUTO_EXPOSURE.comment = Automatically brightens dark interiors and dims bright outdoors in real time, like eyes adapting. §bDoes not work with custom-resolution screenshots§r.
 
         option.AUTO_EXPOSURE_SPEED = Auto exposure speed
-        option.AUTO_EXPOSURE_SPEED.comment = How fast auto exposure adjusts to the screen's exposure. Smaller values are slower, bigger values are faster. §bOnly used when Auto exposure is On§r.
+        option.AUTO_EXPOSURE_SPEED.comment = How fast brightness adapts when moving between light and dark areas. Smaller values adapt slower, bigger values adapt faster. §bOnly used when Auto exposure is On§r.
 
         option.EXPOSURE = Exposure
-        option.EXPOSURE.comment = Controls color exposure.
+        option.EXPOSURE.comment = Overall image brightness multiplier applied before tonemapping.
 
         option.MINIMUM_EXPOSURE = Min exposure
-        option.MINIMUM_EXPOSURE.comment = Lowest exposure auto exposure can reach. Lower values brighten dark scenes more. §bOnly used when Auto exposure is On§r.
+        option.MINIMUM_EXPOSURE.comment = Lowest brightness floor auto exposure can adapt to. Lower values brighten dark caves and nights more. §bOnly used when Auto exposure is On§r.
 
         option.TINT_R = Red tint
-        option.TINT_R.comment = Red tint value.
+        option.TINT_R.comment = Scales the red channel of the final image (255 is neutral).
 
         option.TINT_G = Green tint
-        option.TINT_G.comment = Green tint value.
+        option.TINT_G.comment = Scales the green channel of the final image (255 is neutral).
 
         option.TINT_B = Blue tint
-        option.TINT_B.comment = Blue tint value.
+        option.TINT_B.comment = Scales the blue channel of the final image (255 is neutral).
 
 screen.LIGHTING = Lighting
 screen.LIGHTING.comment = Lighting and shadows: shadow mapping, shadow color and filter, entity shadows, underwater caustics, SSAO, ambient lighting, and the shadow map resolution, distance, and light path angle. §bUnderwater caustics need Shadowmap color to be On§r.
     option.SHADOW_MAPPING = Shadowmapping
-    option.SHADOW_MAPPING.comment = Enables shadow mapping. Disable to use fake shadows from the lightmap. §aLow performance impact§r.
+    option.SHADOW_MAPPING.comment = Enables real-time directional shadows. Disable to fall back to fast lightmap-based fake shadows. §aLow performance impact§r.
 
     option.SHADOW_COLOR = Shadowmap color
-    option.SHADOW_COLOR.comment = Enables shadow color from colored transparent objects. §bNeeds Shadowmapping§r. §eMedium performance impact§r.
+    option.SHADOW_COLOR.comment = Lets stained glass, water, and other tinted transparent blocks cast colored shadows. §bNeeds Shadowmapping§r. §eMedium performance impact§r.
 
     option.SHADOW_FILTER = Shadowmap filter
-    option.SHADOW_FILTER.comment = Enables soft shadow filtering: shadows appear softer by using noise. §bNeeds Shadowmapping§r. §eMedium performance impact§r.
+    option.SHADOW_FILTER.comment = Softens blocky shadow edges using noise (looks cleanest with TAA). §bNeeds Shadowmapping§r. §eMedium performance impact§r.
 
     option.ENTITY_SHADOWS = Entity shadows
-    option.ENTITY_SHADOWS.comment = Enables entity shadows. §bNeeds Shadowmapping§r.
+    option.ENTITY_SHADOWS.comment = Lets mobs, players, and other entities cast real-time shadows. §bNeeds Shadowmapping§r.
 
     option.BLOCK_ENTITY_SHADOWS = Block entity shadows
-    option.BLOCK_ENTITY_SHADOWS.comment = Enables block entity shadows. §bNeeds Shadowmapping§r.
+    option.BLOCK_ENTITY_SHADOWS.comment = Lets chests, signs, banners, and other block entities cast real-time shadows. §bNeeds Shadowmapping§r.
 
     option.shadowMapResolution = Shadowmap resolution
-    option.shadowMapResolution.comment = Shadowmap resolution. Higher values give sharper shadows at a higher cost. §a512§r is light, §e1024§r is moderate, §c2048 and up§r is heavy. §bNeeds Shadowmapping§r.
+    option.shadowMapResolution.comment = Detail level of real-time shadows. Higher values give sharper shadows at a higher cost. §a512§r is light, §e1024§r is moderate, §c2048 and up§r is heavy. §bNeeds Shadowmapping§r.
 
     option.shadowDistance = Shadowmap distance
-    option.shadowDistance.comment = Shadowmap distance in blocks. Higher values stretch the shadow map farther at the cost of sharpness. It's recommended to match it with your render distance. §bNeeds Shadowmapping§r.
+    option.shadowDistance.comment = How far in blocks real-time shadows render. Higher values reach farther at the cost of nearby sharpness; matching your render distance is recommended. §bNeeds Shadowmapping§r.
 
     option.sunPathRotation = Light path angle
-    option.sunPathRotation.comment = Light path angle. This also affects the sky angle.
+    option.sunPathRotation.comment = Tilts the sun and moon's path across the sky in degrees, shifting shadow angles and sky orientation.
 
     option.UNDERWATER_CAUSTICS = Underwater caustics
-    option.UNDERWATER_CAUSTICS.comment = Underwater caustics: Off, Underwater only, or Full. §eUnderwater§r has a moderate cost, §cFull§r is heavy. §bRequires Shadowmap color§r.
+    option.UNDERWATER_CAUSTICS.comment = Shimmering refracted water light patterns: Off, Underwater (only while submerged), or Full (also visible from above water). §eUnderwater§r has a moderate cost, §cFull§r is heavy. §bRequires Shadowmap color§r.
         value.UNDERWATER_CAUSTICS.0 = OFF
         value.UNDERWATER_CAUSTICS.1 = Underwater
         value.UNDERWATER_CAUSTICS.2 = Full
 
     option.SSAO = SSAO
-    option.SSAO.comment = Enables screen space ambient occlusion. §eMedium performance impact§r.
+    option.SSAO.comment = Adds soft contact shadows in block corners, crevices, and overhangs for extra depth. §eMedium performance impact§r.
 
     option.AMBIENT_LIGHTING = Ambient lighting
-    option.AMBIENT_LIGHTING.comment = Overall ambient lighting value. Increase if you dislike the pitch black darkness, higher values may make lighting unrealistic. Set it to zero for a more realistic look if you have SSGI enabled. Set it to 0.50 for night vision.
+    option.AMBIENT_LIGHTING.comment = Baseline brightness in unlit caves and shadows. Raise to soften pitch-black darkness, set to 0 for a more realistic look with SSGI, or set to 0.50 for night-vision-like visibility.
 
     screen.RAY_TRACING = Ray tracing settings
     screen.RAY_TRACING.comment = Screen-space ray tracing: SSGI, SSR, raytracer steps, rough reflections, and the previous frame buffer. §bRaytracer steps only matter while SSR or SSGI is On§r.
         option.SSGI = SSGI
-        option.SSGI.comment = Enables screen space global illumination for more realistic indirect lighting. §bExperimental. Works best with TAA§r.
+        option.SSGI.comment = Bounces indirect colored light from visible lit surfaces into nearby shadows for more realistic lighting. §dExperimental. Works best with TAA§r.
 
         option.SSR = SSR
-        option.SSR.comment = Enables screen space reflections for reflective surfaces like water and metals. §aLow performance impact§r.
+        option.SSR.comment = Reflects visible on-screen geometry on water, ice, metals, and smooth surfaces. §aLow performance impact§r.
 
         option.RAYTRACER_STEPS = Raytracer steps
-        option.RAYTRACER_STEPS.comment = Number of steps for ray tracing. Higher values increase quality but reduce performance. §a8§r is light, §e16§r is moderate, §c32 and up§r is heavy. §bOnly used by SSR and SSGI§r.
+        option.RAYTRACER_STEPS.comment = Search steps for screen-space reflections and global illumination. Higher values reduce missed reflections at a higher cost. §a8§r is light, §e16§r is moderate, §c32 and up§r is heavy. §bOnly used by SSR and SSGI§r.
 
         option.RAYTRACER_BISTEPS = Raytracer refinement steps
-        option.RAYTRACER_BISTEPS.comment = Number of refinement steps for ray tracing. Improves detail in reflections and GI. §a2§r is light, §e4 and up§r costs more. §bOnly used by SSR and SSGI§r.
+        option.RAYTRACER_BISTEPS.comment = Extra refinement steps that sharpen reflection and GI contact points, especially at lower step counts. §a2§r is light, §e4 and up§r costs more. §bOnly used by SSR and SSGI§r.
 
         option.ROUGH_REFLECTIONS = Rough reflections
-        option.ROUGH_REFLECTIONS.comment = Enables rougher objects to have rougher, blurred reflections. May show artifacts, which some anti-aliasing can hide. §eMedium performance impact§r.
+        option.ROUGH_REFLECTIONS.comment = Gives rougher surfaces frosted, blurred reflections instead of mirror-sharp ones. May look noisy without anti-aliasing. §eMedium performance impact§r.
 
         option.PREVIOUS_FRAME = Previous frame buffer
-        option.PREVIOUS_FRAME.comment = Reuses the last frame for light to keep bouncing in reflections and global illumination. §bOnly affects SSR and SSGI§r. §eMedium performance impact§r.
+        option.PREVIOUS_FRAME.comment = Reuses the last frame so reflections can reflect other reflections and indirect light can bounce multiple times. §bOnly affects SSR and SSGI§r. §eMedium performance impact§r.
 
 screen.ATMOSPHERICS = Atmospherics
 screen.ATMOSPHERICS.comment = Atmospheric effects: sun and moon, volumetric lighting, border fog, ground fog, skybox brightness, and the cloud settings.
@@ -189,188 +189,188 @@ screen.ATMOSPHERICS.comment = Atmospheric effects: sun and moon, volumetric ligh
         value.SUN_MOON_TYPE.2 = Vanilla
     
     option.CLOUD_TYPE = Cloud type
-    option.CLOUD_TYPE.comment = Changes cloud style: Vanilla clouds or shader Voxel clouds. §aLow performance impact§r.
+    option.CLOUD_TYPE.comment = Changes cloud style: Vanilla clouds or 3D shader Voxel clouds. §aLow performance impact§r.
         value.CLOUD_TYPE.0 = Vanilla
         value.CLOUD_TYPE.1 = Voxel
 
     option.SUN_MOON_INTENSITY = Sun/moon intensity
-    option.SUN_MOON_INTENSITY.comment = The sun or moon's intensity. §bAlso affects specular reflections§r.
+    option.SUN_MOON_INTENSITY.comment = Brightness of the sun and moon in the sky. §bAlso affects specular reflections§r.
 
     option.VOLUMETRIC_LIGHTING = Volumetric lighting
-    option.VOLUMETRIC_LIGHTING.comment = Enables volumetric lighting. §eMedium performance impact§r.
+    option.VOLUMETRIC_LIGHTING.comment = Enables atmospheric god rays and light shafts streaming through trees, terrain, and clouds. §eMedium performance impact§r.
 
     option.VOLUMETRIC_LIGHTING_STRENGTH = Volumetric lighting strength
-    option.VOLUMETRIC_LIGHTING_STRENGTH.comment = The strength of volumetric lighting. Set it to zero to disable it.
+    option.VOLUMETRIC_LIGHTING_STRENGTH.comment = Strength of volumetric lighting and atmospheric sun glow. Set to 0 to disable both completely.
 
     option.BORDER_FOG = Border fog
-    option.BORDER_FOG.comment = Enables border fog to cover world edges.
+    option.BORDER_FOG.comment = Smoothly fades distant chunks into the sky near your render-distance edge to hide abrupt cutoffs.
 
     option.GROUND_FOG_STRENGTH = Ground fog strength
-    option.GROUND_FOG_STRENGTH.comment = The strength of mist/ground fog.
+    option.GROUND_FOG_STRENGTH.comment = Controls the thickness of low-lying atmospheric mist and ground haze.
 
     screen.CLOUD_SETTINGS = Cloud settings
-    screen.CLOUD_SETTINGS.comment = Cloud options: type, double layered clouds, dynamic clouds, fade speed, second cloud height, and thickness. §bThickness only applies to Voxel clouds§r.
+    screen.CLOUD_SETTINGS.comment = Cloud options: type, double layered clouds, dynamic clouds, fade speed, second cloud height, and thickness. §bAll options except Cloud type only apply to Voxel clouds§r.
         option.DOUBLE_LAYERED_CLOUDS = Double layered clouds
-        option.DOUBLE_LAYERED_CLOUDS.comment = Adds a second layer of clouds. Minor performance cost.
+        option.DOUBLE_LAYERED_CLOUDS.comment = Adds a second, higher layer of voxel clouds. Minor performance cost. §bOnly applies to Voxel clouds§r.
 
         option.DYNAMIC_CLOUDS = Dynamic clouds
-        option.DYNAMIC_CLOUDS.comment = Makes clouds more dynamic and allows weather to affect them.
+        option.DYNAMIC_CLOUDS.comment = Makes voxel cloud coverage shift over time and thicken during rain and storms. §bOnly applies to Voxel clouds§r.
 
         option.FADE_SPEED = Fade speed
-        option.FADE_SPEED.comment = Cloud fade speed.
+        option.FADE_SPEED.comment = How quickly dynamic clouds drift between clear and overcast skies. §bOnly used when Dynamic clouds is On and Cloud type is Voxel§r.
 
         option.SECOND_CLOUD_HEIGHT = 2nd cloud height
-        option.SECOND_CLOUD_HEIGHT.comment = Height of the 2nd cloud layer. §bOnly used when Double layered clouds is On§r.
+        option.SECOND_CLOUD_HEIGHT.comment = Height offset in blocks for the second cloud layer above the main layer. §bOnly used when Double layered clouds is On and Cloud type is Voxel§r.
 
         option.CLOUD_THICKNESS = Cloud thickness
-        option.CLOUD_THICKNESS.comment = Thickness of the voxel clouds in blocks. §bOnly applies to Voxel clouds§r.
+        option.CLOUD_THICKNESS.comment = Vertical thickness of voxel clouds in blocks. §bOnly applies to Voxel clouds§r.
 
     option.SKYBOX_BRIGHTNESS = Skybox brightness
-    option.SKYBOX_BRIGHTNESS.comment = Sky box brightness. §bOnly applies in dimensions where Skybox is On§r.
+    option.SKYBOX_BRIGHTNESS.comment = Adjusts the brightness of custom resource-pack skyboxes. §bOnly applies in dimensions where Skybox is On§r.
 
 screen.WORLD = World
 screen.WORLD.comment = World animation and environment: terrain, water, and weather animation, timelapse mode, wind and current speed and frequency, and world curvature.
     option.TERRAIN_ANIMATION = Terrain animation
-    option.TERRAIN_ANIMATION.comment = Enables terrain waving animation.
+    option.TERRAIN_ANIMATION.comment = Makes leaves, tall grass, flowers, crops, vines, and hanging objects sway gently in the wind.
 
     option.WATER_ANIMATION = Water animation
-    option.WATER_ANIMATION.comment = Enables water waving animation.
+    option.WATER_ANIMATION.comment = Animates water surfaces and underwater plants like kelp and seagrass with gentle wave motion.
 
     option.WEATHER_ANIMATION = Weather animation
-    option.WEATHER_ANIMATION.comment = Enables rain waving animation.
+    option.WEATHER_ANIMATION.comment = Sways falling rain and snow particles in the wind.
 
     option.TIMELAPSE_MODE = Timelapse mode
-    option.TIMELAPSE_MODE.comment = Enables timelapse mode. This smoothens the transition of animations of the sky, the foliage waving etc. according to the current world time instead of frame time. Fragment applies it to water normals and the sky only; Full also applies it to waves. §bDoes not affect vanilla clouds, the skybox, or the sun and moon§r.
+    option.TIMELAPSE_MODE.comment = Syncs shader animations to Minecraft world time instead of real frame time so sped-up timelapses animate smoothly. Fragment applies to water normals and sky only; Full also applies to waves. §bDoes not affect vanilla clouds, the skybox, or the sun and moon§r.
         value.TIMELAPSE_MODE.0 = OFF
         value.TIMELAPSE_MODE.1 = Fragment
         value.TIMELAPSE_MODE.2 = Full
 
     option.WIND_SPEED = Wind speed
-    option.WIND_SPEED.comment = Adjust wind speed. Affects plants, swinging objects, and weather. Increases the animation speed.
+    option.WIND_SPEED.comment = How fast wind-blown plants, hanging objects, and weather sway.
 
     option.CURRENT_SPEED = Current speed
-    option.CURRENT_SPEED.comment = Adjust liquid and underwater flow speed. Affects underwater plants and liquids. Increases the animation speed.
+    option.CURRENT_SPEED.comment = How fast liquid surfaces and underwater plants move.
 
     option.WIND_FREQUENCY = Wind frequency
-    option.WIND_FREQUENCY.comment = Adjust wind frequency. Affects plants, swinging objects, and weather. Increases the animation change frequency.
+    option.WIND_FREQUENCY.comment = How tightly packed the wind wave pattern is; higher values create busier, choppier swaying.
 
     option.CURRENT_FREQUENCY = Current frequency
-    option.CURRENT_FREQUENCY.comment = Adjust liquid and underwater flow frequency. Affects underwater plants and liquids. Increases the animation change frequency.
+    option.CURRENT_FREQUENCY.comment = How tightly packed liquid and underwater waves are; higher values create choppier motion.
 
     option.WORLD_CURVATURE = World curvature
-    option.WORLD_CURVATURE.comment = Enables world curvature.
+    option.WORLD_CURVATURE.comment = Bends distant terrain vertically for a curved-planet (or inverted-bowl) horizon illusion.
 
     option.WORLD_CURVATURE_SIZE = World curvature size
-    option.WORLD_CURVATURE_SIZE.comment = World curvature size. §bOnly used when World curvature is On§r.
+    option.WORLD_CURVATURE_SIZE.comment = Curve radius and direction: positive bends downward like a planet, negative bends upward like a bowl, and smaller numbers bend more steeply. §bOnly used when World curvature is On§r.
 
 screen.PBR = PBR
 screen.PBR.comment = Physically based rendering: PBR mode, specular highlights, environment materials, subsurface scattering, emissives, normals, and directional lightmaps, plus the parallax occlusion and iPBR material screens. Resource PBR §brequires a LabPBR 1.3 resource pack§r.
     option.PBR_MODE = PBR mode
-    option.PBR_MODE.comment = Enables PBR. Basic and Integrated PBR map out materials from the vanilla albedo textures; Integrated PBR also gives stone, soil and similar blocks rough-reflection smoothness when Rough reflections is On. Lab PBR 1.3 uses your resource pack's PBR textures and §brequires a LabPBR 1.3 resource pack§r. Use §aBasic PBR§r for light performance, and §cIntegrated PBR§r for higher quality but heavier performance.
+    option.PBR_MODE.comment = Controls material reflections, metals, and glowing details. Basic and Integrated PBR infer materials from vanilla textures; Integrated PBR also gives stone, soil, and similar blocks rough reflections when Rough reflections is On. Lab PBR 1.3 uses your resource pack's PBR maps and §brequires a LabPBR 1.3 resource pack§r. Use §aBasic PBR§r for light performance, and §cIntegrated PBR§r for higher quality at a higher cost.
         value.PBR_MODE.0 = OFF
         value.PBR_MODE.1 = Basic PBR
         value.PBR_MODE.2 = Integrated PBR
         value.PBR_MODE.3 = Lab PBR 1.3
 
     option.SPECULAR_HIGHLIGHTS = Specular highlights
-    option.SPECULAR_HIGHLIGHTS.comment = Enables specular highlights: the approximate reflections of the sun and moon on surfaces.
+    option.SPECULAR_HIGHLIGHTS.comment = Renders shiny sun and moon glints on water, metals, and smooth surfaces.
 
     option.ENVIRONMENT_PBR = Enviro PBR materials
-    option.ENVIRONMENT_PBR.comment = Enables environment materials, which react to your surroundings, such as rain wetness. §bRain wetness needs Weather to be On in the dimension§r.
+    option.ENVIRONMENT_PBR.comment = Lets surfaces react to the weather, adding puddles and glossy wetness on exposed outdoor blocks when it rains. §bRain wetness needs Weather to be On in the dimension§r.
 
     option.SUBSURFACE_SCATTERING = Subsurface scattering
-    option.SUBSURFACE_SCATTERING.comment = Enables subsurface scattering on thin and organic materials, such as leaves.
+    option.SUBSURFACE_SCATTERING.comment = Lets sunlight glow warmly through thin organic materials such as leaves, grass, crops, and coral.
 
     option.EMISSIVE_INTENSITY = Emissive intensity
-    option.EMISSIVE_INTENSITY.comment = Emissive maps intensity. Does not affect lightmaps. §bRequires PBR to be on§r.
+    option.EMISSIVE_INTENSITY.comment = Brightness multiplier for self-lit PBR details (glowing ores, redstone, sculk, and eyes). Does not affect regular block lightmaps. §bRequires PBR mode not Off§r.
 
     option.NORMAL_STRENGTH = Normal strength
-    option.NORMAL_STRENGTH.comment = Normal map strength. §bApplies to Lab PBR normal maps and auto-generated normals§r.
+    option.NORMAL_STRENGTH.comment = Controls how deep and pronounced surface bumps appear. §bApplies to Lab PBR 1.3 normal maps and Auto gen normals§r.
 
     option.SLOPE_NORMALS = Slope normals
-    option.SLOPE_NORMALS.comment = Enables sharper slope normals for parallax occlusion surfaces. Disable this if you use a high resolution pack with normal maps.
+    option.SLOPE_NORMALS.comment = Adds sharper stepped edge normals to parallax-occluded surfaces. Disable when using high-resolution resource packs that supply smooth normal maps.
 
     option.DIRECTIONAL_LIGHTMAPS = Directional lightmaps
-    option.DIRECTIONAL_LIGHTMAPS.comment = Enables directional lightmaps. §bRequires auto-generated normals or PBR normals§r.
+    option.DIRECTIONAL_LIGHTMAPS.comment = Shades torch and block light according to surface bump direction so light catches textured edges. §bRequires Auto gen normals or Lab PBR 1.3 normals§r.
 
     option.DIRECTIONAL_LIGHTMAP_STRENGTH = Directional lightmaps strength
-    option.DIRECTIONAL_LIGHTMAP_STRENGTH.comment = Directional lightmap strength. §bOnly used when Directional lightmaps is On§r.
+    option.DIRECTIONAL_LIGHTMAP_STRENGTH.comment = Controls how strongly surface bumps catch directional block light. §bOnly used when Directional lightmaps is On§r.
 
     screen.POM_SETTINGS = Parallax occlusion settings
     screen.POM_SETTINGS.comment = Parallax occlusion mapping and parallax self-shadowing. §bRequires PBR mode Lab PBR 1.3 and a LabPBR resource pack§r.
         option.PARALLAX_OCCLUSION = Parallax occlusion
-        option.PARALLAX_OCCLUSION.comment = Enables parallax occlusion mapping for simulated surface depth and detail. §bRequires Lab PBR 1.3 and a LabPBR resource pack§r.
+        option.PARALLAX_OCCLUSION.comment = Uses resource-pack height maps to give flat block textures 3D recessed depth. §bRequires Lab PBR 1.3 and a LabPBR resource pack§r.
 
         option.PARALLAX_DEPTH = Parallax depth
-        option.PARALLAX_DEPTH.comment = Maximum depth of parallax occlusion mapping. Higher values increase the effect. §bOnly used when Parallax occlusion is On§r.
+        option.PARALLAX_DEPTH.comment = Maximum apparent depth of the 3D relief; higher values carve deeper grooves and bricks. §bOnly used when Parallax occlusion is On§r.
 
         option.PARALLAX_STEPS = Parallax steps
-        option.PARALLAX_STEPS.comment = Number of steps for parallax occlusion mapping. More steps improve quality but reduce performance. §bOnly used when Parallax occlusion is On§r.
+        option.PARALLAX_STEPS.comment = Samples used to trace 3D parallax depth; higher values smooth out layered edges at steeper angles at a higher cost. §bOnly used when Parallax occlusion is On§r.
 
         option.PARALLAX_SHADOW = Parallax shadows
-        option.PARALLAX_SHADOW.comment = Enables self-shadowing for parallax occlusion mapped surfaces. §bOnly used when Parallax occlusion is On§r.
+        option.PARALLAX_SHADOW.comment = Casts tiny self-shadows inside recessed grooves and ridges on parallax surfaces. §bOnly used when Parallax occlusion is On§r.
 
         option.PARALLAX_SHADOW_STEPS = Parallax shadow steps
-        option.PARALLAX_SHADOW_STEPS.comment = Number of steps for parallax shadowing. Higher values improve shadow detail. §bOnly used when Parallax shadows is On§r.
+        option.PARALLAX_SHADOW_STEPS.comment = Samples used for parallax self-shadows; higher values make recessed shadows cleaner at a higher cost. §bOnly used when Parallax shadows is On§r.
 
     screen.IPBR_SETTINGS = iPBR settings
     screen.IPBR_SETTINGS.comment = Material settings for water, lava, sculk, and auto-generated normals. §bAuto gen normals are disabled when using Lab PBR 1.3§r.
         screen.WATER_SETTINGS = Water material settings
         screen.WATER_SETTINGS.comment = Water material: noise, brightness, normal map, normal map blur and depth size, tile size, absorption, foam, and flat albedo.
             option.WATER_NOISE = Water noise
-            option.WATER_NOISE.comment = Varies the water brightness with noise, similar to SDGP.
+            option.WATER_NOISE.comment = Adds subtle stylized brightness variation across water, similar to SDGP.
 
             option.WATER_BRIGHTNESS = Water brightness
-            option.WATER_BRIGHTNESS.comment = Water brightness. Lower values mean deeper colors.
+            option.WATER_BRIGHTNESS.comment = Adjusts water surface brightness. Lower values produce deeper, darker water tones.
 
             option.WATER_NORMAL = Water normalmap
-            option.WATER_NORMAL.comment = Enables water surface normals.
+            option.WATER_NORMAL.comment = Generates animated surface ripples and waves for water reflections and sunlight glare.
 
             option.WATER_BLUR_SIZE = Water normalmap blur size
-            option.WATER_BLUR_SIZE.comment = Blur size of the water normal map. Smaller values give more defined waves, larger values smoother waves. §bOnly used when Water normalmap is On§r.
+            option.WATER_BLUR_SIZE.comment = Smoothness of the water wave ripples. Smaller values give crisper waves, larger values give smoother swells. §bOnly used when Water normalmap is On§r.
 
             option.WATER_DEPTH_SIZE = Water normalmap depth size
-            option.WATER_DEPTH_SIZE.comment = Depth of the waves in the water normal map. Smaller values give more depth. §bOnly used when Water normalmap is On§r.
+            option.WATER_DEPTH_SIZE.comment = Steepness of the water waves. Smaller values give deeper, more pronounced waves. §bOnly used when Water normalmap is On§r.
 
             option.WATER_TILE_SIZE = Water tile size
-            option.WATER_TILE_SIZE.comment = Tile size of the water.
+            option.WATER_TILE_SIZE.comment = Scale of the procedural water ripple and noise pattern. Larger values stretch ripples across more blocks.
 
             option.WATER_STYLIZE_ABSORPTION = Water absorption
-            option.WATER_STYLIZE_ABSORPTION.comment = Enables stylized water absorption, which changes the water color based on depth.
+            option.WATER_STYLIZE_ABSORPTION.comment = Shifts water color and visibility by depth so shallow water stays clear while deep water looks rich and dark.
 
             option.WATER_FOAM = Water foam
-            option.WATER_FOAM.comment = Enables water foam. Appears on the sides of most solid objects, including entities.
+            option.WATER_FOAM.comment = Adds shoreline foam where water meets solid blocks, terrain edges, and entities.
 
             option.WATER_FLAT = Flat water albedo
-            option.WATER_FLAT.comment = Uses a flat albedo color for water, ignoring texture details.
+            option.WATER_FLAT.comment = Replaces the vanilla water texture with a clean uniform color so only shader ripples, foam, and depth color show.
 
         screen.LAVA_SETTINGS = Lava material settings
         screen.LAVA_SETTINGS.comment = Lava material: brightness, noise, and tile size.
             option.LAVA_BRIGHTNESS = Lava brightness
-            option.LAVA_BRIGHTNESS.comment = Lava brightness. Lower values mean darker colors.
+            option.LAVA_BRIGHTNESS.comment = Adjusts overall lava brightness. Lower values make lava darker.
 
             option.LAVA_NOISE = Lava noise
-            option.LAVA_NOISE.comment = Varies the lava brightness with noise, similar to Minecraft Dungeons.
+            option.LAVA_NOISE.comment = Varies lava brightness with stylized flowing noise, similar to Minecraft Dungeons.
 
             option.LAVA_TILE_SIZE = Lava tile size
-            option.LAVA_TILE_SIZE.comment = Tile size of the lava.
+            option.LAVA_TILE_SIZE.comment = Scale of the procedural lava noise pattern. Larger values stretch glowing patches across more blocks.
 
         screen.SCULK_SETTINGS = Sculk material settings
         screen.SCULK_SETTINGS.comment = Sculk material: brightness, noise, and tile size.
             option.SCULK_BRIGHTNESS = Sculk brightness
-            option.SCULK_BRIGHTNESS.comment = Sculk brightness. Lower values mean darker colors.
+            option.SCULK_BRIGHTNESS.comment = Adjusts the brightness of glowing sculk details. Lower values dim the glow.
 
             option.SCULK_NOISE = Sculk noise
-            option.SCULK_NOISE.comment = Varies the sculk emissives with noise.
+            option.SCULK_NOISE.comment = Animates glowing sculk details with shimmering noise.
 
             option.SCULK_TILE_SIZE = Sculk tile size
-            option.SCULK_TILE_SIZE.comment = Tile size of the sculk.
+            option.SCULK_TILE_SIZE.comment = Density of the glowing sculk noise pattern. Larger values create finer specks per block, smaller values create broader patches.
 
         option.NORMAL_GENERATION = Auto gen normals
-        option.NORMAL_GENERATION.comment = Enables automatic generation of normals from the albedo. Works mostly on vanilla-style packs. §bDisabled with Lab PBR 1.3§r.
+        option.NORMAL_GENERATION.comment = Automatically generates 3D surface bumps from block textures. Works best on vanilla-style packs. §bDisabled with Lab PBR 1.3§r.
 
         option.NORMAL_GENERATION_RESOLUTION = Auto gen normal resolution
-        option.NORMAL_GENERATION_RESOLUTION.comment = Resolution assumed for auto-generated normals. Minor effect on performance. §bOnly used when Auto gen normals is On§r.
+        option.NORMAL_GENERATION_RESOLUTION.comment = Texture resolution assumed for auto-generated normals (match your resource pack, e.g. 16 for vanilla). Minor effect on performance. §bOnly used when Auto gen normals is On§r.
 
 screen.CONFIGURATION = Configuration
 screen.CONFIGURATION.comment = Per-dimension features, sky, light, and fog, plus block light color. §bEvery dimension has its own copy of the same options§r.
@@ -544,9 +544,9 @@ screen.CONFIGURATION.comment = Per-dimension features, sky, light, and fog, plus
                 option.WORLD0_SKY_CI = Sky intensity
                 option.WORLD0_SKY_CI.comment = Intensity of the constant sky color in the Overworld. §bOnly used when Day cycle is Off§r.
                 option.WORLD0_FOG_TOTAL_CI = Total fog density
-                option.WORLD0_FOG_TOTAL_CI.comment = Overall fog density at constant in the Overworld. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
+                option.WORLD0_FOG_TOTAL_CI.comment = Overall fog density at all times in the Overworld. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
                 option.WORLD0_FOG_VERTICAL_CI = Vertical fog density
-                option.WORLD0_FOG_VERTICAL_CI.comment = Vertical fog density at constant in the Overworld. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
+                option.WORLD0_FOG_VERTICAL_CI.comment = Vertical fog density at all times in the Overworld. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
 
                 option.WORLD0_STAR_CI = Star intensity
                 option.WORLD0_STAR_CI.comment = Star brightness at all times in the Overworld. §bNeeds Stars On and Day cycle Off§r.
@@ -558,7 +558,7 @@ screen.CONFIGURATION.comment = Per-dimension features, sky, light, and fog, plus
                 option.WORLD0_STAR_TI.comment = Star brightness at twilight in the Overworld. §bNeeds Stars On and Day cycle On§r.
 
         screen.DIMn1 = Nether settings
-        screen.DIMn1.comment = Features, sky, light, and fog for the Nether. §bAlso used by the Undergarden dimension§r. Go through Features first, then Basic, then Day, Night, and Twilight, or Constant.
+        screen.DIMn1.comment = Features, sky, light, and fog for the Nether. Go through Features first, then Basic, then Day, Night, and Twilight, or Constant.
             screen.DIMn1_FLAGS = Features
             screen.DIMn1_FLAGS.comment = Turn dimension and shader features On or Off for the Nether. §bOptions of a feature that is Off have no effect§r.
                 option.WORLDn1_SKYBOX = Skybox
@@ -725,9 +725,9 @@ screen.CONFIGURATION.comment = Per-dimension features, sky, light, and fog, plus
                 option.WORLDn1_SKY_CI = Sky intensity
                 option.WORLDn1_SKY_CI.comment = Intensity of the constant sky color in the Nether. §bOnly used when Day cycle is Off§r.
                 option.WORLDn1_FOG_TOTAL_CI = Total fog density
-                option.WORLDn1_FOG_TOTAL_CI.comment = Overall fog density at constant in the Nether. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
+                option.WORLDn1_FOG_TOTAL_CI.comment = Overall fog density at all times in the Nether. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
                 option.WORLDn1_FOG_VERTICAL_CI = Vertical fog density
-                option.WORLDn1_FOG_VERTICAL_CI.comment = Vertical fog density at constant in the Nether. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
+                option.WORLDn1_FOG_VERTICAL_CI.comment = Vertical fog density at all times in the Nether. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
 
                 option.WORLDn1_STAR_CI = Star intensity
                 option.WORLDn1_STAR_CI.comment = Star brightness at all times in the Nether. §bNeeds Stars On and Day cycle Off§r.
@@ -906,9 +906,9 @@ screen.CONFIGURATION.comment = Per-dimension features, sky, light, and fog, plus
                 option.WORLD1_SKY_CI = Sky intensity
                 option.WORLD1_SKY_CI.comment = Intensity of the constant sky color in the End. §bOnly used when Day cycle is Off§r.
                 option.WORLD1_FOG_TOTAL_CI = Total fog density
-                option.WORLD1_FOG_TOTAL_CI.comment = Overall fog density at constant in the End. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
+                option.WORLD1_FOG_TOTAL_CI.comment = Overall fog density at all times in the End. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
                 option.WORLD1_FOG_VERTICAL_CI = Vertical fog density
-                option.WORLD1_FOG_VERTICAL_CI.comment = Vertical fog density at constant in the End. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
+                option.WORLD1_FOG_VERTICAL_CI.comment = Vertical fog density at all times in the End. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
 
                 option.WORLD1_STAR_CI = Star intensity
                 option.WORLD1_STAR_CI.comment = Star brightness at all times in the End. §bNeeds Stars On and Day cycle Off§r.
@@ -1089,9 +1089,9 @@ screen.CONFIGURATION.comment = Per-dimension features, sky, light, and fog, plus
                 option.WORLDn2_SKY_CI = Sky intensity
                 option.WORLDn2_SKY_CI.comment = Intensity of the constant sky color in the Dimensional Doors public and dungeon pockets. §bOnly used when Day cycle is Off§r.
                 option.WORLDn2_FOG_TOTAL_CI = Total fog density
-                option.WORLDn2_FOG_TOTAL_CI.comment = Overall fog density at constant in the Dimensional Doors public and dungeon pockets. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
+                option.WORLDn2_FOG_TOTAL_CI.comment = Overall fog density at all times in the Dimensional Doors public and dungeon pockets. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
                 option.WORLDn2_FOG_VERTICAL_CI = Vertical fog density
-                option.WORLDn2_FOG_VERTICAL_CI.comment = Vertical fog density at constant in the Dimensional Doors public and dungeon pockets. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
+                option.WORLDn2_FOG_VERTICAL_CI.comment = Vertical fog density at all times in the Dimensional Doors public and dungeon pockets. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
 
                 option.WORLDn2_STAR_CI = Star intensity
                 option.WORLDn2_STAR_CI.comment = Star brightness at all times in the Dimensional Doors public and dungeon pockets. §bNeeds Stars On and Day cycle Off§r.
@@ -1270,9 +1270,9 @@ screen.CONFIGURATION.comment = Per-dimension features, sky, light, and fog, plus
                 option.WORLDn3_SKY_CI = Sky intensity
                 option.WORLDn3_SKY_CI.comment = Intensity of the constant sky color in Dimensional Doors Limbo. §bOnly used when Day cycle is Off§r.
                 option.WORLDn3_FOG_TOTAL_CI = Total fog density
-                option.WORLDn3_FOG_TOTAL_CI.comment = Overall fog density at constant in Dimensional Doors Limbo. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
+                option.WORLDn3_FOG_TOTAL_CI.comment = Overall fog density at all times in Dimensional Doors Limbo. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
                 option.WORLDn3_FOG_VERTICAL_CI = Vertical fog density
-                option.WORLDn3_FOG_VERTICAL_CI.comment = Vertical fog density at constant in Dimensional Doors Limbo. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
+                option.WORLDn3_FOG_VERTICAL_CI.comment = Vertical fog density at all times in Dimensional Doors Limbo. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
 
                 option.WORLDn3_STAR_CI = Star intensity
                 option.WORLDn3_STAR_CI.comment = Star brightness at all times in Dimensional Doors Limbo. §bNeeds Stars On and Day cycle Off§r.
@@ -1451,9 +1451,9 @@ screen.CONFIGURATION.comment = Per-dimension features, sky, light, and fog, plus
                 option.WORLDn4_SKY_CI = Sky intensity
                 option.WORLDn4_SKY_CI.comment = Intensity of the constant sky color in the Dimensional Doors personal pockets. §bOnly used when Day cycle is Off§r.
                 option.WORLDn4_FOG_TOTAL_CI = Total fog density
-                option.WORLDn4_FOG_TOTAL_CI.comment = Overall fog density at constant in the Dimensional Doors personal pockets. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
+                option.WORLDn4_FOG_TOTAL_CI.comment = Overall fog density at all times in the Dimensional Doors personal pockets. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
                 option.WORLDn4_FOG_VERTICAL_CI = Vertical fog density
-                option.WORLDn4_FOG_VERTICAL_CI.comment = Vertical fog density at constant in the Dimensional Doors personal pockets. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
+                option.WORLDn4_FOG_VERTICAL_CI.comment = Vertical fog density at all times in the Dimensional Doors personal pockets. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
 
                 option.WORLDn4_STAR_CI = Star intensity
                 option.WORLDn4_STAR_CI.comment = Star brightness at all times in the Dimensional Doors personal pockets. §bNeeds Stars On and Day cycle Off§r.
@@ -1463,6 +1463,187 @@ screen.CONFIGURATION.comment = Per-dimension features, sky, light, and fog, plus
                 option.WORLDn4_STAR_NI.comment = Star brightness at night in the Dimensional Doors personal pockets. §bNeeds Stars On and Day cycle On§r.
                 option.WORLDn4_STAR_TI = Star intensity
                 option.WORLDn4_STAR_TI.comment = Star brightness at twilight in the Dimensional Doors personal pockets. §bNeeds Stars On and Day cycle On§r.
+
+        screen.DIMn5 = Undergarden settings
+        screen.DIMn5.comment = Features, sky, light, and fog for the Undergarden. Go through Features first, then Basic, then Day, Night, and Twilight, or Constant.
+            screen.DIMn5_FLAGS = Features
+            screen.DIMn5_FLAGS.comment = Turn dimension and shader features On or Off for the Undergarden. §bOptions of a feature that is Off have no effect§r.
+                option.WORLDn5_SKYBOX = Skybox
+                option.WORLDn5_SKYBOX.comment = Custom skybox rendering for the Undergarden.
+                value.WORLDn5_SKYBOX.0 = Off
+                value.WORLDn5_SKYBOX.1 = On
+
+                option.WORLDn5_CLOUDS = Clouds
+                option.WORLDn5_CLOUDS.comment = Clouds in the Undergarden.
+                value.WORLDn5_CLOUDS.0 = Off
+                value.WORLDn5_CLOUDS.1 = On
+
+                option.WORLDn5_WEATHER = Weather
+                option.WORLDn5_WEATHER.comment = Rain and weather effects in the Undergarden.
+                value.WORLDn5_WEATHER.0 = Off
+                value.WORLDn5_WEATHER.1 = On
+
+                option.WORLDn5_DAYCYCLE = Day cycle
+                option.WORLDn5_DAYCYCLE.comment = Day, night and twilight colors in the Undergarden. §bWhen Off, the Constant settings are used instead§r.
+                value.WORLDn5_DAYCYCLE.0 = Off
+                value.WORLDn5_DAYCYCLE.1 = On
+
+                option.WORLDn5_SKYLIGHT = Real skylight
+                option.WORLDn5_SKYLIGHT.comment = On: use the real sky light level of the world in the Undergarden. §bOff: use the fixed Skylight amount instead§r.
+                value.WORLDn5_SKYLIGHT.0 = Off
+                value.WORLDn5_SKYLIGHT.1 = On
+
+                option.WORLDn5_LIGHT = Directional light
+                option.WORLDn5_LIGHT.comment = Directional light (sun/moon light and shadows) in the Undergarden. §bLight colors, shadows, and specular highlights only apply while this is On§r.
+                value.WORLDn5_LIGHT.0 = Off
+                value.WORLDn5_LIGHT.1 = On
+
+                option.WORLDn5_STARS = Stars
+                option.WORLDn5_STARS.comment = Shader star field in the Undergarden (not the vanilla stars). §bStar brightness options only apply while this is On§r.
+                value.WORLDn5_STARS.0 = Off
+                value.WORLDn5_STARS.1 = On
+
+                option.WORLDn5_AETHER = Aether
+                option.WORLDn5_AETHER.comment = Aether glow effect in the sky of the Undergarden.
+                value.WORLDn5_AETHER.0 = Off
+                value.WORLDn5_AETHER.1 = On
+
+                option.WORLDn5_SKYGROUND = Sky ground
+                option.WORLDn5_SKYGROUND.comment = Darkens the sky below the horizon in the Undergarden.
+                value.WORLDn5_SKYGROUND.0 = Off
+                value.WORLDn5_SKYGROUND.1 = On
+
+                option.WORLDn5_VANILLAFOG = Vanilla fog color
+                option.WORLDn5_VANILLAFOG.comment = Uses the fog color given by the game in the Undergarden as the sky color. §bVanilla fog mode and strength only apply while this is On§r.
+                value.WORLDn5_VANILLAFOG.0 = Off
+                value.WORLDn5_VANILLAFOG.1 = On
+
+            screen.DIMn5_BASIC = Basic
+            screen.DIMn5_BASIC.comment = Skylight, celestial body, and vanilla fog options for the Undergarden. §bSkylight amount is only used when Real skylight is Off, and the vanilla fog options when Vanilla fog color is On§r.
+                option.WORLDn5_SKYLIGHT_I = Skylight amount
+                option.WORLDn5_SKYLIGHT_I.comment = Fixed skylight level in the Undergarden. 0 is fully dark and 1 is fully lit. §bOnly used when Real skylight is Off§r.
+
+                option.WORLDn5_CELESTIAL = Celestial body
+                option.WORLDn5_CELESTIAL.comment = What is drawn in the sky of the Undergarden as the sun/moon equivalent: nothing, the sun and moon, or a black hole. §bOnly drawn when Directional light is On; the Vanilla sun/moon type also needs Day cycle On§r.
+                value.WORLDn5_CELESTIAL.0 = None
+                value.WORLDn5_CELESTIAL.1 = Sun and moon
+                value.WORLDn5_CELESTIAL.2 = Black hole
+
+                option.WORLDn5_CELESTIAL_SIZE = Celestial size
+                option.WORLDn5_CELESTIAL_SIZE.comment = Size of the celestial body in the Undergarden, including its reflection on shiny surfaces.
+
+                option.WORLDn5_VANILLAFOG_MODE = Vanilla fog mode
+                option.WORLDn5_VANILLAFOG_MODE.comment = How the vanilla fog color combines with the sky color in the Undergarden. Replace ignores Strength. §bOnly used when Vanilla fog color is On§r.
+                value.WORLDn5_VANILLAFOG_MODE.0 = Replace
+                value.WORLDn5_VANILLAFOG_MODE.1 = Blend
+                value.WORLDn5_VANILLAFOG_MODE.2 = Multiply
+                option.WORLDn5_VANILLAFOG_STRENGTH = Vanilla fog strength
+                option.WORLDn5_VANILLAFOG_STRENGTH.comment = How strongly the vanilla fog color affects the sky color in the Undergarden. 0 is none and 1 is full. §bOnly used by Blend and Multiply, and when Vanilla fog color is On§r.
+
+            screen.DIMn5_DAY = Day
+            screen.DIMn5_DAY.comment = Daytime light and sky colors, fog density, and star intensity. §bOnly used when Day cycle is On§r.
+
+            screen.DIMn5_NIGHT = Night
+            screen.DIMn5_NIGHT.comment = Nighttime light and sky colors, fog density, and star intensity. §bOnly used when Day cycle is On§r.
+
+            screen.DIMn5_TWILIGHT = Twilight
+            screen.DIMn5_TWILIGHT.comment = Sunrise and sunset light and sky colors, fog density, and star intensity. §bOnly used when Day cycle is On§r.
+
+            screen.DIMn5_CONSTANT = Constant
+            screen.DIMn5_CONSTANT.comment = Light and sky colors, fog density, and star intensity used at all times. §bOnly used when Day cycle is Off§r.
+
+                option.WORLDn5_LIGHT_DR = Light red
+                option.WORLDn5_LIGHT_DR.comment = Red channel of the day light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_LIGHT_DG = Light green
+                option.WORLDn5_LIGHT_DG.comment = Green channel of the day light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_LIGHT_DB = Light blue
+                option.WORLDn5_LIGHT_DB.comment = Blue channel of the day light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_LIGHT_DI = Light intensity
+                option.WORLDn5_LIGHT_DI.comment = Intensity of the day light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_SKY_DR = Sky red
+                option.WORLDn5_SKY_DR.comment = Red channel of the day sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_SKY_DG = Sky green
+                option.WORLDn5_SKY_DG.comment = Green channel of the day sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_SKY_DB = Sky blue
+                option.WORLDn5_SKY_DB.comment = Blue channel of the day sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_SKY_DI = Sky intensity
+                option.WORLDn5_SKY_DI.comment = Intensity of the day sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_FOG_TOTAL_DI = Total fog density
+                option.WORLDn5_FOG_TOTAL_DI.comment = Overall fog density at day in the Undergarden. Higher values give thicker fog. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_FOG_VERTICAL_DI = Vertical fog density
+                option.WORLDn5_FOG_VERTICAL_DI.comment = Vertical fog density at day in the Undergarden. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is On§r.
+
+                option.WORLDn5_LIGHT_NR = Light red
+                option.WORLDn5_LIGHT_NR.comment = Red channel of the night light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_LIGHT_NG = Light green
+                option.WORLDn5_LIGHT_NG.comment = Green channel of the night light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_LIGHT_NB = Light blue
+                option.WORLDn5_LIGHT_NB.comment = Blue channel of the night light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_LIGHT_NI = Light intensity
+                option.WORLDn5_LIGHT_NI.comment = Intensity of the night light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_SKY_NR = Sky red
+                option.WORLDn5_SKY_NR.comment = Red channel of the night sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_SKY_NG = Sky green
+                option.WORLDn5_SKY_NG.comment = Green channel of the night sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_SKY_NB = Sky blue
+                option.WORLDn5_SKY_NB.comment = Blue channel of the night sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_SKY_NI = Sky intensity
+                option.WORLDn5_SKY_NI.comment = Intensity of the night sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_FOG_TOTAL_NI = Total fog density
+                option.WORLDn5_FOG_TOTAL_NI.comment = Overall fog density at night in the Undergarden. Higher values give thicker fog. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_FOG_VERTICAL_NI = Vertical fog density
+                option.WORLDn5_FOG_VERTICAL_NI.comment = Vertical fog density at night in the Undergarden. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is On§r.
+
+                option.WORLDn5_LIGHT_TR = Light red
+                option.WORLDn5_LIGHT_TR.comment = Red channel of the twilight light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_LIGHT_TG = Light green
+                option.WORLDn5_LIGHT_TG.comment = Green channel of the twilight light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_LIGHT_TB = Light blue
+                option.WORLDn5_LIGHT_TB.comment = Blue channel of the twilight light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_LIGHT_TI = Light intensity
+                option.WORLDn5_LIGHT_TI.comment = Intensity of the twilight light color in the Undergarden. §bNeeds Directional light On and Day cycle On§r.
+                option.WORLDn5_SKY_TR = Sky red
+                option.WORLDn5_SKY_TR.comment = Red channel of the twilight sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_SKY_TG = Sky green
+                option.WORLDn5_SKY_TG.comment = Green channel of the twilight sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_SKY_TB = Sky blue
+                option.WORLDn5_SKY_TB.comment = Blue channel of the twilight sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_SKY_TI = Sky intensity
+                option.WORLDn5_SKY_TI.comment = Intensity of the twilight sky color in the Undergarden. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_FOG_TOTAL_TI = Total fog density
+                option.WORLDn5_FOG_TOTAL_TI.comment = Overall fog density at twilight in the Undergarden. Higher values give thicker fog. §bOnly used when Day cycle is On§r.
+                option.WORLDn5_FOG_VERTICAL_TI = Vertical fog density
+                option.WORLDn5_FOG_VERTICAL_TI.comment = Vertical fog density at twilight in the Undergarden. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is On§r.
+
+                option.WORLDn5_LIGHT_CR = Light red
+                option.WORLDn5_LIGHT_CR.comment = Red channel of the constant light color in the Undergarden. §bNeeds Directional light On and Day cycle Off§r.
+                option.WORLDn5_LIGHT_CG = Light green
+                option.WORLDn5_LIGHT_CG.comment = Green channel of the constant light color in the Undergarden. §bNeeds Directional light On and Day cycle Off§r.
+                option.WORLDn5_LIGHT_CB = Light blue
+                option.WORLDn5_LIGHT_CB.comment = Blue channel of the constant light color in the Undergarden. §bNeeds Directional light On and Day cycle Off§r.
+                option.WORLDn5_LIGHT_CI = Light intensity
+                option.WORLDn5_LIGHT_CI.comment = Intensity of the constant light color in the Undergarden. §bNeeds Directional light On and Day cycle Off§r.
+                option.WORLDn5_SKY_CR = Sky red
+                option.WORLDn5_SKY_CR.comment = Red channel of the constant sky color in the Undergarden. §bOnly used when Day cycle is Off§r.
+                option.WORLDn5_SKY_CG = Sky green
+                option.WORLDn5_SKY_CG.comment = Green channel of the constant sky color in the Undergarden. §bOnly used when Day cycle is Off§r.
+                option.WORLDn5_SKY_CB = Sky blue
+                option.WORLDn5_SKY_CB.comment = Blue channel of the constant sky color in the Undergarden. §bOnly used when Day cycle is Off§r.
+                option.WORLDn5_SKY_CI = Sky intensity
+                option.WORLDn5_SKY_CI.comment = Intensity of the constant sky color in the Undergarden. §bOnly used when Day cycle is Off§r.
+                option.WORLDn5_FOG_TOTAL_CI = Total fog density
+                option.WORLDn5_FOG_TOTAL_CI.comment = Overall fog density at all times in the Undergarden. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
+                option.WORLDn5_FOG_VERTICAL_CI = Vertical fog density
+                option.WORLDn5_FOG_VERTICAL_CI.comment = Vertical fog density at all times in the Undergarden. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
+
+                option.WORLDn5_STAR_CI = Star intensity
+                option.WORLDn5_STAR_CI.comment = Star brightness at all times in the Undergarden. §bNeeds Stars On and Day cycle Off§r.
+                option.WORLDn5_STAR_DI = Star intensity
+                option.WORLDn5_STAR_DI.comment = Star brightness at day in the Undergarden. §bNeeds Stars On and Day cycle On§r.
+                option.WORLDn5_STAR_NI = Star intensity
+                option.WORLDn5_STAR_NI.comment = Star brightness at night in the Undergarden. §bNeeds Stars On and Day cycle On§r.
+                option.WORLDn5_STAR_TI = Star intensity
+                option.WORLDn5_STAR_TI.comment = Star brightness at twilight in the Undergarden. §bNeeds Stars On and Day cycle On§r.
 
     screen.DIM999 = Wildcard dimension settings
     screen.DIM999.comment = Features, sky, light, and fog for §dany dimension this shader pack does not support§r, such as dimensions added by other mods. Go through Features first, then Basic, then Day, Night, and Twilight, or Constant.
@@ -1632,9 +1813,9 @@ screen.CONFIGURATION.comment = Per-dimension features, sky, light, and fog, plus
             option.WORLD999_SKY_CI = Sky intensity
             option.WORLD999_SKY_CI.comment = Intensity of the constant sky color in §dany dimension not listed in this shader pack§r. §bOnly used when Day cycle is Off§r.
             option.WORLD999_FOG_TOTAL_CI = Total fog density
-            option.WORLD999_FOG_TOTAL_CI.comment = Overall fog density at constant in §dany dimension not listed in this shader pack§r. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
+            option.WORLD999_FOG_TOTAL_CI.comment = Overall fog density at all times in §dany dimension not listed in this shader pack§r. Higher values give thicker fog. §bOnly used when Day cycle is Off§r.
             option.WORLD999_FOG_VERTICAL_CI = Vertical fog density
-            option.WORLD999_FOG_VERTICAL_CI.comment = Vertical fog density at constant in §dany dimension not listed in this shader pack§r. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
+            option.WORLD999_FOG_VERTICAL_CI.comment = Vertical fog density at all times in §dany dimension not listed in this shader pack§r. Higher values give a thinner fog at high altitudes and thicker fog at low altitudes. §bOnly used when Day cycle is Off§r.
 
             option.WORLD999_STAR_CI = Star intensity
             option.WORLD999_STAR_CI.comment = Star brightness at all times in §dany dimension not listed in this shader pack§r. §bNeeds Stars On and Day cycle Off§r.
@@ -1646,15 +1827,15 @@ screen.CONFIGURATION.comment = Per-dimension features, sky, light, and fog, plus
             option.WORLD999_STAR_TI.comment = Star brightness at twilight in §dany dimension not listed in this shader pack§r. §bNeeds Stars On and Day cycle On§r.
 
     screen.BLOCK_LIGHT_COLOR = Block light settings
-    screen.BLOCK_LIGHT_COLOR.comment = Block light color and intensity. §bApplies to every dimension§r.
+    screen.BLOCK_LIGHT_COLOR.comment = Tint and brightness for artificial block lights (torches, lanterns, glowstone, lamps). §bApplies to every dimension§r.
         option.BLOCKLIGHT_R = Block light red
-        option.BLOCKLIGHT_R.comment = Red channel of the block light color. §bApplies to every dimension§r.
+        option.BLOCKLIGHT_R.comment = Red channel of artificial block light (torches, lanterns, glowstone). §bApplies to every dimension§r.
 
         option.BLOCKLIGHT_G = Block light green
-        option.BLOCKLIGHT_G.comment = Green channel of the block light color. §bApplies to every dimension§r.
+        option.BLOCKLIGHT_G.comment = Green channel of artificial block light (torches, lanterns, glowstone). §bApplies to every dimension§r.
 
         option.BLOCKLIGHT_B = Block light blue
-        option.BLOCKLIGHT_B.comment = Blue channel of the block light color. §bApplies to every dimension§r.
+        option.BLOCKLIGHT_B.comment = Blue channel of artificial block light (torches, lanterns, glowstone). §bApplies to every dimension§r.
 
         option.BLOCKLIGHT_I = Block light intensity
-        option.BLOCKLIGHT_I.comment = Intensity of the block light color. §bApplies to every dimension§r.
+        option.BLOCKLIGHT_I.comment = Overall brightness of artificial block light (torches, lanterns, glowstone). §bApplies to every dimension§r.
