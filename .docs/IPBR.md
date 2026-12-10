@@ -6,7 +6,7 @@
 > **Credit:** Majority of the modded block and tag lists in `block.properties` are by [SpacEagle17 and the Euphoria Patches community](https://github.com/EuphoriaPatches/propertiesFiles).
 
 > [!NOTE]
-> iPBR was redesigned for 1.3.9.h2. This document describes the system as it exists in the code today.
+> iPBR was redesigned for 1.3.9.h3. This document describes the system as it exists in the code today.
 
 ---
 

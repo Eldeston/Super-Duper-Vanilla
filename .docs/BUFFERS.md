@@ -2,7 +2,7 @@
 
 **Related documents**: [ARCHITECTURE.md](ARCHITECTURE.md) for stage context; [PROGRAMS.md](PROGRAMS.md) for program definitions and enable conditions.
 
-A lane represents a render target. A station represents a shader program reading from or writing to that lane. The bus below follows the 1.3.9.h2 shader sources and `shaders.properties`; optional stations run only when their feature is enabled.
+A lane represents a render target. A station represents a shader program reading from or writing to that lane. The bus below follows the 1.3.9.h3 shader sources and `shaders.properties`; optional stations run only when their feature is enabled.
 
 SDV uses **eight color targets** (`colortex0` to `colortex7`). Formats are declared in the commented settings block of `shaders/main/final.glsl`; buffer sizes and clear behavior come from `shaders/shaders.properties` and `final.glsl`.
 

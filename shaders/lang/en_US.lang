@@ -10,7 +10,7 @@ profile.MEDIUM = Medium (Default)
 profile.HIGH = High
 profile.ULTRA = Ultra
 
-screen.DEBUG = Super Duper Vanilla v1.3.9.h2
+screen.DEBUG = Super Duper Vanilla v1.3.9.h3
 screen.DEBUG.comment = Developed by §aEldeston§r, presented by §bFlameRender (C) Studios§r. §dClick me to open developer settings§r.
     option.COLOR_MODE = Color mode
     option.COLOR_MODE.comment = Changes the §dalbedo color mode§r: Off, White Mode, Black Mode or Foliage Mode.
