@@ -20,6 +20,8 @@ const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const isRelease = args.includes('--release');
 const outIdx = args.indexOf('--out');
+const repoUrlIdx = args.indexOf('--repo-url');
+const repoBranchIdx = args.indexOf('--repo-branch');
 
 // Shipping files & directories (strictly excludes .git, .docs, .agents, AGENTS.md, tools, build)
 const INCLUDE_ROOT_FILES = ['LICENSE', 'README.md', 'CONTRIBUTORS.md', 'TRANSLATORS.md'];
@@ -32,13 +34,47 @@ function getVersion() {
 }
 
 function getGitMeta() {
+    let branch = 'master';
+    let hash = 'nogit';
+    let repoUrl = null;
     try {
-        const branch = execSync('git rev-parse --abbrev-ref HEAD', { encoding: 'utf8' }).trim().replace(/[^\w.-]+/g, '-');
-        const hash = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
-        return { branch, hash };
+        branch = execSync('git rev-parse --abbrev-ref HEAD', { encoding: 'utf8' }).trim();
+        hash = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
     } catch {
-        return { branch: 'local', hash: 'nogit' };
+        branch = 'local';
     }
+    try {
+        const remote = execSync('git remote get-url origin', { encoding: 'utf8' }).trim();
+        const m = remote.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/i);
+        if (m) repoUrl = `https://github.com/${m[1]}`;
+    } catch {
+        // ignore if no git remote
+    }
+    return { branch: branch.replace(/[^\w.-]+/g, '-'), rawBranch: branch, hash, repoUrl };
+}
+
+/**
+ * Rewrites relative Markdown links pointing to files NOT included in the zip
+ * (e.g. DOCUMENTATION.md, CONTRIBUTION.md, .docs/MODS.md) to their GitHub blob URLs.
+ */
+function rewriteExcludedLinks(mdText, relFilePath, includedRelSet, repoUrl, refBranch) {
+    if (!repoUrl) return { text: mdText, rewrites: [] };
+    const rewrites = [];
+    const baseDir = path.posix.dirname(relFilePath);
+    const next = mdText.replace(/(!?\[[^\]]*\]\()([^)\s]+)(\))/g, (full, pre, target, post) => {
+        if (/^(https?:\/\/|mailto:|#)/i.test(target)) return full;
+        const hashIdx = target.indexOf('#');
+        const relPart = hashIdx !== -1 ? target.slice(0, hashIdx) : target;
+        const anchor = hashIdx !== -1 ? target.slice(hashIdx) : '';
+        const normalized = path.posix.normalize(baseDir === '.' ? relPart : path.posix.join(baseDir, relPart)).replace(/^\.\//, '');
+        if (includedRelSet.has(normalized)) return full;
+        const diskPath = path.join(ROOT, normalized);
+        const kind = fs.existsSync(diskPath) && fs.statSync(diskPath).isDirectory() ? 'tree' : 'blob';
+        const absUrl = `${repoUrl}/${kind}/${refBranch}/${normalized}${anchor}`;
+        rewrites.push({ from: target, to: absUrl });
+        return `${pre}${absUrl}${post}`;
+    });
+    return { text: next, rewrites };
 }
 
 function walkFiles(dir) {
@@ -129,7 +165,11 @@ function createZip(entries) {
 
 const SHADERS_DIR = path.join(ROOT, 'shaders');
 const version = getVersion();
-const { branch, hash } = getGitMeta();
+const { branch, rawBranch, hash, repoUrl: detectedRepoUrl } = getGitMeta();
+const repoUrl = (repoUrlIdx !== -1 && args[repoUrlIdx + 1] ? args[repoUrlIdx + 1] : detectedRepoUrl || '').replace(/\/+$/, '');
+const repoBranch = repoBranchIdx !== -1 && args[repoBranchIdx + 1]
+    ? args[repoBranchIdx + 1]
+    : (rawBranch && rawBranch !== 'HEAD' && rawBranch !== 'local' ? rawBranch : 'master');
 const defaultName = isRelease
     ? `Super Duper Vanilla ${version}.zip`
     : `Super Duper Vanilla ${version}-${branch}-${hash}.zip`;
@@ -148,20 +188,34 @@ for (const d of INCLUDE_DIRS) {
 }
 files.sort();
 
+const includedRelSet = new Set(files.map((f) => path.relative(ROOT, f).replace(/\\/g, '/')));
+const allRewrites = [];
+const entries = files.map((f) => {
+    const name = path.relative(ROOT, f).replace(/\\/g, '/');
+    if (name.endsWith('.md') && !name.includes('/')) {
+        const raw = fs.readFileSync(f, 'utf8');
+        const { text, rewrites } = rewriteExcludedLinks(raw, name, includedRelSet, repoUrl, repoBranch);
+        for (const r of rewrites) allRewrites.push({ file: name, ...r });
+        return { name, data: Buffer.from(text, 'utf8') };
+    }
+    return { name, data: fs.readFileSync(f) };
+});
+
 if (dryRun) {
     console.log(`[DRY RUN] Target zip: ${path.relative(ROOT, outPath).replace(/\\/g, '/')}`);
     console.log(`Files to include (${files.length}):`);
     console.log(`  Root files: ${files.filter((f) => path.dirname(f) === ROOT).map((f) => path.basename(f)).join(', ')}`);
     console.log(`  shaders/ files: ${files.filter((f) => f.startsWith(SHADERS_DIR)).length}`);
+    if (allRewrites.length > 0) {
+        console.log(`Rewritten external doc links in packaged Markdown (${allRewrites.length}):`);
+        for (const r of allRewrites) {
+            console.log(`  - ${r.file}: ${r.from} -> ${r.to}`);
+        }
+    }
     process.exit(0);
 }
-
-const entries = files.map((f) => ({
-    name: path.relative(ROOT, f).replace(/\\/g, '/'),
-    data: fs.readFileSync(f),
-}));
 
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 const zipBuf = createZip(entries);
 fs.writeFileSync(outPath, zipBuf);
-console.log(`Packaged ${entries.length} files -> ${path.relative(ROOT, outPath).replace(/\\/g, '/')} (${(zipBuf.length / 1024).toFixed(1)} KiB)`);
+console.log(`Packaged ${entries.length} files -> ${path.relative(ROOT, outPath).replace(/\\/g, '/')} (${(zipBuf.length / 1024).toFixed(1)} KiB)${allRewrites.length ? ` | rewrote ${allRewrites.length} doc link(s) to ${repoUrl}` : ''}`);

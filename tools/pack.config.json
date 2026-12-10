@@ -48,6 +48,7 @@
     {
       "name": "voxy",
       "match": "^voxy_",
+      "kind": "gbuffer",
       "mainSubdir": "modded",
       "stages": ["glsl"],
       "omitVersion": true,
@@ -61,6 +62,7 @@
     {
       "name": "clrwl_shadow_distort",
       "match": "^clrwl_shadow_distort$",
+      "kind": "compute",
       "stages": ["csh"],
       "rootLevel": true,
       "template": "compute",
@@ -69,6 +71,7 @@
     {
       "name": "clrwl_shadow",
       "match": "^clrwl_.*shadow",
+      "kind": "shadow",
       "mainSubdir": "modded",
       "stages": ["vsh", "fsh"],
       "template": "clrwl_shadow",
@@ -79,6 +82,7 @@
     {
       "name": "clrwl_gbuffer",
       "match": "^clrwl_",
+      "kind": "gbuffer",
       "mainSubdir": "modded",
       "stages": ["vsh", "fsh"],
       "template": "clrwl_gbuffer",
@@ -89,6 +93,7 @@
     {
       "name": "dh_shadow",
       "match": "^dh_.*shadow",
+      "kind": "shadow",
       "mainSubdir": "modded",
       "stages": ["vsh", "fsh"],
       "template": "shadow",
@@ -99,6 +104,7 @@
     {
       "name": "dh_gbuffer",
       "match": "^dh_",
+      "kind": "gbuffer",
       "mainSubdir": "modded",
       "stages": ["vsh", "fsh"],
       "template": "gbuffer",
@@ -109,34 +115,41 @@
     {
       "name": "physics",
       "match": "^physics_",
+      "kind": "gbuffer",
       "mainSubdir": "modded",
       "stages": ["vsh", "fsh"],
       "template": "gbuffer",
       "rendertargets": "0,1,2,3",
-      "defines": ["GBUFFERS", "PHYSICS_MOD"],
+      "defines": ["PHYSICS_GBUFFERS"],
+      "stripPrefixForSubMacro": "physics_",
       "reminder": "Verify Physics Mod shader uniforms and hooks match your target mod version."
     },
     {
       "name": "gbuffers",
       "match": "^gbuffers_",
+      "kind": "gbuffer",
       "mainSubdir": "gbuffers",
       "stages": ["vsh", "fsh"],
       "template": "gbuffer",
       "rendertargets": "0,1,2,3",
-      "defines": ["GBUFFERS"]
+      "defines": ["GBUFFERS"],
+      "stripPrefixForSubMacro": "gbuffers_"
     },
     {
       "name": "shadow",
       "match": "^shadow(_|$)",
+      "kind": "shadow",
       "mainSubdir": "shadow",
       "stages": ["vsh", "fsh"],
       "template": "shadow",
       "rendertargets": "0",
-      "defines": ["SHADOW"]
+      "defines": ["SHADOW"],
+      "stripPrefixForSubMacro": "shadow_"
     },
     {
-      "name": "fullscreen",
+      "name": "deferred_post",
       "match": "^(composite|deferred|prepare|begin|setup|shadowcomp|final)",
+      "kind": "deferred",
       "stages": ["vsh", "fsh"],
       "template": "fullscreen",
       "rendertargets": "0"

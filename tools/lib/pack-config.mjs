@@ -181,9 +181,25 @@ export function resolveProgramProfile(cfg, programName, opts = {}) {
         }
     }
 
+    // Program kind: explicit --kind (gbuffer | deferred | shadow | compute | custom) > preset.kind > inferred
+    const reqKind = opts.kind && opts.kind !== 'auto' ? String(opts.kind).toLowerCase() : null;
+    let kind = reqKind || override.kind || preset?.kind || null;
+    if (!kind) {
+        const lower = programName.toLowerCase();
+        if (lower.startsWith('gbuffers_') || lower.includes('_gbuffer') || lower.includes('terrain') || lower.includes('water') || lower.includes('translucent') || lower.includes('opaque')) {
+            kind = 'gbuffer';
+        } else if (lower === 'shadow' || lower.startsWith('shadow_') || lower.includes('_shadow')) {
+            kind = 'shadow';
+        } else if (lower === 'final' || [...NUMBERED_STAGES].some((s) => parsePassStem(s, programName))) {
+            kind = 'deferred';
+        } else {
+            kind = 'deferred';
+        }
+    }
+
     const stagesRaw = opts.stages
         ? String(opts.stages).split(',').map((s) => s.trim().replace(/^\./, '').toLowerCase()).filter(Boolean)
-        : (override.stages || preset?.stages || ['vsh', 'fsh']);
+        : (override.stages || preset?.stages || (kind === 'compute' ? ['csh'] : ['vsh', 'fsh']));
 
     const omitVersion = opts.noVersion !== undefined
         ? Boolean(opts.noVersion)
@@ -197,7 +213,7 @@ export function resolveProgramProfile(cfg, programName, opts = {}) {
         ? Boolean(opts.root)
         : Boolean(override.rootLevel ?? preset?.rootLevel ?? false);
 
-    // Determine mainSubdir: CLI --subdir > override > preset > mainSubdirs prefix map > ''
+    // Determine mainSubdir: CLI --subdir > override > preset > mainSubdirs prefix map > kind default
     let mainSubdir = '';
     if (opts.subdir !== undefined) {
         mainSubdir = String(opts.subdir).replace(/^\/+|\/+$/g, '');
@@ -212,35 +228,46 @@ export function resolveProgramProfile(cfg, programName, opts = {}) {
                 break;
             }
         }
+        if (!mainSubdir && reqKind === 'gbuffer') mainSubdir = 'gbuffers';
+        else if (!mainSubdir && reqKind === 'shadow') mainSubdir = 'shadow';
     }
 
     // Template kind or external file path
     let template = opts.template || override.template || preset?.template || null;
-    if (!template) {
+    if (!template || (reqKind && !opts.template)) {
         if (stagesRaw.length === 1 && stagesRaw[0] === 'json') template = 'json';
-        else if (stagesRaw.every((s) => s === 'csh' || s === 'comp')) template = 'compute';
+        else if (kind === 'compute' || stagesRaw.every((s) => s === 'csh' || s === 'comp')) template = 'compute';
         else if (opts.entry) template = 'custom_entry';
+        else if (kind === 'gbuffer') template = preset?.template === 'clrwl_gbuffer' ? 'clrwl_gbuffer' : 'gbuffer';
+        else if (kind === 'shadow') template = preset?.template === 'clrwl_shadow' ? 'clrwl_shadow' : 'shadow';
+        else if (kind === 'deferred') template = 'fullscreen';
         else template = 'minimal';
     }
 
     const entryPoint = opts.entry || override.entryPoint || preset?.entryPoint || null;
-    const rendertargets = String(opts.rendertargets || override.rendertargets || preset?.rendertargets || '0');
+    const defaultRt = kind === 'gbuffer' ? '0,1,2,3' : '0';
+    const rendertargets = String(opts.rendertargets || override.rendertargets || preset?.rendertargets || defaultRt);
 
-    // Extra defines from CLI --define (repeatable or comma-separated)
+    // Program property defines: preset curated defines OR kind base define + CLI --define (supports NAME or NAME=VALUE)
     const cliDefines = [];
     if (opts.define) {
         const list = Array.isArray(opts.define) ? opts.define : [opts.define];
         for (const item of list) {
             for (const tok of String(item).split(',').map((s) => s.trim()).filter(Boolean)) {
-                cliDefines.push(tok);
+                cliDefines.push(tok.replace(/^(\S+)=/, '$1 '));
             }
         }
     }
-    const presetDefines = preset?.defines || [];
-    const defines = [...new Set([...presetDefines, ...cliDefines])];
+    let baseDefines = preset?.defines ? [...preset.defines] : [];
+    if (baseDefines.length === 0) {
+        if (kind === 'gbuffer') baseDefines = ['GBUFFERS'];
+        else if (kind === 'shadow') baseDefines = ['SHADOW'];
+    }
+    const defines = [...new Set([...baseDefines, ...cliDefines])];
 
     return {
         presetName: preset?.name || 'generic',
+        kind,
         stages: stagesRaw,
         omitVersion,
         omitVersionReason,
@@ -250,6 +277,7 @@ export function resolveProgramProfile(cfg, programName, opts = {}) {
         entryPoint,
         rendertargets,
         defines,
+        stripPrefixForSubMacro: preset?.stripPrefixForSubMacro || null,
         reminder: override.reminder || preset?.reminder || null,
     };
 }
@@ -347,6 +375,7 @@ export function getWrapperDefines(programName, ext, profile = null) {
     const stageMacro = extMap[ext] || ext.toUpperCase();
     const lines = [];
 
+    // Numbered deferred/composite stages always use integer defines (e.g. #define COMPOSITE 4)
     for (const s of NUMBERED_STAGES) {
         const parsed = parsePassStem(s, programName);
         if (parsed) {
@@ -358,16 +387,25 @@ export function getWrapperDefines(programName, ext, profile = null) {
     }
 
     const extra = profile?.defines || [];
+    const extraKeys = new Set(extra.map((d) => d.split(/\s+/)[0]));
     for (const d of extra) lines.push(`#define ${d}`);
 
-    // Add program-specific macro if not already covered by extra defines
+    // Curated program sub-macro (e.g. gbuffers_terrain -> TERRAIN, physics_ocean -> OCEAN, voxy_opaque -> VOXY_TERRAIN)
     let progMacro = programName.toUpperCase().replace(/[^A-Z0-9_]/g, '_');
-    if (programName.startsWith('gbuffers_')) progMacro = programName.slice('gbuffers_'.length).toUpperCase();
-    else if (programName.startsWith('shadow_')) progMacro = programName.slice('shadow_'.length).toUpperCase();
-    else if (programName === 'voxy_opaque') progMacro = 'VOXY_TERRAIN';
-    else if (programName === 'clrwl_gbuffers') progMacro = 'CLRWL_TERRAIN';
+    const stripPref = profile?.stripPrefixForSubMacro;
+    if (stripPref && programName.startsWith(stripPref)) {
+        progMacro = programName.slice(stripPref.length).toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+    } else if (programName.startsWith('gbuffers_')) {
+        progMacro = programName.slice('gbuffers_'.length).toUpperCase();
+    } else if (programName.startsWith('shadow_')) {
+        progMacro = programName.slice('shadow_'.length).toUpperCase();
+    } else if (programName === 'voxy_opaque') {
+        progMacro = 'VOXY_TERRAIN';
+    } else if (programName === 'clrwl_gbuffers') {
+        progMacro = 'CLRWL_TERRAIN';
+    }
 
-    if (progMacro && !extra.includes(progMacro)) {
+    if (progMacro && !extraKeys.has(progMacro)) {
         lines.push(`#define ${progMacro}`);
     }
 

@@ -123,6 +123,26 @@ export function runValidation(options = {}) {
                 if (opens !== closes) {
                     err(`${rel(file)} unbalanced preprocessor directives (${opens} #if* vs ${closes} #endif)`, rel(file), null);
                 }
+                // Guard: never #ifdef WORLD_<FLAG> (flags are always defined as 0 or 1; must test == 1)
+                const badIfdef = stripped.match(/^\s*#\s*ifn?def\s+(WORLD_(?:SKYBOX|CLOUDS|WEATHER|DAYCYCLE|SKYLIGHT|LIGHT|STARS|AETHER|SKYGROUND|VANILLAFOG))\b/m);
+                if (badIfdef) {
+                    err(`${rel(file)} uses #ifdef/#ifndef on ${badIfdef[1]} (always defined as 0/1 — use "#if ${badIfdef[1]} == 1")`, rel(file), null);
+                }
+                // Guard: shared main/ and lib/ code must never read prefixed WORLD0_ / WORLDn1_ macros
+                const relFile = rel(file);
+                if ((relFile.startsWith('shaders/main/') || relFile.startsWith('shaders/lib/')) && !relFile.endsWith('/worldResolver.glsl')) {
+                    const badPref = stripped.match(/\b(WORLDn?\d+_[A-Z0-9_]+)\b/);
+                    if (badPref) {
+                        err(`${relFile} reads dimension-prefixed macro ${badPref[1]} directly (use unprefixed WORLD_* macro instead)`, relFile, null);
+                    }
+                }
+                // Guard: gbuffers_line requires core GLSL profile
+                if (/\/world-?\d+\/gbuffers_line\.(vsh|fsh)$/i.test(relFile)) {
+                    const vm = stripped.match(/^\s*#version\s+([^\r\n]+)/m);
+                    if (!vm || !/\bcore\b/i.test(vm[1])) {
+                        err(`${relFile} must use GLSL core profile (#version 330 core), found "${vm ? vm[1].trim() : 'none'}"`, relFile, null);
+                    }
+                }
             }
         }
         endSection(`Checked ${includeCount} #include directives and #if/#endif balance across ${shaderFiles.length + jsonFiles.length} files.`);
@@ -238,22 +258,50 @@ export function runValidation(options = {}) {
 
         // 4. block.properties & entity.properties safety
         beginSection('ids', '4. Block & Entity ID Safety');
-        function parsePropertiesIds(propPath, maxId) {
+        function parsePropertiesIds(propPath, kind, maxId) {
             const ids = new Map();
+            const seenTokens = new Map();
             if (!fs.existsSync(propPath)) return ids;
-            const text = fs.readFileSync(propPath, 'utf8').replace(/\\\r?\n/g, ' ');
+            const raw = fs.readFileSync(propPath, 'utf8');
+            // Guard: Iris .properties preprocessor does not support #elif / #else if and requires balanced #if/#endif
+            if (/^\s*#\s*(?:elif|else\s+if)\b/m.test(raw)) {
+                err(`${rel(propPath)} uses unsupported #elif/#else if directive`, rel(propPath), null);
+            }
+            const pOpens = (raw.match(/^\s*#\s*if(?:def|ndef)?\b/gm) || []).length;
+            const pCloses = (raw.match(/^\s*#\s*endif\b/gm) || []).length;
+            if (pOpens !== pCloses) {
+                err(`${rel(propPath)} unbalanced preprocessor directives (${pOpens} #if* vs ${pCloses} #endif)`, rel(propPath), null);
+            }
+            const text = raw.replace(/\\\r?\n/g, ' ');
             for (const line of text.split(/\r?\n/)) {
-                const m = line.match(/^\s*(?:block|entity)\.(\d+)\s*=/);
+                const m = line.match(/^\s*(?:block|entity)\.(\d+)\s*=\s*(.*)$/);
                 if (!m) continue;
                 const id = Number(m[1]);
                 if (id > maxId) err(`${rel(propPath)} ID ${id} exceeds limit ${maxId}`, rel(propPath), null);
                 if (ids.has(id)) err(`${rel(propPath)} duplicate ID ${id}`, rel(propPath), null);
                 ids.set(id, true);
+                for (const tok of m[2].trim().split(/\s+/).filter(Boolean)) {
+                    if (seenTokens.has(tok) && seenTokens.get(tok) !== id) {
+                        err(`${rel(propPath)} duplicate ${kind} "${tok}" in both ${kind}.${seenTokens.get(tok)} and ${kind}.${id}`, rel(propPath), null);
+                    } else {
+                        seenTokens.set(tok, id);
+                    }
+                    if (kind === 'block' && id >= 12600 && id <= 13399 && tok.startsWith('#')) {
+                        err(`${rel(propPath)} block.${id} uses tag "${tok}" in complex per-pixel range 12600..13399`, rel(propPath), null);
+                    }
+                }
             }
             return ids;
         }
-        const blockIds = parsePropertiesIds(path.join(SHADERS, 'block.properties'), 32767);
-        const entityIds = parsePropertiesIds(path.join(SHADERS, 'entity.properties'), 32767);
+        const blockIds = parsePropertiesIds(path.join(SHADERS, 'block.properties'), 'block', 32767);
+        const entityIds = parsePropertiesIds(path.join(SHADERS, 'entity.properties'), 'entity', 32767);
+
+        // Guard: block.properties and entity.properties MUST NEVER share any numeric ID (clashes in integratedPBR.glsl!)
+        for (const id of blockIds.keys()) {
+            if (entityIds.has(id)) {
+                err(`Cross-file iPBR ID clash: ID ${id} is defined in BOTH block.properties and entity.properties`, 'shaders/block.properties', null);
+            }
+        }
 
         for (const file of shaderFiles) {
             const text = fs.readFileSync(file, 'utf8');
@@ -266,7 +314,7 @@ export function runValidation(options = {}) {
                 if (entityIds.size > 0 && !entityIds.has(id)) err(`${rel(file)} references undefined entity ID ${id}`, rel(file), null);
             }
         }
-        endSection(`Checked ${blockIds.size} block IDs and ${entityIds.size} entity IDs.`);
+        endSection(`Checked ${blockIds.size} block IDs and ${entityIds.size} entity IDs (unique, no cross-file overlap, no tags in complex IDs).`);
 
         // 5. shaders.properties & buffer contract checks
         beginSection('contracts', '5. Pipeline & Buffer Contracts');
@@ -277,6 +325,14 @@ export function runValidation(options = {}) {
 
         if (/^\s*size\.buffer\.colortex0\s*=/m.test(propsText)) {
             err('shaders.properties resizes colortex0 (breaks depth on macOS!)', 'shaders/shaders.properties', null);
+        }
+        if (/^\s*#\s*(?:elif|else\s+if)\b/m.test(propsText)) {
+            err('shaders.properties uses unsupported #elif/#else if directive (Iris does not support it)', 'shaders/shaders.properties', null);
+        }
+        const spOpens = (propsText.match(/^\s*#\s*if(?:def|ndef)?\b/gm) || []).length;
+        const spCloses = (propsText.match(/^\s*#\s*endif\b/gm) || []).length;
+        if (spOpens !== spCloses) {
+            err(`shaders.properties unbalanced preprocessor directives (${spOpens} #if* vs ${spCloses} #endif)`, 'shaders/shaders.properties', null);
         }
         if (/^\s*const\s+bool\s+colortex[01]Clear\s*=\s*false/m.test(finalText)) {
             err('main/final.glsl disables colortex0 or colortex1 clear', 'shaders/main/final.glsl', null);

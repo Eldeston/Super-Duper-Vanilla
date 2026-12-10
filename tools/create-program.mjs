@@ -18,6 +18,7 @@ import {
     resolveProgramProfile,
     resolveGlslForProgram,
     getMainIncludePath,
+    getWrapperDefines,
     renderWrapperSource,
     renderMainSource,
     renderFlatStageSource,
@@ -50,6 +51,7 @@ if (!programName || flags.help || flags.h) {
 Options:
   --apply                 Write files to disk (omit for safe dry-run)
   --overwrite             Allow overwriting existing files
+  --kind <type>           Program kind: auto | gbuffer | deferred | shadow | compute | custom
   --preset <name>         Use a named preset from pack.config.json (see --list-presets)
   --stages <exts>         Any comma-separated extensions (e.g. vsh,fsh | glsl | csh | vsh,gsh,fsh | json)
   --glsl "<ver>"          Base GLSL version (e.g. "330 compatibility", "460 core")
@@ -57,10 +59,10 @@ Options:
   --force-glsl            Ignore pack.config.json / Iris / preset GLSL overrides
   --root                  Place files directly in root shaders/ instead of world*/ folders
   --subdir <path>         Subfolder under shaders/main/ (e.g. modded, modded/mymod, or "" for root main/)
-  --define <M1,M2>        Extra #define macro(s) for wrappers (repeatable or comma-separated)
+  --define <P1,P2=N>      Program property #define(s) (bare flags or KEY=VALUE integers)
   --template <kind|file>  Built-in (fullscreen|gbuffer|shadow|compute|custom_entry|minimal|json) or path to template file
   --entry "<signature>"   Custom GLSL entry point (e.g. "void myMod_shade(inout vec4 color)")
-  --rendertargets <list>  RENDERTARGETS list for fragment shaders (default: preset or 0)
+  --rendertargets <list>  RENDERTARGETS list for fragment shaders (default: 0,1,2,3 for gbuffer; 0 for deferred/shadow)
   --layout <mode>         Override layout: wrapper-main | flat
   --shaders-dir <dir>     Override shaders directory (default: shaders)`);
     process.exit(programName ? 0 : 1);
@@ -70,6 +72,7 @@ const apply = Boolean(flags.apply);
 const overwrite = Boolean(flags.overwrite);
 
 const profile = resolveProgramProfile(cfg, programName, {
+    kind: flags.kind,
     preset: flags.preset,
     stages: flags.stages,
     noVersion: flags['no-version'] ? true : undefined,
@@ -87,13 +90,14 @@ const wrapperDirs = (profile.rootLevel || cfg.worldDirs.length === 0)
     : cfg.worldDirs.map((w) => path.join(cfg.shadersDir, w));
 
 console.log(
-    `Mode: ${apply ? 'APPLY' : 'DRY RUN'} | Program: ${programName} | Preset: ${profile.presetName} (${profile.template}) | Layout: ${profile.rootLevel ? 'root-level' : cfg.layout} | Base GLSL: ${cfg.glslVersion}`
+    `Mode: ${apply ? 'APPLY' : 'DRY RUN'} | Program: ${programName} | Kind: ${profile.kind} | Preset: ${profile.presetName} (${profile.template}) | Layout: ${profile.rootLevel ? 'root-level' : cfg.layout} | Base GLSL: ${cfg.glslVersion}`
 );
-if (profile.defines.length > 0) {
-    console.log(`  Extra defines: ${profile.defines.join(', ')}`);
+if (stages.length > 0 && stages[0] !== 'json') {
+    const sampleDefines = getWrapperDefines(programName, stages[0], profile);
+    console.log(`  Properties:  ${sampleDefines.join(' | ')}`);
 }
 if (profile.entryPoint) {
-    console.log(`  Entry point:   ${profile.entryPoint}`);
+    console.log(`  Entry point: ${profile.entryPoint}`);
 }
 
 for (const ext of stages) {
