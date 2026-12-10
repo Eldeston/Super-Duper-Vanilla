@@ -56,6 +56,45 @@ export function runValidation(options = {}) {
 
     const SHADERS = cfg.shadersDir;
     const extraExts = cfg.extraWrapperExts || [];
+    const warmCache = options.warmCache instanceof Map ? options.warmCache : null;
+    const trustWarmCache = Boolean(options.trustWarmCache && warmCache);
+    const scanFileCache = new Map();
+    const existsCache = new Map();
+
+    function readCached(filePath) {
+        if (scanFileCache.has(filePath)) return scanFileCache.get(filePath);
+        if (warmCache) {
+            const hit = warmCache.get(filePath);
+            if (trustWarmCache && hit) {
+                scanFileCache.set(filePath, hit.content);
+                return hit.content;
+            }
+            try {
+                const st = fs.statSync(filePath);
+                if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) {
+                    scanFileCache.set(filePath, hit.content);
+                    return hit.content;
+                }
+                const content = fs.readFileSync(filePath, 'utf8');
+                warmCache.set(filePath, { mtimeMs: st.mtimeMs, size: st.size, content });
+                scanFileCache.set(filePath, content);
+                return content;
+            } catch {
+                // fall through to direct read
+            }
+        }
+        const content = fs.readFileSync(filePath, 'utf8');
+        scanFileCache.set(filePath, content);
+        return content;
+    }
+
+    function existsCached(filePath) {
+        if (existsCache.has(filePath)) return existsCache.get(filePath);
+        const ok = fs.existsSync(filePath);
+        existsCache.set(filePath, ok);
+        return ok;
+    }
+
     const sections = [];
     let currentSection = null;
     let totalErrors = 0;
@@ -100,11 +139,18 @@ export function runValidation(options = {}) {
     }
 
     if (!docsOnly) {
-        const shaderFiles = walkFiles(SHADERS, (_, name) => /\.(glsl|vsh|fsh|csh|gsh|tcs|tes|vert|frag|comp)$/i.test(name));
-        const jsonFiles = walkFiles(SHADERS, (_, name) => /\.json$/i.test(name));
+        // Single directory walk collects all files in shaders/ and populates existsCache (0 syscalls for #include hits!)
+        const allShaderDirFiles = walkFiles(SHADERS);
+        const shaderFiles = [];
+        const jsonFiles = [];
+        for (const f of allShaderDirFiles) {
+            existsCache.set(f, true);
+            if (/\.(glsl|vsh|fsh|csh|gsh|tcs|tes|vert|frag|comp)$/i.test(f)) shaderFiles.push(f);
+            else if (/\.json$/i.test(f)) jsonFiles.push(f);
+        }
         const worldDirs = getWorldDirs();
         const propsPath = path.join(SHADERS, 'shaders.properties');
-        const propsText = fs.existsSync(propsPath) ? fs.readFileSync(propsPath, 'utf8') : '';
+        const propsText = existsCached(propsPath) ? readCached(propsPath) : '';
 
         // 1. #include resolution & GLSL preprocessor #if/#endif balance
         if (isEnabled('includes')) {
@@ -112,46 +158,53 @@ export function runValidation(options = {}) {
         let includeCount = 0;
 
         for (const file of [...shaderFiles, ...jsonFiles]) {
-            const raw = fs.readFileSync(file, 'utf8');
+            const raw = readCached(file);
             const lines = raw.split(/\r?\n/);
             for (let i = 0; i < lines.length; i++) {
-                const m = lines[i].match(/^\s*#include\s+"([^"]+)"/);
+                const line = lines[i];
+                if (!line.includes('#include')) continue;
+                const m = line.match(/^\s*#include\s+"([^"]+)"/);
                 if (!m) continue;
                 includeCount++;
                 const inc = m[1];
                 const target = inc.startsWith('/')
                     ? path.join(SHADERS, inc.slice(1))
                     : path.join(path.dirname(file), inc);
-                if (!fs.existsSync(target)) {
+                if (!existsCached(target)) {
                     err(`${rel(file)}:${i + 1} missing #include "${inc}"`, rel(file), i + 1);
                 }
             }
 
             if (!file.endsWith('.json')) {
-                const stripped = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-                const opens = (stripped.match(/^\s*#\s*if(?:def|ndef)?\b/gm) || []).length;
-                const closes = (stripped.match(/^\s*#\s*endif\b/gm) || []).length;
+                const hasComments = raw.includes('/*') || raw.includes('//');
+                const stripped = hasComments ? raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '') : raw;
+                const opens = stripped.includes('#') ? (stripped.match(/^\s*#\s*if(?:def|ndef)?\b/gm) || []).length : 0;
+                const closes = stripped.includes('#') ? (stripped.match(/^\s*#\s*endif\b/gm) || []).length : 0;
                 if (opens !== closes) {
                     err(`${rel(file)} unbalanced preprocessor directives (${opens} #if* vs ${closes} #endif)`, rel(file), null);
                 }
                 // Guard: never #ifdef WORLD_<FLAG> (flags are always defined as 0 or 1; must test == 1)
-                const badIfdef = stripped.match(/^\s*#\s*ifn?def\s+(WORLD_(?:SKYBOX|CLOUDS|WEATHER|DAYCYCLE|SKYLIGHT|LIGHT|STARS|AETHER|SKYGROUND|VANILLAFOG))\b/m);
-                if (badIfdef) {
-                    err(`${rel(file)} uses #ifdef/#ifndef on ${badIfdef[1]} (always defined as 0/1 — use "#if ${badIfdef[1]} == 1")`, rel(file), null);
+                if (stripped.includes('WORLD_')) {
+                    const badIfdef = stripped.match(/^\s*#\s*ifn?def\s+(WORLD_(?:SKYBOX|CLOUDS|WEATHER|DAYCYCLE|SKYLIGHT|LIGHT|STARS|AETHER|SKYGROUND|VANILLAFOG))\b/m);
+                    if (badIfdef) {
+                        err(`${rel(file)} uses #ifdef/#ifndef on ${badIfdef[1]} (always defined as 0/1 — use "#if ${badIfdef[1]} == 1")`, rel(file), null);
+                    }
                 }
                 // Guard: shared main/ and lib/ code must never read prefixed WORLD0_ / WORLDn1_ macros
                 const relFile = rel(file);
-                if ((relFile.startsWith('shaders/main/') || relFile.startsWith('shaders/lib/')) && !relFile.endsWith('/worldResolver.glsl')) {
+                if ((relFile.startsWith('shaders/main/') || relFile.startsWith('shaders/lib/')) && !relFile.endsWith('/worldResolver.glsl') && stripped.includes('WORLD')) {
                     const badPref = stripped.match(/\b(WORLDn?\d+_[A-Z0-9_]+)\b/);
                     if (badPref) {
                         err(`${relFile} reads dimension-prefixed macro ${badPref[1]} directly (use unprefixed WORLD_* macro instead)`, relFile, null);
                     }
                 }
                 // Guard: gbuffers_line requires core GLSL profile
-                if (/\/world-?\d+\/gbuffers_line\.(vsh|fsh)$/i.test(relFile)) {
-                    const vm = stripped.match(/^\s*#version\s+([^\r\n]+)/m);
-                    if (!vm || !/\bcore\b/i.test(vm[1])) {
-                        err(`${relFile} must use GLSL core profile (#version 330 core), found "${vm ? vm[1].trim() : 'none'}"`, relFile, null);
+                if (relFile.endsWith('gbuffers_line.vsh') || relFile.endsWith('gbuffers_line.fsh')) {
+                    if (/\/world-?\d+\/gbuffers_line\.(vsh|fsh)$/i.test(relFile)) {
+                        const vm = stripped.match(/^\s*#version\s+([^\r\n]+)/m);
+                        if (!vm || !/\bcore\b/i.test(vm[1])) {
+                            err(`${relFile} must use GLSL core profile (#version 330 core), found "${vm ? vm[1].trim() : 'none'}"`, relFile, null);
+                        }
                     }
                 }
             }
@@ -170,6 +223,11 @@ export function runValidation(options = {}) {
             const refWrappers = fs.readdirSync(refDir).filter((f) => isWorldWrapperFile(f, extraExts)).sort();
             refWrapperCount = refWrappers.length;
             const refSet = new Set(refWrappers);
+            // Pre-normalize reference wrappers ONCE instead of re-reading 7x per scan
+            const refNormMap = new Map();
+            for (const f of refWrappers) {
+                refNormMap.set(f, readCached(path.join(refDir, f)).replace(/\r\n/g, '\n'));
+            }
 
             for (const w of worldDirs) {
                 if (w === refWorld) continue;
@@ -181,8 +239,8 @@ export function runValidation(options = {}) {
                     if (!wSet.has(f)) {
                         err(`${w}/ is missing wrapper ${f} (present in ${refWorld}/)`, `shaders/${w}/${f}`, null);
                     } else {
-                        const a = fs.readFileSync(path.join(refDir, f), 'utf8').replace(/\r\n/g, '\n');
-                        const b = fs.readFileSync(path.join(wDir, f), 'utf8').replace(/\r\n/g, '\n');
+                        const a = refNormMap.get(f);
+                        const b = readCached(path.join(wDir, f)).replace(/\r\n/g, '\n');
                         if (a !== b) {
                             if (a.trimEnd() === b.trimEnd()) {
                                 warn(`${w}/${f} differs from ${refWorld}/${f} (trailing newline only)`, `shaders/${w}/${f}`, null);
@@ -228,8 +286,8 @@ export function runValidation(options = {}) {
         beginSection('dimOptions', '3. Per-Dimension Option Parity');
         const resolverPath = path.join(SHADERS, 'lib/dimension/worldResolver.glsl');
         let optionCount = 0;
-        if (fs.existsSync(resolverPath)) {
-            const resolverText = fs.readFileSync(resolverPath, 'utf8');
+        if (existsCached(resolverPath)) {
+            const resolverText = readCached(resolverPath);
             const resolverSuffixes = [...resolverText.matchAll(/^#define\s+WORLD_([A-Z0-9_]+)\s+W_SYM\(_([A-Z0-9_]+)\)/gm)]
                 .map((m) => m[2]);
             const resolverSet = new Set(resolverSuffixes);
@@ -238,11 +296,11 @@ export function runValidation(options = {}) {
             const worldPrefixes = new Map();
             for (const w of worldDirs) {
                 const wgPath = path.join(SHADERS, w, 'world.glsl');
-                if (!fs.existsSync(wgPath)) {
+                if (!existsCached(wgPath)) {
                     err(`${w}/world.glsl is missing`, `shaders/${w}/world.glsl`, null);
                     continue;
                 }
-                const text = fs.readFileSync(wgPath, 'utf8');
+                const text = readCached(wgPath);
                 const idMatch = text.match(/^#define\s+WORLD_ID\s+(-?\d+)/m);
                 const prefMatch = text.match(/^#define\s+WORLD_PREFIX\s+([A-Za-z0-9_]+)/m);
                 if (!idMatch) err(`${w}/world.glsl missing WORLD_ID`, `shaders/${w}/world.glsl`, null);
@@ -277,8 +335,8 @@ export function runValidation(options = {}) {
         function parsePropertiesIds(propPath, kind, maxId) {
             const ids = new Map();
             const seenTokens = new Map();
-            if (!fs.existsSync(propPath)) return ids;
-            const raw = fs.readFileSync(propPath, 'utf8');
+            if (!existsCached(propPath)) return ids;
+            const raw = readCached(propPath);
             // Guard: Iris .properties preprocessor does not support #elif / #else if and requires balanced #if/#endif
             if (/^\s*#\s*(?:elif|else\s+if)\b/m.test(raw)) {
                 err(`${rel(propPath)} uses unsupported #elif/#else if directive`, rel(propPath), null);
@@ -320,14 +378,18 @@ export function runValidation(options = {}) {
         }
 
         for (const file of shaderFiles) {
-            const text = fs.readFileSync(file, 'utf8');
-            for (const m of text.matchAll(/\b(?:blockId|blockEntityId)\s*(?:==|!=)\s*(\d{4,5})\b/g)) {
-                const id = Number(m[1]);
-                if (blockIds.size > 0 && !blockIds.has(id)) err(`${rel(file)} references undefined block ID ${id}`, rel(file), null);
+            const text = readCached(file);
+            if (text.includes('blockId') || text.includes('blockEntityId')) {
+                for (const m of text.matchAll(/\b(?:blockId|blockEntityId)\s*(?:==|!=)\s*(\d{4,5})\b/g)) {
+                    const id = Number(m[1]);
+                    if (blockIds.size > 0 && !blockIds.has(id)) err(`${rel(file)} references undefined block ID ${id}`, rel(file), null);
+                }
             }
-            for (const m of text.matchAll(/\bentityId\s*(?:==|!=)\s*(\d{4,5})\b/g)) {
-                const id = Number(m[1]);
-                if (entityIds.size > 0 && !entityIds.has(id)) err(`${rel(file)} references undefined entity ID ${id}`, rel(file), null);
+            if (text.includes('entityId')) {
+                for (const m of text.matchAll(/\bentityId\s*(?:==|!=)\s*(\d{4,5})\b/g)) {
+                    const id = Number(m[1]);
+                    if (entityIds.size > 0 && !entityIds.has(id)) err(`${rel(file)} references undefined entity ID ${id}`, rel(file), null);
+                }
             }
         }
         endSection(`Checked ${blockIds.size} block IDs and ${entityIds.size} entity IDs (unique, no cross-file overlap, no tags in complex IDs).`);
@@ -337,7 +399,7 @@ export function runValidation(options = {}) {
         if (isEnabled('contracts')) {
         beginSection('contracts', '5. Pipeline & Buffer Contracts');
         const finalPath = path.join(SHADERS, 'main/final.glsl');
-        const finalText = fs.existsSync(finalPath) ? fs.readFileSync(finalPath, 'utf8') : '';
+        const finalText = existsCached(finalPath) ? readCached(finalPath) : '';
 
         if (/^\s*size\.buffer\.colortex0\s*=/m.test(propsText)) {
             err('shaders.properties resizes colortex0 (breaks depth on macOS!)', 'shaders/shaders.properties', null);
@@ -437,8 +499,8 @@ export function runValidation(options = {}) {
         const langKeys = new Set();
         const profileOpts = new Set();
 
-        if (fs.existsSync(langPath)) {
-            const langText = fs.readFileSync(langPath, 'utf8');
+        if (existsCached(langPath)) {
+            const langText = readCached(langPath);
             const profileSection = propsText.match(/## Profiles[\s\S]*?(?=## Main shader settings screen)/)?.[0] ?? '';
             for (const m of profileSection.matchAll(/(?<![A-Za-z0-9_.])!?([A-Za-z_][A-Za-z0-9_]*)(?::[^\s\\]+)?/g)) {
                 const tok = m[1];
@@ -533,7 +595,7 @@ export function runValidation(options = {}) {
         ].filter((p) => fs.existsSync(p));
 
         function getAnchors(filePath) {
-            const stripped = fs.readFileSync(filePath, 'utf8').replace(/```[\s\S]*?```/g, '');
+            const stripped = readCached(filePath).replace(/```[\s\S]*?```/g, '');
             const anchors = new Set();
             const counts = new Map();
             for (const line of stripped.split(/\r?\n/)) {
@@ -549,7 +611,7 @@ export function runValidation(options = {}) {
 
         const anchorCache = new Map();
         for (const f of docFiles) {
-            const text = fs.readFileSync(f, 'utf8');
+            const text = readCached(f);
             if (/[\r\n]$/.test(text)) warn(`${rel(f)} has a trailing newline at EOF`, rel(f), null);
             if (f.includes(`${path.sep}.docs${path.sep}`)) {
                 if (!/\*\*Scope\*\*:/.test(text) || !/\*\*Related Docs\*\*:/.test(text) || !/^## Contents\r?$/m.test(text)) {
@@ -562,7 +624,7 @@ export function runValidation(options = {}) {
                 if (/^(https?:\/\/|mailto:)/.test(target)) continue;
                 const [relPart, anc] = target.split('#', 2);
                 const dest = relPart ? path.resolve(path.dirname(f), relPart) : f;
-                if (!fs.existsSync(dest)) {
+                if (!existsCached(dest)) {
                     err(`${rel(f)} broken link -> ${target}`, rel(f), null);
                     continue;
                 }
@@ -576,11 +638,11 @@ export function runValidation(options = {}) {
         }
 
         const svgPath = path.join(ROOT, '.docs/assets/buffer-main-bus.svg');
-        if (fs.existsSync(docsDir)) {
-            if (!fs.existsSync(svgPath)) {
+        if (existsCached(docsDir)) {
+            if (!existsCached(svgPath)) {
                 err('Missing .docs/assets/buffer-main-bus.svg', '.docs/assets/buffer-main-bus.svg', null);
             } else {
-                const svgText = fs.readFileSync(svgPath, 'utf8');
+                const svgText = readCached(svgPath);
                 if (/[\r\n]$/.test(svgText)) warn('.docs/assets/buffer-main-bus.svg has a trailing newline at EOF', '.docs/assets/buffer-main-bus.svg', null);
                 if (!/^<svg\b[^>]*viewBox="[^"]+"/.test(svgText.trim()) || !/<\/svg>\s*$/.test(svgText.trim())) {
                     err('.docs/assets/buffer-main-bus.svg is missing valid <svg viewBox="..."> ... </svg> root', '.docs/assets/buffer-main-bus.svg', null);

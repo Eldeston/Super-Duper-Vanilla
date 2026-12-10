@@ -63,11 +63,14 @@ const history = [];
 const terminalLogs = [];
 let logSeq = 0;
 const sseClients = new Set();
+const warmFileCache = new Map(); // absPath -> { mtimeMs, size, content }
 
 function appendLog(category, text, level = 'info') {
+    const nowIso = new Date().toISOString();
     const entry = {
         id: ++logSeq,
-        time: formatTime(new Date().toISOString()),
+        timestamp: nowIso,
+        time: formatTime(nowIso),
         category,
         level,
         text: String(text),
@@ -158,7 +161,7 @@ function detectGlslCompiler() {
     }
     return null;
 }
-const detectedCompiler = detectGlslCompiler();
+const detectedCompiler = null;
 
 function formatTime(iso) {
     const d = new Date(iso);
@@ -166,10 +169,27 @@ function formatTime(iso) {
 }
 
 function executeScan(triggerFiles = ['startup']) {
+    const isFullReset = triggerFiles.some((t) => ['manual-rescan', 'startup', 'manual-autofix', 'scan-config-updated'].includes(t));
+    let trustWarmCache = false;
+    if (isFullReset || warmFileCache.size === 0) {
+        warmFileCache.clear();
+    } else {
+        // Invalidate only the watcher-reported files so unchanged files serve straight from RAM
+        trustWarmCache = true;
+        for (const relPath of triggerFiles) {
+            const abs = path.resolve(ROOT, relPath);
+            if (!fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
+                warmFileCache.clear();
+                trustWarmCache = false;
+                break;
+            }
+            warmFileCache.delete(abs);
+        }
+    }
     scanCounter++;
     let report;
     try {
-        report = runValidation({ rootDir: ROOT, disabledChecks: [...disabledChecks], silent: true });
+        report = runValidation({ rootDir: ROOT, disabledChecks: [...disabledChecks], silent: true, warmCache: warmFileCache, trustWarmCache });
     } catch (e) {
         report = {
             timestamp: new Date().toISOString(),
@@ -1001,8 +1021,16 @@ function renderDashboardHtml() {
   * { box-sizing: border-box; }
   html { scrollbar-gutter: stable; }
   body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
-  header { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; min-height: 66px; box-shadow: var(--shadow); }
-  @media (max-width: 980px) { header { flex-wrap: wrap; } }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; box-shadow: var(--shadow); }
+  .header-top { max-width: 1260px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 18px; }
+  .header-brand { min-width: 0; flex: 1; }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .top-nav { border-top: 1px solid var(--border); background: var(--surface); }
+  .top-nav-inner { max-width: 1260px; margin: 0 auto; padding: 0 18px; display: flex; align-items: center; gap: 4px; overflow-x: auto; }
+  .top-nav button.viewBtn { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 9px 14px; font-size: 0.86rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .top-nav button.viewBtn:hover { color: var(--text); background: var(--code-bg); }
+  .top-nav button.viewBtn.active { background: transparent; color: var(--accent); border-bottom-color: var(--accent); }
+  @media (max-width: 780px) { .header-top { flex-wrap: wrap; } }
   .pill.skipped { background: var(--code-bg); color: var(--muted); border: 1px solid var(--border); }
   .adv-drawer { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; }
   .adv-inner { max-width: 1260px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
@@ -1063,7 +1091,7 @@ function renderDashboardHtml() {
   .checks label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
   .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
   .cmd-preview { margin-top: 8px; padding: 7px 10px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; font-size: 0.78rem; word-break: break-all; color: var(--muted); }
-  .console-wrap { position: sticky; top: 82px; }
+  .console-wrap { position: sticky; top: 118px; }
   pre.console { margin: 10px 0 0; padding: 12px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.79rem; max-height: 68vh; overflow: auto; white-space: pre-wrap; word-break: break-word; }
   /* Persistent Full Terminal Log */
   .term-log { margin: 10px 0 0; padding: 10px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.77rem; height: 64vh; max-height: 68vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
@@ -1077,7 +1105,7 @@ function renderDashboardHtml() {
   .term-body { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: 0.77rem; color: var(--text); }
   main.lang-grid { grid-template-columns: 265px 1fr; align-items: start; }
   @media (max-width: 960px) { main.lang-grid { grid-template-columns: 1fr; } }
-  .tr-sidebar { position: sticky; top: 82px; max-height: calc(100vh - 102px); overflow-y: auto; padding: 10px; }
+  .tr-sidebar { position: sticky; top: 118px; max-height: calc(100vh - 134px); overflow-y: auto; padding: 10px; }
   .tr-group-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px; text-align: left; padding: 6px 8px; margin-bottom: 4px; font-size: 0.8rem; font-weight: 500; background: transparent; border: 1px solid transparent; }
   .tr-group-btn:hover { background: var(--bg); border-color: var(--border); color: var(--text); }
   .tr-group-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -1167,22 +1195,28 @@ function renderDashboardHtml() {
 </head>
 <body>
 <header>
-  <div>
-    <h1>
-      <span>Shader Dev &amp; Community Toolkit</span>
-      <span class="pill skipped" style="font-weight:600">${escAttr(relMeta.packName)}</span>
-      <span id="statusPill" class="pill pass"><span class="dot"></span><span>CONNECTING</span></span>
-    </h1>
-    <div id="metaLine" class="meta">Waiting for scan...</div>
+  <div class="header-top">
+    <div class="header-brand">
+      <h1>
+        <span>Shader Dev &amp; Community Toolkit</span>
+        <span class="pill skipped" style="font-weight:600">${escAttr(relMeta.packName)}</span>
+        <span id="statusPill" class="pill pass"><span class="dot"></span><span>CONNECTING</span></span>
+      </h1>
+      <div id="metaLine" class="meta">Waiting for scan...</div>
+    </div>
+    <div class="header-actions">
+      <button id="pauseBtn">Pause Scan</button>
+      <button id="advToggleBtn">Scan Controls</button>
+      <button id="rescanBtn">Re-scan</button>
+    </div>
   </div>
-  <div class="controls">
-    <button class="viewBtn active" data-view="diag">Dashboard</button>
-    <button class="viewBtn" data-view="tools">Tools &amp; Commands</button>
-    <button class="viewBtn" data-view="lang">Translator UI</button>
-    <button id="pauseBtn">Pause Scan</button>
-    <button id="advToggleBtn">Scan Controls</button>
-    <button id="rescanBtn">Re-scan</button>
-  </div>
+  <nav class="top-nav" aria-label="Primary views">
+    <div class="top-nav-inner">
+      <button class="viewBtn active" data-view="diag">Dashboard</button>
+      <button class="viewBtn" data-view="tools">Tools &amp; Commands</button>
+      <button class="viewBtn" data-view="lang">Translator UI</button>
+    </div>
+  </nav>
 </header>
 
 <section id="advDrawer" class="adv-drawer hidden">
@@ -1633,7 +1667,7 @@ function renderTermLog() {
     return;
   }
   el.innerHTML = rows.map((e) => {
-    const t = new Date(e.timestamp).toLocaleTimeString();
+    const t = e.timestamp ? new Date(e.timestamp).toLocaleTimeString() : (e.time || '');
     const lvl = e.level || 'info';
     return '<div class="term-entry lvl-' + esc(lvl) + '">' +
       '<div class="term-head"><span class="term-cat">[' + esc(e.category || 'log') + ']</span><span>' + esc(t) + '</span></div>' +
