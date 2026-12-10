@@ -89,6 +89,7 @@ Render scene geometry from the light source's perspective to generate the shadow
 | `shadow_water` | Water surfaces | Off | Complex | Water animation, caustics, colored shadows |
 | `shadow_lightning` | Lightning bolts | Off | Disabled | Always moved off screen and discarded |
 | `physics_ocean_shadow` | Physics Mod ocean | Off | Complex | Ocean displacement, caustics, colored shadows (Physics Mod only) |
+| `clrwl_shadow`, `clrwl_shadow_translucent` | Colorwheel / Flywheel geometry | Off / Transparent | Basic | Flywheel geometry in shadows, including colored shadows and OIT (Colorwheel only) |
 
 All shadow programs are moved off screen and discarded when `WORLD_LIGHT` is `0` or `SHADOW_MAPPING` is not defined. Alpha testing in shadow programs is done manually with `ALPHA_THRESHOLD` (`0.1`) instead of the pack's alpha-test properties.
 
@@ -129,18 +130,17 @@ Programs using the full material and lighting path where supported:
 | Program | Input | Blend | PBR | Key features |
 |---|---|---|---|---|
 | `gbuffers_terrain` | Terrain mesh | Off | Full | TAA jitter, wave animation, lava and sculk noise, POM, curvature; Dimensional Doors fabric blocks bypass shading |
-| `gbuffers_entities` | Entity meshes | Transparent | Full | Material shading, subsurface scattering, entity color tint, nametag alpha, curvature (no TAA jitter) |
-| `gbuffers_hand` | Player hand | Transparent | Full | TAA jitter, parallax and material shading (no curvature) |
+| `gbuffers_entities` | Entity meshes | Transparent | Full | Material shading, subsurface scattering, entity color tint, nametag alpha, inline glint (`IRIS_INLINE_GLINT`), curvature (no TAA jitter) |
+| `gbuffers_hand` | Player hand | Transparent | Full | TAA jitter, parallax and material shading, inline glint (`IRIS_INLINE_GLINT`) (no curvature) |
 | `gbuffers_block` | Block entities | Transparent | Full | TAA jitter, material and emission data, End portal and Dimensional Doors portal, curvature |
 | `gbuffers_water` | Water surface | Transparent | Full | TAA jitter, refraction-style depth effects, caustics, water noise, normals, absorption and foam, Nether portal edge, curvature |
 | `physics_ocean` | Physics Mod ocean | Transparent | Full | Ocean displacement, foam, water absorption |
-| `dh_terrain` | Distant Horizons terrain | Off | Simplified | Noise-varied albedo, lava, illuminated blocks, leaves subsurface, simplified LOD shading |
+| `dh_terrain` | Distant Horizons terrain | Off | Simplified | Optional DH textures (`DISTANT_HORIZONS_TEXTURES`) or noise-varied albedo, lava, illuminated blocks, leaves and snow subsurface, simplified LOD shading |
 | `dh_water` | Distant Horizons water | Transparent | Simplified | Water normals, absorption and foam, discards where real geometry exists, simplified LOD shading |
 | `voxy_opaque` | Voxy terrain | Off | Simplified | Material IDs from `customId`, lava, leaves subsurface, simplified LOD shading |
 | `voxy_translucent` | Voxy water | Transparent | Simplified | Water normals, absorption and foam, discards where real geometry exists |
 | `clrwl_gbuffers` | Colorwheel opaque geometry | Off | Full | Block-entity style shading, albedo, cutout and tint supplied by Colorwheel |
 | `clrwl_gbuffers_translucent` | Colorwheel translucent geometry | Transparent | Full | Order-independent transparency; only scene color blends, other targets use frontmost |
-| `clrwl_shadow`, `clrwl_shadow_translucent` | Colorwheel shadow pass | Off / Transparent | n/a | Flywheel geometry in shadows, including colored shadows |
 
 #### Basic Shading Programs (Simplified PBR)
 
@@ -161,12 +161,12 @@ Programs with specialized or minimal material shading:
 | Program | Input | Blend | Features |
 |---|---|---|---|
 | `gbuffers_damagedblock` | Block damage overlay | Default | Texture output only |
-| `gbuffers_armor_glint` | Enchantment glint | Additive | Squared glint pattern, curvature |
+| `gbuffers_armor_glint` | Enchantment glint | Additive | Squared glint pattern, hand bobbing/TAA jitter, curvature |
 | `gbuffers_beaconbeam` | Beacon beam | Default | Emissive beam color, TAA jitter, curvature |
-| `gbuffers_spidereyes` | Spider eyes and other glowing eyes | Additive | Emissive color from texture luminance |
+| `gbuffers_spidereyes` | Spider eyes and other glowing eyes | Additive | Linearized texture × vertex color and alpha, depth bias, hand bobbing/TAA jitter, curvature |
 | `gbuffers_clouds` | Vanilla clouds | Off | Only active when `CLOUD_TYPE` is `0`; gradient shading |
 | `gbuffers_weather` | Rain and snow | Default | Sky and lightmap diffuse, wave animation; discarded when `WORLD_WEATHER` is `0` |
-| `gbuffers_lightning` | Lightning | Additive | Lightning bolt color (`entityId` `10129`) and emissive color |
+| `gbuffers_lightning` | Lightning | Additive | Near-achromatic vertex color gets lightning bolt tint; other colors use linearized `vertexColor * EMISSIVE_INTENSITY`; curvature |
 | `gbuffers_skytextured` | Skybox, sun and moon | Additive | Vanilla sun and moon only when `SUN_MOON_TYPE` is `2`; skybox brightness |
 | `gbuffers_skybasic` | Basic sky | Off | Disabled (moved off screen, discards) |
 
@@ -177,6 +177,7 @@ The programs are grouped by when they run, following the original project catego
 ```
 1. BEFORE DEFERRED (solid, written with mask 0 or no material mask)
    ├─ gbuffers_terrain
+   ├─ clrwl_gbuffers
    ├─ dh_terrain
    ├─ dh_generic
    ├─ voxy_opaque
@@ -196,6 +197,7 @@ The programs are grouped by when they run, following the original project catego
 
 3. BEFORE COMPOSITE (translucent and special)
    ├─ gbuffers_water
+   ├─ clrwl_gbuffers_translucent
    ├─ dh_water
    ├─ voxy_translucent
    ├─ physics_ocean
@@ -246,7 +248,7 @@ There are fifteen composite programs: `composite` (slot 0) and `composite1` to `
 
 | Program | Enabled when |
 |---|---|
-| `composite`, `composite1`, `composite3`, `composite13`, `composite14` | Always |
+| `composite`, `composite1`, `composite3`, `composite14` | Always |
 | `composite2` | `VOLUMETRIC_LIGHTING` and `SHADOW_MAPPING` |
 | `composite4` | `ANTI_ALIASING >= 2`, or `PREVIOUS_FRAME` with `SSR` or `SSGI` |
 | `composite5` | `ANTI_ALIASING` is `1` or `3` |
@@ -254,10 +256,11 @@ There are fifteen composite programs: `composite` (slot 0) and `composite1` to `
 | `composite7` | `DOF` |
 | `composite8`, `composite9`, `composite10` | `BLOOM` |
 | `composite11`, `composite12` | `LENS_FLARE` or `BLOOM` |
+| `composite13` | `AUTO_EXPOSURE` |
 
-`composite13` is always scheduled but only does work when `AUTO_EXPOSURE` is enabled. `composite1` and `composite3` return early when `VOLUMETRIC_LIGHTING_STRENGTH` is `0` or the player is in lava.
+`composite1` and `composite3` return early when `VOLUMETRIC_LIGHTING_STRENGTH` is `0` or the player is in lava.
 
-When `VOLUMETRIC_LIGHTING` or `SHADOW_MAPPING` is off, `composite1` writes a cheap height-faded value instead of a shadow-map ray march, and `composite3` uses a fog-based light color. Set the strength to `0` to remove volumetrics fully.
+When `VOLUMETRIC_LIGHTING` or `SHADOW_MAPPING` is off, `composite1` writes a cheap height-faded value instead of a shadow-map ray march, and `composite3` scales the directional light by squared skylight out of water (or `toLinear(fogColor)` when underwater). Set the strength to `0` to remove volumetrics fully.
 
 ### Composite Program Data Flow
 
@@ -348,8 +351,11 @@ OptiFine maintenance ended with SDV 1.3.7; these entries are historical and are 
 ```
 shaders/
 ├── block.properties            # Block IDs
+├── clrwl_shadow_distort.csh    # Colorwheel shadow distortion helper
+├── colorwheel.properties       # Colorwheel / Flywheel OIT and shadow configuration
 ├── dimension.properties        # Dimension to world folder mapping
 ├── entity.properties           # Entity IDs
+├── realtime.properties         # Placeholder for future realtime uniforms
 ├── shaders.properties          # Menu, profiles, program enables, buffer sizes, uniforms
 ├── lang/                       # Language files (en_US.lang is the main file)
 ├── lib/                        # Shared GLSL libraries
@@ -367,7 +373,7 @@ shaders/
 │   └── settings.glsl           # Shared settings
 ├── main/                       # Shared program implementations (.glsl)
 │   ├── gbuffers/               # Geometry program implementations
-│   ├── modded/                 # Distant Horizons, Voxy, and Physics Mod programs
+│   ├── modded/                 # Colorwheel, Distant Horizons, Voxy, and Physics Mod programs
 │   ├── shadow/                 # Shadow program implementations
 │   ├── composite.glsl          # Composite 0
 │   ├── composite1.glsl         # ... through composite14.glsl

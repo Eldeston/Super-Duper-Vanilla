@@ -83,11 +83,11 @@ The main settings screen provides Potato, Low, Medium (Default), High, and Ultra
 
 | Profile | Notable assignments |
 |---|---|
-| Potato | Vanilla clouds, FXAA, PBR mode 0, no shadows, SSAO, SSR, bloom, volumetrics, or sharpening |
+| Potato | Vanilla clouds, FXAA, PBR mode 0, shadow distance 128, no shadows, SSAO, SSR, bloom, volumetrics, or sharpening |
 | Low | Voxel clouds, PBR mode 1, shadows at 512, SSR and bloom on, 8 ray steps, caustics off |
 | Medium (Default) | TAA, shadows at 1024, shadow color and filter, SSAO, rough reflections, previous-frame data, volumetrics, 16 ray steps, underwater caustics |
 | High | Shadows at 2048, 32 ray steps, PBR mode 2 |
-| Ultra | Shadows at 4096, 64 ray steps, sharpening, full caustics |
+| Ultra | Shadows at 4096, shadow distance 256, 64 ray steps, sharpening, full caustics |
 
 The full definitions live in `shaders/shaders.properties`; [SETTINGS.md](.docs/SETTINGS.md) lists them in detail.
 
@@ -214,7 +214,7 @@ Profiles are practical starting points, not guaranteed FPS targets.
 - **Mod compatibility**: open a repository issue with a link to the mod page; code contributions should follow [CONTRIBUTION.md](CONTRIBUTION.md).
 - **Mod support**: the full list of supported mods and their feature coverage is in [MODS.md](.docs/MODS.md).
 - **Known mod issues**: Ad Astra and AstroCraft are incompatible because their dimension effects misalign the celestial bodies with the shader's. Nuit has visual issues. All are low priority.
-- **Translations**: the main language file is `en_US.lang` (format v1.1.4). Other `.lang` files must update to match; see [CONTRIBUTION.md](CONTRIBUTION.md) and [TRANSLATORS.md](TRANSLATORS.md).
+- **Translations**: the main language file is `en_US.lang` (format v1.1.6). Other `.lang` files must update to match; see [CONTRIBUTION.md](CONTRIBUTION.md) and [TRANSLATORS.md](TRANSLATORS.md).
 - **Open work**: see [TODO.md](TODO.md).
 
 ## References

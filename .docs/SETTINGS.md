@@ -24,7 +24,6 @@ A reference for the settings available in Super Duper Vanilla (SDV), using the e
 - **UI label** is the localized option name shown in the shader menu.
 - **Setting** is the macro or constant identifier used by the shader.
 - Toggle states are noted as **On** or **Off**. Defaults and numeric ranges of menu settings are not repeated here, because the shader menu shows them and they are meant to be tuned. Options with fixed choices list what each value does. Only settings that are not exposed in the menu list their values, under [Developers](#developers).
-- World-specific settings and non-menu implementation constants are separated into [Developers](#developers); they are not player-facing options unless explicitly listed on a menu page.
 - Per-dimension options are player-facing and are documented in [DIMENSION.md](DIMENSION.md); the [Configuration](#configuration) section shows where they sit in the menu. Non-menu implementation constants are separated into [Developers](#developers).
 
 ## Profiles
@@ -33,11 +32,11 @@ The profile names displayed by the menu are **Potato**, **Low**, **Medium (Defau
 
 | UI label | ID | Added or changed assignments |
 |---|---|---|
-| Potato | `POTATO` | Sets `CLOUD_TYPE:0`, `ANTI_ALIASING:1`, `PBR_MODE:0`; disables volumetrics, shadows, shadow color/filter, SSAO, rough reflections, previous-frame data, SSR, bloom, and sharpening |
+| Potato | `POTATO` | Sets `CLOUD_TYPE:0`, `ANTI_ALIASING:1`, `PBR_MODE:0`, `shadowDistance:128.0`; disables volumetrics, shadows, shadow color/filter, SSAO, rough reflections, previous-frame data, SSR, bloom, and sharpening |
 | Low | `LOW` | From Potato: `CLOUD_TYPE:1`, `PBR_MODE:1`, enables shadows/SSR/bloom, `RAYTRACER_STEPS:8`, `RAYTRACER_BISTEPS:2`, `shadowMapResolution:512`, `UNDERWATER_CAUSTICS:0` |
 | Medium (Default) | `MEDIUM` | From Low: enables volumetrics, shadow color/filter, rough reflections, SSAO, previous-frame data; sets AA to TAA, ray steps `16`, refinement `4`, shadow resolution `1024`, caustics `1` |
 | High | `HIGH` | From Medium: ray steps `32`, shadow resolution `2048`, `PBR_MODE:2` |
-| Ultra | `ULTRA` | From High: ray steps `64`, sharpening enabled, shadow resolution `4096`, caustics `2` |
+| Ultra | `ULTRA` | From High: ray steps `64`, sharpening enabled, shadow resolution `4096`, shadow distance `256.0`, caustics `2` |
 
 These are profile assignments, not a second set of base defaults. The complete definitions remain in `shaders/shaders.properties`. No profile selects LabPBR (`PBR_MODE:3`); it must be chosen manually.
 
@@ -148,7 +147,7 @@ These are shader-menu values backed by `shaders/lib/lighting/shdSampleVar.glsl`.
 | Double layered clouds | `DOUBLE_LAYERED_CLOUDS` | Adds a second voxel cloud layer; may use up performance |
 | Dynamic clouds | `DYNAMIC_CLOUDS` | Weather-responsive, fading voxel clouds |
 | Fade speed | `FADE_SPEED` | Cloud fade speed. |
-| 2nd cloud height | `SECOND_CLOUD_HEIGHT` | 2nd layer cloud height, if double vanilla clouds is on. |
+| 2nd cloud height | `SECOND_CLOUD_HEIGHT` | Height of the 2nd cloud layer; only used when Double layered clouds is On |
 | Cloud thickness | `CLOUD_THICKNESS` | Thickness of voxel clouds in blocks |
 
 ## World

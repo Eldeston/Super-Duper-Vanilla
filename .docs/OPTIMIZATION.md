@@ -69,13 +69,15 @@ Guidelines drawn from these choices:
 ```glsl
 // Disable to save performance
 const bool shadowcolor0Clear = false;
-const bool colortex4Clear = false;
 const bool colortex2Clear = false;
+
+// Needed for temporal filtering
+const bool colortex4Clear = false;
 ```
 
 `colortex5`, `colortex6`, and `colortex7` are also not cleared because they hold history. `colortex0` and `colortex1` keep their clears to prevent artifacts; do not disable the clears of the main HDR scene and normals.
 
-- **Enable mipmaps only where a pass samples them.** A buffer must be declared mipmapped by force before `textureLod` can use its mip levels (`colortex0MipmapEnabled` in `composite7` and `composite8`). Mip generation has a cost, so do not declare it for buffers that do not need it.
+- **Enable mipmaps only where a pass samples them.** A buffer must be declared mipmapped by force before `textureLod` can use its mip levels (`colortex0MipmapEnabled` in `composite5`, `composite7`, and `composite8`). Mip generation has a cost, so do not declare it for buffers that do not need it.
 
 **Nominal VRAM.** Per full-resolution pixel the color targets total about 22.75 bytes: `6 + 4 + 3 + 4 + 4` for the five full-size targets, plus `(4 + 3) × 0.25` for the two half-size targets. At 1920 × 1080 that is roughly 45 MiB. This excludes depth textures, the mip chain on `colortex4`, driver padding of three-channel formats, and shadow maps, so treat it as a lower bound. Resolution scales every full-size target; render scale changes therefore have a large effect.
 
@@ -109,9 +111,10 @@ These settings in `shaders.properties` remove fixed-function and CPU-side work:
 | `blend.<program>.colortex1`/`2`/`3` | Blending is disabled per buffer on translucent programs, so normals, albedo, and material data are written directly instead of being blended |
 | `alphaTest.*` | Alpha testing is disabled for all programs; programs test `ALPHA_THRESHOLD` manually and `discard` |
 | `rain.depth = false` | Rain does not write depth |
+| `beacon.beam.depth = true` | Beacon beams write depth |
 | `sky`, `stars` = `false`, `sun`, `moon` | Vanilla sky geometry is not rendered unless the vanilla sun and moon are selected |
 | `dhClouds = off`, `dhShadow.enabled = false` | Distant Horizons clouds and shadows are not rendered |
-| `shadowBlockEntities`, `shadowEntities` | Set to `false` when the corresponding setting is off |
+| `shadowBlockEntities`, `shadowEntities`, `shadowPlayer` | `shadowBlockEntities` / `shadowEntities` are set to `false` when the corresponding setting is off; `shadowPlayer = true` keeps player shadows when entity shadows are off |
 
 The per-buffer blending lines look like this:
 
@@ -330,7 +333,7 @@ Neighboring pixels run together, so a branch only costs extra when they disagree
 - **Compile-time `#if` for settings; arithmetic for per-pixel data.** For example, the block light multiplier uses a comparison cast to float instead of a branch:
 
 ```glsl
-(1.0 + float(material.emissive == 0.0) * 0.5)
+(1.0 + float(material.emissive == 0.0) * 0.25)
 ```
 
 - **Replace comparisons that select an axis or a side with `step`, `equal`, `min`, `max`, and `mix`.** The voxel cloud DDA picks the stepping axis without a branch:

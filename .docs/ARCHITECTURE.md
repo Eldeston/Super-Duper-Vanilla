@@ -244,12 +244,13 @@ Pack-wide behavior is configured in `shaders/shaders.properties`, not in the sha
 | `vignette`, `oldLighting`, `underwaterOverlay` | `false` | Vanilla effects are disabled |
 | `separateAo` | `true` | Vanilla AO is passed through vertex alpha |
 | `rain.depth` | `false` | Rain does not write depth |
+| `beacon.beam.depth` | `true` | Beacon beams write depth |
 | `particles.ordering` | `after` | Particles render after deferred (Iris) |
 | `separateEntityDraws` | `true` | Entities are drawn separately (Iris) |
 | `sky`, `stars` | `false` | Vanilla sky and stars are disabled; the shader renders its own |
 | `sun`, `moon` | `false` unless `SUN_MOON_TYPE == 2` | Vanilla sun and moon only when selected |
 | `dhClouds`, `dhShadow.enabled` | `off`, `false` | Distant Horizons clouds and shadows are disabled |
-| `shadowBlockEntities`, `shadowEntities` | `false` when the matching setting is off | Entity shadow toggles |
+| `shadowBlockEntities`, `shadowEntities`, `shadowPlayer` | `shadowBlockEntities = false` / `shadowEntities = false` (with `shadowPlayer = true`) when the matching setting is off | Entity shadow toggles |
 | `blend.*` | Mostly `off` | Blending is disabled for performance except additive and translucent programs |
 | `alphaTest.*` | `off` | Alpha testing is done manually with `ALPHA_THRESHOLD` |
 

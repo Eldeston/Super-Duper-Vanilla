@@ -66,7 +66,7 @@ Both PBR files define a function named `getPBR`, and a program includes exactly 
 #endif
 ```
 
-Programs that include it: `gbuffers_terrain`, `gbuffers_block`, `gbuffers_hand`, `gbuffers_water`, and `gbuffers_entities`.
+Programs that include it: `gbuffers_terrain`, `gbuffers_block`, `gbuffers_hand`, `gbuffers_water`, `gbuffers_entities`, `clrwl_gbuffers`, and `clrwl_gbuffers_translucent`.
 
 ---
 
@@ -74,12 +74,12 @@ Programs that include it: `gbuffers_terrain`, `gbuffers_block`, `gbuffers_hand`,
 
 | `PBR_MODE` | Menu label | Behavior |
 |---|---|---|
-| `0` | OFF | Uses the integrated file (see [Known Mismatches](#known-mismatches)) |
+| `0` | OFF | Uses the integrated file with per-block and per-entity rules skipped (`#if PBR_MODE > 0`); only default rules run |
 | `1` | Basic PBR | Integrated PBR without rough reflections for stone, soil, and concrete families |
 | `2` | Integrated PBR | Basic PBR plus smoothness for stone, soil, concrete, and terracotta families, when `ROUGH_REFLECTIONS` is on |
 | `3` | Lab PBR 1.3 | Reads the resource pack's PBR textures through `labPBR.glsl` |
 
-Most per-block rules are inside `#if PBR_MODE <= 2`. A smaller set is outside it and applies to every integrated mode: default material values, vanilla AO, lava and fire emission, subsurface for foliage and corals, water, and the Nether portal. These are the "Default" IDs in `block.properties`.
+Most per-block and per-entity rules are inside `#if PBR_MODE > 0`. A smaller set is outside it and applies in every integrated mode (including `0`): default material values, vanilla AO, lava and fire emission, subsurface for foliage and corals, water, and the Nether portal. Potted fungus (`12102`) and potted torchflower (`12103`) sit in the `12100` block range in `block.properties` but are evaluated inside `#if PBR_MODE > 0`.
 
 ---
 
@@ -178,8 +178,8 @@ Common derived values inside `getPBR`: `albedoSum` (R+G+B), `albedoMax`, and `al
 |---|---|---|
 | `12100` | Nether and modded portals | `emissive = average albedo`, `smoothness 0.96` (water program) |
 | `12101` | Fire, soul fire, modded fires | `emissive 1.0` |
-| `12102` | Potted crimson and warped fungus | Fungus emission |
-| `12103` | Potted torchflower | Torchflower emission |
+| `12102` | Potted crimson and warped fungus | Fungus emission (`PBR_MODE > 0`) |
+| `12103` | Potted torchflower | Torchflower emission (`PBR_MODE > 0`) |
 | `12200` | Kelp, seagrass | `ss 1.0` |
 
 ### Emissive Blocks
@@ -189,7 +189,7 @@ Common derived values inside `getPBR`: `albedoSum` (R+G+B), `albedoMax`, and `al
 | `12300` | Froglights | `emissive = cubed(max(0, albedoSum * 4/3 - 3))`, `smoothness 0.9` |
 | `12301` | Shroomlight, sea lantern, glowstone, lamps | `emissive = saturate(albedoSum * 4/3 - 2)`, `smoothness 0.9` |
 | `12302` | Creaking heart | Emission from red and green against blue |
-| `12303` | Redstone block | `emissive = R * 0.25`, metallic, smooth by `sqrt(R)` |
+| `12303` | Redstone block | `emissive = R * 0.25`, metallic, `smoothness = 0.9 * fastSqrt(R)` |
 | `12304` | Raid den crystal (modded, `BLOCK` only) | `emissive = cubed(albedoMax) * 0.25`, `smoothness 0.9` |
 | `12305` | Amethyst blocks | Very steep luminance emission, `metallic 0.17` |
 | `12306` | Amethyst buds | Same as above with a quarter of the base emission |
@@ -209,8 +209,8 @@ All have `metallic 1.0`.
 
 | ID | Blocks | Rule |
 |---|---|---|
-| `12500` | Glass, panes, tinted glass | `sqrt(albedoMax) * 0.96` (water and block programs) |
-| `12501` | Diamond, emerald, lapis, and similar crystal blocks; obsidian | `metallic 0.17`, `sqrt(min(0.8, albedoSum))` |
+| `12500` | Glass, panes, tinted glass | `fastSqrt(albedoMax) * 0.81 + 0.15` (water and block programs) |
+| `12501` | Diamond, emerald, lapis, and similar crystal blocks; obsidian | `metallic 0.17`, `fastSqrt(min(0.8, albedoSum))` |
 | `12516` | Packed ice, blue ice | `ss = albedoMax`, `smoothness = average * 0.96` |
 | `12550` | Slime, honey | Translucent jelly: `ss`, smoothness from the average |
 | `12551` | Ice, frosted ice | `ss` and `smoothness = albedoMax * 0.96` |
@@ -236,9 +236,10 @@ Base blocks only get smoothness in *mode 2*. Ore variants overlay on top of thei
 | `12514` | Sulfur | `albedoMax * 0.6` |
 | `12515` | Cinnabar | `albedoMax * 0.6` |
 | `12517` | Snow | `ss` and smoothness (mode 2) from the average, scaled by `0.45` |
-| `12518` | Soil, sand, netherrack, moss | `sqrt(albedoMax) * 0.3` |
-| `12519` | Concrete, terracotta | `sqrt(average) * 0.15 + 0.3` |
-| `12520` | Cactus, bamboo, sponge, honeycomb | `ss = sqrt(albedoSum) / 3` |
+| `12518` | Soil, sand, netherrack, moss | `fastSqrt(albedoMax) * 0.3` |
+| `12519` | Concrete, terracotta | `fastSqrt(average) * 0.15 + 0.3` |
+| `12520` | Cactus, bamboo, sponge, honeycomb | `ss = fastSqrt(albedoSum) / 3` |
+| `12521` | Snowy grass blocks | Soil smoothness (mode 2); pixels with `albedoSum > 2.0` use snow `ss` and smoothness (mode 2) from `average * 0.45` |
 
 ### Ores
 
@@ -246,8 +247,8 @@ Ore overlays only increase smoothness (`max` against the host's value). Each is 
 
 | ID | Ores | Overlay |
 |---|---|---|
-| `12600` | Crystal ores (stone) | `oreCrystals`: `metallic 0.17`, smoothness from luminance |
-| `12601` | Nether quartz ore | `oreCrystalsNether` |
+| `12600` | Crystal ores (stone) | `oreCrystals`: `metallic 0.17`, `min(0.96, albedoSum * 0.5)` |
+| `12601` | Nether quartz ore | `oreCrystalsNether`: `metallic 0.17`, `min(0.93, albedoSum * 0.5)` |
 | `12602` | Crystal ores (deepslate) | `oreCrystals` |
 | `12700` | Metal ores (stone) | `oreMetals`: `metallic 1.0`, `max(R, G) * 0.96` |
 | `12701` | Nether gold ore | `oreMetalsNether` |
@@ -272,8 +273,8 @@ Ore overlays only increase smoothness (`max` against the host's value). Each is 
 | `13103` | Chorus flower (mature) | `ss` plus emission |
 | `13104` | Chorus flower (growing) | `ss` plus exponential emission |
 | `13107` | Chorus plant | `ss` only |
-| `13105` | Common sculk | `emissive = cubed(B)`, `smoothness 0.45` |
-| `13106` | Uncommon sculk | Same as common sculk |
+| `13105` | Common sculk | `emissive = cubed(B)`, `smoothness 0.45` (animated by `SCULK_NOISE` / `SCULK_BRIGHTNESS` in `gbuffers_terrain`) |
+| `13106` | Uncommon sculk | Same base rule in `integratedPBR.glsl` (no sculk noise pass in `gbuffers_terrain`) |
 | `13200` | Beacon | `exp(albedoSum * 8/3 - 8)` |
 | `13201` | End portal frame | Emission on the eye pixels |
 | `13300` | Crying obsidian | Crystal base plus `cubed(albedoMax)` emission |
@@ -314,7 +315,7 @@ Entity candidates that could get materials later, and notes on minecarts, are ke
 | `14000` | Dimdoors fabric | Unshaded pass |
 | `14002` | Dimdoors unravelled and ancient fabric | Unshaded pass |
 
-The unshaded pass in `gbuffers_terrain` reads the texture, applies `toLinear`, writes it straight to scene color, and writes zero normals. This keeps every face perfectly uniform, with no SSAO edge shadows and no specular variation.
+The unshaded pass in `gbuffers_terrain` reads the texture, applies `toLinear`, writes it straight to scene color, and writes zero normals. This keeps every face uniform with no SSAO edge shadows or specular variation on `11103` and `14000`; `14002` additionally applies directional face darkening (`0.333 + abs(N.y) * 0.667 + abs(N.z) * 0.333`).
 
 ---
 

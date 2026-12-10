@@ -16,7 +16,7 @@ Notes for pending features/bug fixes to be implemented categorized by importance
 * [ ] Refactor uniform usage and remove unecessary ones (medium priority)
 * [ ] Format the goodness knows how much nesting I used in my code because BROTHA EWWHH (maximum priority)
 
-* [ ] Evaluate a cheaper shadow distortion shape, smoothMax uses tanh per fragment and per volumetric step (low priority, affects shadow quality)
+* [ ] Evaluate a cheaper shadow distortion shape, `smoothMax` uses `exp2` per fragment and per volumetric step (low priority, affects shadow quality)
 
 * [ ] Add Vivecraft support (medium priority)
 * [ ] Add Aether intensity option (low priority)
@@ -51,7 +51,7 @@ Notes for pending features/bug fixes to be implemented categorized by importance
 * [x] Fix missing vanilla fog mode implementations
 * [x] Consider early linear color conversion to improve day cycle transition
 * [x] Make aether available in no light environments by using fog instead (through vanilla or custom)
-* [x] Update IPBR.md after the iPBR redesign (low priority, blocked by the item above)
+* [x] Update IPBR.md after the iPBR redesign
 * [x] Docs overhaul: DIMENSION.md and IPBR.md added, SETTINGS, FEATURES, PROGRAMS, ARCHITECTURE, OPTIMIZATION, and DOCUMENTATION updated for the per-dimension system
 
 * [x] Replace skybox clouds completely with voxelized clouds

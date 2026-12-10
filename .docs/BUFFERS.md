@@ -80,8 +80,8 @@ Gbuffers programs write a mask value in the blue channel of `colortex3` that lat
 
 | Value | Meaning | Written by |
 |---|---|---|
-| `0` | Opaque geometry shaded in `deferred1` | `gbuffers_terrain`, `gbuffers_basic`, `dh_terrain`, `voxy_opaque`, and pixels no program wrote (default clear) |
-| `0.5` | Forward-shaded geometry handled by `composite` | `gbuffers_water`, `gbuffers_block`, `gbuffers_entities`, `gbuffers_hand`, `gbuffers_particles`, `gbuffers_textured`, `dh_water`, `voxy_translucent`, `physics_ocean` |
+| `0` | Opaque geometry shaded in `deferred1` | `gbuffers_terrain`, `gbuffers_basic`, `clrwl_gbuffers`, `dh_terrain`, `voxy_opaque`, and pixels no program wrote (default clear) |
+| `0.5` | Forward-shaded geometry handled by `composite` | `gbuffers_water`, `gbuffers_block`, `gbuffers_entities`, `gbuffers_hand`, `gbuffers_particles`, `gbuffers_textured`, `clrwl_gbuffers_translucent`, `dh_water`, `voxy_translucent`, `physics_ocean` |
 
 `composite` applies reflections and fog only where the mask is strictly between `0` and `1`. Material blue is not a physical value.
 
@@ -91,7 +91,7 @@ Which targets each gbuffer-stage program writes, from each program's `RENDERTARG
 
 | Targets written | Programs |
 |---|---|
-| `0, 1, 2, 3` (scene, normal, albedo, material) | `gbuffers_terrain`, `gbuffers_block`, `gbuffers_entities`, `gbuffers_hand`, `gbuffers_water`, `physics_ocean`, `dh_terrain`, `dh_water`, `voxy_opaque`, `voxy_translucent` |
+| `0, 1, 2, 3` (scene, normal, albedo, material) | `gbuffers_terrain`, `gbuffers_block`, `gbuffers_entities`, `gbuffers_hand`, `gbuffers_water`, `clrwl_gbuffers`, `clrwl_gbuffers_translucent`, `physics_ocean`, `dh_terrain`, `dh_water`, `voxy_opaque`, `voxy_translucent` |
 | `0, 3` (scene, material) | `gbuffers_basic`, `gbuffers_particles`, `gbuffers_textured` |
 | `0` (scene only) | `gbuffers_clouds`, `gbuffers_skytextured`, `gbuffers_weather`, `gbuffers_line`, `gbuffers_armor_glint`, `gbuffers_beaconbeam`, `gbuffers_spidereyes`, `gbuffers_damagedblock`, `gbuffers_lightning`, `dh_generic` |
 
@@ -101,7 +101,7 @@ Which targets each gbuffer-stage program writes, from each program's `RENDERTARG
 |---|---|---|---|
 | `deferred` | `colortex1`, `colortex2`, `depthtex0` | `colortex2` | SSAO into alpha; default alpha `0.25` |
 | `deferred1` | `colortex0` to `colortex3`, `colortex4` (cloud map), `colortex5`, `depthtex0` | `colortex0` | Sky, SSR/SSGI reflections, outlines, SSAO application, fog |
-| `composite` | `colortex0` to `colortex3`, `colortex4` (cloud map), `colortex5` | `colortex0` | Forward-shaded geometry reflections and fog; voxel clouds |
+| `composite` | `colortex0` to `colortex3`, `colortex4` (cloud map), `colortex5`, `depthtex0` | `colortex0` | Forward-shaded geometry reflections and fog; voxel clouds |
 | `composite1` | `depthtex0`, `shadowtex0`, `shadowtex1`, `shadowcolor0` | `colortex4` | Half-resolution volumetric ray march |
 | `composite2` | `colortex4`, `colortex6`, `depthtex0` | `colortex4`, `colortex6` | Temporal accumulation (`0.1` current, `0.9` history) |
 | `composite3` | `colortex0`, `colortex4`, `depthtex0` | `colortex0` | Upsample (nearest, `fragCoord * 0.5`), apply, clamp to non-negative |
@@ -111,7 +111,7 @@ Which targets each gbuffer-stage program writes, from each program's `RENDERTARG
 | `composite7` | `colortex0` (mips), `depthtex1` | `colortex0` | Depth of field |
 | `composite8` | `colortex0` (mips) | `colortex4` | Bloom tile downsample |
 | `composite9`-`10` | `colortex4` | `colortex4` | Horizontal then vertical blur |
-| `composite11` | `colortex4` | `colortex4` | Bloom upsample, lens flare |
+| `composite11` | `colortex4`, `depthtex0` | `colortex4` | Bloom upsample, lens flare (vertex stage checks depth for visibility) |
 | `composite12` | `colortex0`, `colortex4` | `colortex0` | Apply bloom |
 | `composite13` | `colortex0` (LOD 8), `colortex7` | `colortex7` | Auto exposure (when enabled) |
 | `composite14` | `colortex0`, `colortex7` | `colortex3` | Tonemap, grading, dithering |
@@ -123,20 +123,20 @@ These depth and shadow attachments feed the color-target stations but are not co
 
 | Attachment | Producer | Main consumers | Role |
 |---|---|---|---|
-| `depthtex0` | Gbuffers | Deferred, `deferred1`, `composite`, `composite1` to `composite4`, `composite6`, lens flare, outlines, SSR | Depth including translucents |
+| `depthtex0` | Gbuffers | `gbuffers_block`, `deferred`, `deferred1`, `composite`, `composite1` to `composite4`, `composite6`, `composite11` (lens flare), outlines, SSR | Depth including translucents |
 | `depthtex1` | Gbuffers | `composite7` (DOF), `gbuffers_water`, `physics_ocean` | Depth without translucents (water depth and foam) |
 | `shadowtex0` | Shadow programs | Forward-shaded gbuffers, `basicShadingForward`, `composite1` | Shadow depth |
 | `shadowtex1` | Shadow programs | Same as above when `SHADOW_COLOR` is enabled | Depth without translucent casters |
 | `shadowcolor0` | Shadow programs | Same as above when `SHADOW_COLOR` is enabled | Colored shadow data and caustics |
-| `dhDepthTex0`, `dhDepthTex1` | Distant Horizons | `deferred1`, `composite`, `composite1`, `composite3`, `dh_water` | LOD depth (used where the vanilla depth is sky) |
-| `vxDepthTexOpaque`, `vxDepthTexTrans` | Voxy | Same passes; `voxy_translucent` | LOD depth and water depth |
+| `dhDepthTex0`, `dhDepthTex1` | Distant Horizons | `deferred1`, `composite`, `composite1`, `composite3`, `composite11`, `dh_water` | LOD depth (used where the vanilla depth is sky) |
+| `vxDepthTexOpaque`, `vxDepthTexTrans` | Voxy | `deferred1`, `composite`, `composite1`, `composite3`, `composite11`, `voxy_translucent` | LOD depth and water depth |
 
 Direct lighting and shadow-map sampling are done forward in the gbuffers programs (and in `composite1` for volumetrics). The deferred passes handle reflections, SSGI, SSAO, outlines, sky, and fog and do not sample the shadow map.
 
 ## Lane Rules
 
 - Buffer reuse is intentional. Iris is limited to 16 render targets, so lanes are multipurposed instead of adding more. `colortex4` is a reused intermediate: volumetrics use it before bloom reuses it later in the frame.
-- `colortex0` has mipmaps enabled where needed (`composite7` for DOF, `composite8` for bloom, `composite13` for exposure). `colortex4` declares them only for the blur passes `composite9` and `composite10`.
+- `colortex0` declares `colortex0MipmapEnabled = true` in `composite5`, `composite7` (DOF), and `composite8` (bloom), which also enables the mip chain sampled by `composite13` (auto exposure). `colortex4` declares `colortex4MipmapEnabled = true` only for the blur passes `composite9` and `composite10`.
 - `colortex0` must stay full-resolution. Applying `size.buffer` to it on macOS left only a quarter of the depth texture valid, so depth-based effects broke across the rest of the screen. This looks like a compiler quirk that treats `colortex0` like `depthtex1` (not fully confirmed), which is why the half-resolution lanes live on `colortex4` and `colortex6`.
 - `colortex5` is written by `composite4` only when TAA is selected or when `PREVIOUS_FRAME` is on with SSR or SSGI. It holds the scene after TAA but before FXAA, motion blur, DOF, bloom, and tonemapping, so previous-frame reflections include volumetrics but no post effects.
 - `colortex6` is only written when volumetric lighting, shadow mapping, and the world-light path are active. At `RGB8` precision the history is quantized to 8 bits.

@@ -43,7 +43,7 @@ Code outside `world.glsl` never reads a prefixed option such as `WORLD0_SKY_CR`.
 
 The prefix uses `n` in place of the minus sign because `-` is not valid in an identifier.
 
-Each wrapper includes, in order: `/lib/settings.glsl`, `/lib/utility/common.glsl`, the local `world.glsl`, then `/main/<program>.glsl`.
+Each wrapper includes, in order: `/lib/settings.glsl`, `/lib/utility/common.glsl`, the local `world.glsl`, `/lib/dimension/worldResolver.glsl`, then `/main/<program>.glsl`.
 
 ---
 
@@ -60,17 +60,17 @@ Each wrapper includes, in order: `/lib/settings.glsl`, `/lib/utility/common.glsl
 
 ### Resolver
 
-The resolver pastes the prefix and the suffix together with `##`:
+The resolver pastes the prefix and the suffix together using `MACRO_CONCAT` (defined in `shaders/lib/utility/common.glsl`):
 
 ```glsl
-#define _WORLD_CONCAT(prefix, suffix) prefix##suffix
-#define WORLD_CONCAT(prefix, suffix) _WORLD_CONCAT(prefix, suffix)
-#define W_SYM(suffix) WORLD_CONCAT(WORLD_PREFIX, suffix)
+#define _MACRO_CONCAT(prefix, suffix) prefix##suffix
+#define MACRO_CONCAT(prefix, suffix) _MACRO_CONCAT(prefix, suffix)
+#define W_SYM(suffix) MACRO_CONCAT(WORLD_PREFIX, suffix)
 
 #define WORLD_SKYBOX W_SYM(_SKYBOX)
 ```
 
-The two-level `WORLD_CONCAT` is required so that `WORLD_PREFIX` is expanded before it is pasted.
+The two-level `MACRO_CONCAT` is required so that `WORLD_PREFIX` is expanded before it is pasted.
 
 ### Adapters
 
@@ -81,7 +81,7 @@ The two-level `WORLD_CONCAT` is required so that `WORLD_PREFIX` is expanded befo
 | `fogAdapter.glsl` | `worldFogTotalDensity()`, `worldFogVerticalDensity()` | Fog densities |
 | `starAdapter.glsl` | `worldStarIntensity()` | Star intensity |
 
-With `WORLD_DAYCYCLE == 1`, each adapter blends the Night, Twilight, and Day values over `dayCycle` (0 to 2). With `WORLD_DAYCYCLE == 0`, it returns the Constant value.
+With `WORLD_DAYCYCLE == 1`, the sky, fog, and star adapters blend Night, Twilight, and Day values with `lerp` over `dayCycle` (0 to 2); the light adapter blends Twilight and Day with `twilightPhase` in `worldSunLight()` and switches between `worldSunLight()` and `worldLightNight()` at `dayCycle > 1.0`. With `WORLD_DAYCYCLE == 0`, every adapter returns its Constant value.
 
 ---
 
@@ -96,7 +96,7 @@ Each is `0` (Off) or `1` (On), and is tested with `#if WORLD_X == 1`.
 | Option | Controls |
 |---|---|
 | `SKYBOX` | Textured skybox pass (`skytextured`) |
-| `CLOUDS` | Clouds. Also requires `CLOUD_TYPE != 0` |
+| `CLOUDS` | Clouds (both vanilla clouds when `CLOUD_TYPE == 0` and voxel clouds when `CLOUD_TYPE != 0`) |
 | `WEATHER` | Weather-dependent rendering. Declares `rainStrength` |
 | `DAYCYCLE` | Day, night, and twilight blending. Declares `dayCycle`, `twilightPhase`, and `dayCycleAdjust` |
 | `SKYLIGHT` | `1`: real skylight from the lightmap. `0`: the fixed `SKYLIGHT_I` amount |
@@ -104,7 +104,7 @@ Each is `0` (Off) or `1` (On), and is tested with `#if WORLD_X == 1`.
 | `STARS` | Star field |
 | `AETHER` | Aether sky layer (in `skyRender.glsl`) |
 | `SKYGROUND` | Ground color below the horizon |
-| `VANILLAFOG` | Use the vanilla fog color for the sky. Declares `fogColor` |
+| `VANILLAFOG` | Use the vanilla fog color for the sky. Declares `fogColor` in programs that do not already declare it for underwater/lava fog |
 
 `SKYLIGHT` polarity is deliberate: `1` means real skylight, and `0` means the dimension has no sky to sample, so `SKYLIGHT_I` is used as a constant instead.
 
@@ -168,7 +168,7 @@ Adapters return **linear** colors. Each time-of-day value is converted once:
 toLinear(vec3(R, G, B) * (I / 255.0))
 ```
 
-and the results are blended with `lerp` (a three-point mix over `dayCycle`, 0 to 2) in linear space. Blending after conversion gives a different intermediate color than blending sRGB values and then converting, and the result is what the shader now uses.
+and the results are blended in linear space (sky uses `lerp` over `dayCycle`, 0 to 2; directional light blends Twilight and Day with `twilightPhase` during the day and uses Night below `dayCycle == 1.0`). Blending after conversion gives a different intermediate color than blending sRGB values and then converting, and the result is what the shader now uses.
 
 Sky and lens flare code still work in sRGB. They receive `sRGB*Col` varyings computed in the vertex stage with `toSRGB` from the linear adapter values.
 
@@ -181,7 +181,7 @@ Sky and lens flare code still work in sRGB. They receive `sRGB*Col` varyings com
 
 ## Vanilla Fog Color
 
-When `VANILLAFOG` is `1`, the adapter reads the vanilla fog color as `toLinear(fastSqrt(fogColor))`, where `fastSqrt(x) = x * (2.0 - x)`.
+When `VANILLAFOG` is `1`, the adapter reads the vanilla fog color as `squared(fogColor)`.
 
 | `VANILLAFOG_MODE` | Result |
 |---|---|
@@ -202,7 +202,7 @@ When `VANILLAFOG` is `1`, the adapter reads the vanilla fog color as `toLinear(f
 |---|---|
 | `dayCycle`, `twilightPhase`, `dayCycleAdjust` | `WORLD_DAYCYCLE == 1` |
 | `rainStrength` | `WORLD_WEATHER == 1` |
-| `fogColor` | `WORLD_VANILLAFOG == 1` |
+| `fogColor` | `WORLD_VANILLAFOG == 1` (except `deferred1` and `composite` fragment shaders, which declare it unconditionally for underwater/lava fog, and `composite3` vertex shader when volumetrics or shadows are off) |
 
 3. **Use the adapters.** Call `worldSkyColor()`, `worldLightColor()`, and the other adapter functions rather than reading `WORLD_SKY_*` or `WORLD_LIGHT_*` directly.
 4. **Keep an option's cost compile-time.** Gate code with the flag so an unused feature is not compiled for dimensions that disable it. See [OPTIMIZATION.md](OPTIMIZATION.md).

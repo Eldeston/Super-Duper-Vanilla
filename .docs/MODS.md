@@ -6,7 +6,7 @@ Every mod the shader attempts to support. Mods without a display name are shown 
 
 | Feature | Meaning |
 |---|---|
-| iPBR | The mod's blocks have materials or vertex animations in `block.properties` (see [IPBR.md](IPBR.md)) |
+| iPBR | The mod's blocks or entities have materials or vertex animations in `block.properties` or `entity.properties` (see [IPBR.md](IPBR.md)) |
 | Dimension | The mod's dimension has its own look (see [DIMENSION.md](DIMENSION.md)) |
 | Special effects | Advanced shader effects made for the mod, such as unique block effects or rendering integration |
 
@@ -63,14 +63,17 @@ Integrations and the first mods supported by the shader come first. The rest are
 | `conarm` | Supported | — | — |
 | `corn_delight` | Supported | — | — |
 | `create_bic_bit` | Supported | — | — |
+| `create_enchantment_industry` | Supported | — | — |
 | `createbigcannons` | Supported | — | — |
 | `creategoggles` | Supported | — | — |
 | `createutilities` | Supported | — | — |
+| `creeperoverhaul` | Supported | — | — |
 | `croptopia` | Supported | — | — |
 | `culturaldelights` | Supported | — | — |
 | `deadlyworld` | Supported | — | — |
 | `deepnether` | Supported | — | — |
 | `delightful` | Supported | — | — |
+| `drg_flares` | Supported | — | — |
 | `dt_sonicraft` | Supported | — | — |
 | `dt_super_block_world` | Supported | — | — |
 | `dtaether` | Supported | — | — |
@@ -101,6 +104,8 @@ Integrations and the first mods supported by the shader come first. The rest are
 | `easyanvils` | Supported | — | — |
 | `ecologics` | Supported | — | — |
 | `enchanted-vertical-slabs` | Supported | — | — |
+| `endermanoverhaul` | Supported | — | — |
+| `enderzoology` | Supported | — | — |
 | `enhancedcelestials` | Supported | — | — |
 | `environmental` | Supported | — | — |
 | `exdeorum` | Supported | — | — |
@@ -108,6 +113,7 @@ Integrations and the first mods supported by the shader come first. The rest are
 | `farmersrespite` | Supported | — | — |
 | `farmingforblockheads` | Supported | — | — |
 | `festive_delight` | Supported | — | — |
+| `framedblocks` | Supported | — | — |
 | `friendsandfoes` | Supported | — | — |
 | `frostiful` | Supported | — | — |
 | `fruitsdelight` | Supported | — | — |
@@ -122,12 +128,16 @@ Integrations and the first mods supported by the shader come first. The rest are
 | `growthcraft_grapes` | Supported | — | — |
 | `growthcraft_hops` | Supported | — | — |
 | `hauntedharvest` | Supported | — | — |
+| `healpgood` | Supported | — | — |
 | `hexxitgear` | Supported | — | — |
 | `hexxitworld` | Supported | — | — |
 | `hybrid-aquatic` | Supported | — | — |
+| `illagerinvasion` | Supported | — | — |
+| `immersive_aircraft` | Supported | — | — |
 | `improved_damage` | Supported | — | — |
 | `ironchests` | Supported | — | — |
 | `legendarysurvivaloverhaul` | Supported | — | — |
+| `levelz` | Supported | — | — |
 | `littletiles` | Supported | — | — |
 | `mca` | Supported | — | — |
 | `mcwfences` | Supported | — | — |
@@ -139,10 +149,12 @@ Integrations and the first mods supported by the shader come first. The rest are
 | `miners_delight` | Supported | — | — |
 | `mna` | Supported | — | — |
 | `moreconcrete` | Supported | — | — |
+| `mutantmonsters` | Supported | — | — |
 | `naturalist` | Supported | — | — |
 | `neapolitan` | Supported | — | — |
 | `nyx` | Supported | — | — |
 | `openblocks` | Supported | — | — |
+| `ore_creeper` | Supported | — | — |
 | `origins` | Supported | — | — |
 | `pamhc2crops` | Supported | — | — |
 | `pamhc2trees` | Supported | — | — |
@@ -246,6 +258,7 @@ Integrations and the first mods supported by the shader come first. The rest are
 | `extshape` | Incomplete | — | — |
 | `extshape_blockus` | Incomplete | — | — |
 | `farm_and_charm` | Incomplete | — | — |
+| `fixedminecraft` | Incomplete | — | — |
 | `flowerpatch` | Incomplete | — | — |
 | `fossilslegacy` | Incomplete | — | — |
 | `galosphere` | Incomplete | — | — |
@@ -296,6 +309,7 @@ Integrations and the first mods supported by the shader come first. The rest are
 | `suppsquared` | Incomplete | — | — |
 | `tconstruct` | Incomplete | — | — |
 | `techreborn` | Incomplete | — | — |
+| `terraform` | Incomplete | — | — |
 | `tfc` | Incomplete | — | — |
 | `tfg` | Incomplete | — | — |
 | `tfmg` | Incomplete | — | — |
