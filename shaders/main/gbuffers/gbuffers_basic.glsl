@@ -28,12 +28,9 @@
 
     uniform mat4 gbufferModelViewInverse;
 
-    #if WORLD_LIGHT == 1
+    #if WORLD_LIGHT == 1 && defined SHADOW_MAPPING
         uniform mat4 shadowModelView;
-
-        #ifdef SHADOW_MAPPING
-            uniform mat4 shadowProjection;
-        #endif
+        uniform mat4 shadowProjection;
     #endif
 
     #if ANTI_ALIASING == 2
@@ -79,8 +76,8 @@
         vertexViewPos = vertexFeetPlayerPos * mat3(gbufferModelViewInverse);
 
         #if defined SHADOW_MAPPING && WORLD_LIGHT == 1
-            // Calculate shadow pos in vertex
-            vertexShdPos = vec3(shadowProjection[0].x, shadowProjection[1].y, shadowProjection[2].z) * (mat3(shadowModelView) * vertexFeetPlayerPos + shadowModelView[3].xyz);
+            // Calculate shadow pos in vertex (convert eye-space position to feet-space for shadowModelView)
+            vertexShdPos = vec3(shadowProjection[0].x, shadowProjection[1].y, shadowProjection[2].z) * (mat3(shadowModelView) * (vertexFeetPlayerPos + gbufferModelViewInverse[3].xyz) + shadowModelView[3].xyz);
             vertexShdPos.z += shadowProjection[3].z;
         #endif
 
@@ -112,8 +109,6 @@
         in vec3 vertexShdPos;
     #endif
 
-    uniform int isEyeInWater;
-
     uniform float nightVision;
     uniform float lightningFlash;
 
@@ -121,8 +116,20 @@
         uniform float rainStrength;
     #endif
 
-    #if defined SHADOW_FILTER && ANTI_ALIASING >= 2
-        uniform int frameCounter;
+    #if WORLD_LIGHT == 1 && defined SHADOW_MAPPING
+        uniform int isEyeInWater;
+
+        #if defined SHADOW_FILTER && ANTI_ALIASING >= 2
+            uniform int frameCounter;
+        #endif
+
+        #if WORLD_SKYLIGHT == 1
+            uniform float eyeSkylight;
+            
+            float eyeBrightFact = eyeSkylight;
+        #else
+            const float eyeBrightFact = WORLD_SKYLIGHT_I;
+        #endif
     #endif
 
     #if WORLD_DAYCYCLE == 1
@@ -132,14 +139,6 @@
 
     #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
-    #endif
-
-    #if WORLD_SKYLIGHT == 1
-        uniform float eyeSkylight;
-        
-        float eyeBrightFact = eyeSkylight;
-    #else
-        const float eyeBrightFact = WORLD_SKYLIGHT_I;
     #endif
 
     #if WORLD_LIGHT == 1

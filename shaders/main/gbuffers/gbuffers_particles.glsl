@@ -30,12 +30,9 @@
         uniform mat4 gbufferModelViewInverse;
     #endif
 
-    #if WORLD_LIGHT == 1
+    #if WORLD_LIGHT == 1 && defined SHADOW_MAPPING
         uniform mat4 shadowModelView;
-
-        #ifdef SHADOW_MAPPING
-            uniform mat4 shadowProjection;
-        #endif
+        uniform mat4 shadowProjection;
     #endif
 
     #if ANTI_ALIASING == 2
@@ -112,8 +109,6 @@
         in vec3 vertexShdPos;
     #endif
 
-    uniform int isEyeInWater;
-
     uniform float nightVision;
     uniform float lightningFlash;
 
@@ -125,8 +120,20 @@
         uniform float rainStrength;
     #endif
 
-    #if defined SHADOW_FILTER && ANTI_ALIASING >= 2
-        uniform int frameCounter;
+    #if WORLD_LIGHT == 1 && defined SHADOW_MAPPING
+        uniform int isEyeInWater;
+
+        #if defined SHADOW_FILTER && ANTI_ALIASING >= 2
+            uniform int frameCounter;
+        #endif
+
+        #if WORLD_SKYLIGHT == 1
+            uniform float eyeSkylight;
+            
+            float eyeBrightFact = eyeSkylight;
+        #else
+            const float eyeBrightFact = WORLD_SKYLIGHT_I;
+        #endif
     #endif
 
     #if WORLD_DAYCYCLE == 1
@@ -136,14 +143,6 @@
 
     #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
-    #endif
-
-    #if WORLD_SKYLIGHT == 1
-        uniform float eyeSkylight;
-        
-        float eyeBrightFact = eyeSkylight;
-    #else
-        const float eyeBrightFact = WORLD_SKYLIGHT_I;
     #endif
 
     #if WORLD_LIGHT == 1

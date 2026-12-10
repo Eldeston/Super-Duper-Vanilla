@@ -1,5 +1,5 @@
 #if WORLD_LIGHT == 1 && defined SHADOW_MAPPING
-    vec3 getShdMapping(in vec3 albedo, in vec3 normal, in vec2 lmCoord, in float NLZ, in float parallaxShd, in float ss, in float ambient, in bool isShadow, in bool isSubSurface){
+    vec3 getShdMapping(in vec3 albedo, in vec3 normal, in vec2 lmCoord, in float skyLightSquared, in float NLZ, in float parallaxShd, in float ss, in float ambient, in bool isShadow, in bool isSubSurface){
         if(!isShadow && !isSubSurface) return vec3(0);
 
         vec3 feetPlayerPos = vertexFeetPlayerPos;
@@ -52,7 +52,7 @@
         // Removes the extra blobs at the edges occurring from shadow distortion
         if(shdPos.x < 0 || shdPos.x > 1 || shdPos.y < 0 || shdPos.y > 1){
             // Apply fake shadows using lightmaps
-            shdFactor *= squared(cubed(cubed(lmCoord.y)));
+            shdFactor *= cubed(cubed(skyLightSquared));
 
             if(!isSubSurface) return vec3(shdFactor * NLZ);
 
@@ -121,13 +121,18 @@
 vec4 complexShadingForward(in dataPBR material, in vec2 lmCoord, in vec3 feetPlayerPos){
     // Get sky light squared
     float skyLightSquared = squared(lmCoord.y);
+    // Sky dampening factor
+    float skyDampening = skyLightSquared * 0.5;
 
-    // Calculate sky diffusion first, begining with the sky itself
-    // Occlude the appled sky and thunder flash calculation by sky light amount
-    vec3 totalIllumination = (worldSkyColor() + lightningFlash) * skyLightSquared;
+    // Sky occlussion factor, invert if light is unavailable
+    #if WORLD_LIGHT == 1
+        float skyOcclussion = material.normal.y * (1.0 - skyDampening) + skyDampening;
+    #else
+        float skyOcclussion = -material.normal.y * (1.0 - skyDampening) + skyDampening;
+    #endif
 
-    // Calculate ambient lightning
-    totalIllumination += toLinear(AMBIENT_LIGHTING + nightVision * 0.5);
+    // Calculate ambient lighting first
+    vec3 totalIllumination = vec3(toLinear(AMBIENT_LIGHTING + nightVision * 0.5));
 
     #if defined DIRECTIONAL_LIGHTMAPS && (defined TERRAIN || defined WATER)
         vec3 dirLightMapPos = fastNormalize(dFdx(feetPlayerPos) * dFdx(lmCoord.x) + dFdy(feetPlayerPos) * dFdy(lmCoord.x));
@@ -140,16 +145,10 @@ vec4 complexShadingForward(in dataPBR material, in vec2 lmCoord, in vec3 feetPla
         totalIllumination += toLinear((lightmapCurve(lmCoord.x) * (1.0 + float(material.emissive == 0.0) * 0.25)) * blockLightColor);
     #endif
 
-    // Apply baked ambient occlussion
-    totalIllumination *= material.ambient;
-
     // Get view direction
     vec3 viewDir = -fastNormalize(feetPlayerPos);
 
     #if WORLD_LIGHT == 1
-        // Get light color
-        vec3 lightCol = worldLightColor();
-
         // also equivalent to:
         // vec3(0, 0, 1) * mat3(shadowModelView) = vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z)
         // shadowLightPosition is broken in other dimensions. The current is equivalent to:
@@ -159,12 +158,26 @@ vec4 complexShadingForward(in dataPBR material, in vec2 lmCoord, in vec3 feetPla
         bool isShadow = NLZ > 0;
         bool isSubSurface = material.ss > 0;
 
+        // Light contributes to sky factor
+        skyOcclussion = max(skyOcclussion, NLZ * shdFade);
+    #endif
+
+    // Occlude the appled sky and thunder flash calculation by sky light amount
+    totalIllumination += (worldSkyColor() + lightningFlash) * (skyOcclussion * 0.5 + 0.5) * skyLightSquared;
+
+    // Apply baked ambient occlussion
+    totalIllumination *= material.ambient;
+
+    #if WORLD_LIGHT == 1
+        // Get light color
+        vec3 lightCol = worldLightColor();
+
         #ifdef SHADOW_MAPPING
             // If the area isn't shaded, apply shadow mapping
-            vec3 shdCol = getShdMapping(material.albedo.rgb, material.normal, lmCoord, NLZ, material.parallaxShd, material.ss, material.ambient, isShadow, isSubSurface);
+            vec3 shdCol = getShdMapping(material.albedo.rgb, material.normal, lmCoord, skyLightSquared, NLZ, material.parallaxShd, material.ss, material.ambient, isShadow, isSubSurface);
         #else
             // Calculate fake shadows
-            float shdFactor = squared(cubed(cubed(lmCoord.y))) * shdFade;
+            float shdFactor = cubed(cubed(skyLightSquared)) * shdFade;
 
             #if defined PARALLAX_OCCLUSION && defined PARALLAX_SHADOW
                 shdFactor *= material.parallaxShd;

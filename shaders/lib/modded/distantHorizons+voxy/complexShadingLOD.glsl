@@ -1,18 +1,18 @@
 vec4 complexShadingLOD(in dataPBR material, in vec2 lmCoord, in vec3 feetPlayerPos){
-    // Calculate sky diffusion first, begining with the sky itself
-    vec3 totalIllumination = worldSkyColor();
-
-    // Calculate thunder flash
-    totalIllumination += lightningFlash;
-
     // Get sky light squared
     float skyLightSquared = squared(lmCoord.y);
+    // Sky dampening factor
+    float skyDampening = skyLightSquared * 0.5;
 
-    // Occlude the appled sky and thunder flash calculation by sky light amount
-    totalIllumination *= skyLightSquared;
+    // Sky occlussion factor, invert if light is unavailable
+    #if WORLD_LIGHT == 1
+        float skyOcclussion = material.normal.y * (1.0 - skyDampening) + skyDampening;
+    #else
+        float skyOcclussion = -material.normal.y * (1.0 - skyDampening) + skyDampening;
+    #endif
 
-    // Lastly, calculate ambient lightning
-    totalIllumination += toLinear(AMBIENT_LIGHTING + nightVision * 0.5);
+    // Calculate ambient lighting first
+    vec3 totalIllumination = vec3(toLinear(AMBIENT_LIGHTING + nightVision * 0.5));
 
     // Calculate block light
     totalIllumination += toLinear((lightmapCurve(lmCoord.x) * 1.25) * blockLightColor);
@@ -33,7 +33,7 @@ vec4 complexShadingLOD(in dataPBR material, in vec2 lmCoord, in vec3 feetPlayerP
         bool isShadow = NLZ > 0;
 
         // Calculate fake shadows
-        float shdFactor = squared(cubed(cubed(lmCoord.y))) * shdFade;
+        float shdFactor = cubed(cubed(skyLightSquared)) * shdFade;
 
         float dirLight = isShadow ? NLZ : 0.0;
 
@@ -56,12 +56,17 @@ vec4 complexShadingLOD(in dataPBR material, in vec2 lmCoord, in vec3 feetPlayerP
             float rainDiffuseAmount = rainStrength * 0.5;
             shdCol *= 1.0 - rainDiffuseAmount;
 
-            shdCol += rainDiffuseAmount * material.ambient * skyLightSquared * (1.0 - shdFade);
+            shdCol += rainDiffuseAmount * skyLightSquared * (1.0 - shdFade);
         #endif
 
         // Calculate and add shadow diffuse
         totalIllumination += lightCol * shdCol;
+
+        // Light contributes to sky factor
+        skyOcclussion = max(skyOcclussion, NLZ * shdFade);
     #endif
+
+    totalIllumination += (worldSkyColor() + lightningFlash) * (skyOcclussion * 0.5 + 0.5) * skyLightSquared;
 
     // Modified version of BSL's reflection PBR calculation
     // vec3 fresnel = (F0 + (1.0 - F0) * cosTheta) * smoothness
