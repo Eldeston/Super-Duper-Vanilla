@@ -310,9 +310,16 @@ export function runValidation(options = {}) {
             screenCount++;
             const cols = screenCols.get(screenKey) ?? 2;
             const maxSlots = cols * 8;
-            const slots = rhs.trim().split(/\s+/).filter(Boolean).length;
+            const toks = rhs.trim().split(/\s+/).filter(Boolean);
+            const slots = toks.length;
             if (slots > maxSlots) {
                 err(`shaders.properties ${screenKey} has ${slots} slots (exceeds ${cols}x8 = ${maxSlots} max; Iris will break layout!)`, 'shaders/shaders.properties', null);
+            }
+            if (screenKey === 'screen.CONFIGURATION' && toks.length >= 4) {
+                const tail = toks.slice(-4);
+                if (tail[0] !== '<empty>' || tail[1] !== '<empty>' || tail[2] !== '[DIM999]' || tail[3] !== '[BLOCK_LIGHT_COLOR]') {
+                    warn('shaders.properties screen.CONFIGURATION should end with "<empty> <empty> [DIM999] [BLOCK_LIGHT_COLOR]"', 'shaders/shaders.properties', null);
+                }
             }
         }
         endSection(`Checked buffer rules, ${compWorlds.size} composite enable groups across ${worldDirs.length} dimensions, and ${screenCount} menu screens (<=2x8).`);

@@ -76,6 +76,42 @@ function escapeRx(s) {
     return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/**
+ * Formats a CONFIGURATION-style screen where [DIM999] [BLOCK_LIGHT_COLOR] stay pinned
+ * on the final row, separated from main dimension buttons by <empty> <empty>.
+ * Returns { text, totalSlots } or null if the screen does not use the pinned footer.
+ */
+function formatPinnedConfigScreen(screenBlock, eol, mutateMainFn) {
+    const headerMatch = screenBlock.match(/^([ \t]*screen\.[A-Za-z0-9_]+\s*=)/);
+    if (!headerMatch) return null;
+    const baseIndent = (headerMatch[1].match(/^([ \t]*)/) || ['', ''])[1];
+    const rowIndent = `${baseIndent}    `;
+    const tokens = screenBlock
+        .slice(headerMatch[1].length)
+        .replace(/\\\r?\n/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+
+    const footerIdx = tokens.findIndex((t, i) => t === '[DIM999]' && tokens[i + 1] === '[BLOCK_LIGHT_COLOR]');
+    if (footerIdx === -1) return null;
+
+    const mainTokens = tokens.slice(0, footerIdx).filter((t) => t !== '<empty>');
+    const nextMain = mutateMainFn(mainTokens);
+    const rows = [];
+    for (let i = 0; i < nextMain.length; i += 2) {
+        const a = nextMain[i];
+        const b = nextMain[i + 1] || '<empty>';
+        rows.push(`${rowIndent}${a} ${b}`);
+    }
+    rows.push(`${rowIndent}<empty> <empty>`);
+    rows.push(`${rowIndent}[DIM999] [BLOCK_LIGHT_COLOR]`);
+
+    const totalSlots = rows.length * 2;
+    const body = rows.map((r, idx) => (idx < rows.length - 1 ? `${r} \\` : r)).join(eol);
+    return { text: `${headerMatch[1]} \\${eol}${body}`, totalSlots };
+}
+
 function scanExistingDimensions() {
     const folders = new Set(cfg.worldDirs);
     const byFolder = new Map();
@@ -381,19 +417,29 @@ if (flags['add-dimension']) {
             }
         }
 
-        // 3c. Add [DIM<tag>] button to parent screen (CONFIGURATION by default; enforces 2x8 = 16-slot Iris cap)
+        // 3c. Add [DIM<tag>] button to parent screen (CONFIGURATION pins [DIM999] [BLOCK_LIGHT_COLOR] last with <empty> <empty> separator; enforces 2x8 cap)
         let buttonAdded = false;
-        const parentRx = new RegExp(`(screen\\.${parentScreen}\\s*=[^\\r\\n]*(?:\\\\\\r?\\n[^\\r\\n]*)*)`, 'm');
+        const parentRx = new RegExp(`([ \\t]*screen\\.${parentScreen}\\s*=[^\\r\\n]*(?:\\\\\\r?\\n[^\\r\\n]*)*)`, 'm');
         const pm = propsText.match(parentRx);
         if (pm && !pm[1].includes(`[DIM${dimTag}]`)) {
-            const existingSlots = pm[1].replace(/^[^=]+=/, '').replace(/\\\r?\n/g, ' ').trim().split(/\s+/).filter(Boolean).length;
-            if (existingSlots + 1 > 16 && !force) {
-                console.error(`[GUARD] Adding [DIM${dimTag}] to screen.${parentScreen} would exceed the 2x8 (16-slot) Iris menu cap (${existingSlots + 1} slots). Pick another --parent-screen or group dimensions into a sub-screen (or pass --force).`);
-                process.exit(1);
+            const pinned = formatPinnedConfigScreen(pm[1], eol, (main) => [...main, `[DIM${dimTag}]`]);
+            if (pinned) {
+                if (pinned.totalSlots > 16 && !force) {
+                    console.error(`[GUARD] Adding [DIM${dimTag}] to screen.${parentScreen} would exceed the 2x8 (16-slot) Iris menu cap (${pinned.totalSlots} slots). Group dimensions into a sub-screen or pass --force.`);
+                    process.exit(1);
+                }
+                propsText = propsText.replace(pm[1], pinned.text);
+                buttonAdded = true;
+            } else {
+                const existingSlots = pm[1].replace(/^[^=]+=/, '').replace(/\\\r?\n/g, ' ').trim().split(/\s+/).filter(Boolean).length;
+                if (existingSlots + 1 > 16 && !force) {
+                    console.error(`[GUARD] Adding [DIM${dimTag}] to screen.${parentScreen} would exceed the 2x8 (16-slot) Iris menu cap (${existingSlots + 1} slots). Pick another --parent-screen or group dimensions into a sub-screen (or pass --force).`);
+                    process.exit(1);
+                }
+                const replacement = `${pm[1]} \\${eol}        [DIM${dimTag}]`;
+                propsText = propsText.replace(pm[1], replacement);
+                buttonAdded = true;
             }
-            const replacement = `${pm[1]} \\${eol}        [DIM${dimTag}]`;
-            propsText = propsText.replace(pm[1], replacement);
-            buttonAdded = true;
         }
 
         // 3d. Clone WORLD0_ slider line inside ## Sliders section
@@ -686,30 +732,41 @@ if (flags['delete-dimension']) {
         const screenRemoved = screenBlockRx.test(next);
         next = next.replace(screenBlockRx, '');
 
-        // 3c. Remove [DIM<tag>] button from its parent screen (cleaning up dangling "\" continuation)
-        const btnLines = next.split(/\r?\n/);
+        // 3c. Remove [DIM<tag>] button from its parent screen (re-packs CONFIGURATION pinned footer or cleans dangling "\")
         let btnRemoved = false;
-        const tokenRx = new RegExp(`\\[DIM${escapeRx(dimTag)}\\]`, 'g');
-        for (let i = 0; i < btnLines.length; i++) {
-            if (!tokenRx.test(btnLines[i])) continue;
-            btnRemoved = true;
-            const hadCont = /\\\s*$/.test(btnLines[i]);
-            const body = btnLines[i].replace(/\\\s*$/, '').replace(tokenRx, '').replace(/\s{2,}/g, ' ').trimEnd();
-            if (!/^\s*screen\./.test(body) && body.trim() === '') {
-                btnLines[i] = null;
-                if (!hadCont) {
-                    for (let p = i - 1; p >= 0; p--) {
-                        if (btnLines[p] !== null) {
-                            btnLines[p] = btnLines[p].replace(/\s*\\\s*$/, '');
-                            break;
-                        }
-                    }
-                }
-            } else {
-                btnLines[i] = hadCont ? `${body} \\` : body;
+        const cfgRx = /([ \t]*screen\.CONFIGURATION\s*=[^\r\n]*(?:\\\r?\n[^\r\n]*)*)/m;
+        const cfgMatch = next.match(cfgRx);
+        if (cfgMatch && cfgMatch[1].includes(`[DIM${dimTag}]`)) {
+            const pinned = formatPinnedConfigScreen(cfgMatch[1], eol, (main) => main.filter((t) => t !== `[DIM${dimTag}]`));
+            if (pinned) {
+                next = next.replace(cfgMatch[1], pinned.text);
+                btnRemoved = true;
             }
         }
-        next = btnLines.filter((l) => l !== null).join(eol);
+        if (!btnRemoved) {
+            const btnLines = next.split(/\r?\n/);
+            const tokenRx = new RegExp(`\\[DIM${escapeRx(dimTag)}\\]`, 'g');
+            for (let i = 0; i < btnLines.length; i++) {
+                if (!tokenRx.test(btnLines[i])) continue;
+                btnRemoved = true;
+                const hadCont = /\\\s*$/.test(btnLines[i]);
+                const body = btnLines[i].replace(/\\\s*$/, '').replace(tokenRx, '').replace(/\s{2,}/g, ' ').trimEnd();
+                if (!/^\s*screen\./.test(body) && body.trim() === '') {
+                    btnLines[i] = null;
+                    if (!hadCont) {
+                        for (let p = i - 1; p >= 0; p--) {
+                            if (btnLines[p] !== null) {
+                                btnLines[p] = btnLines[p].replace(/\s*\\\s*$/, '');
+                                break;
+                            }
+                        }
+                    }
+                } else {
+                    btnLines[i] = hadCont ? `${body} \\` : body;
+                }
+            }
+            next = btnLines.filter((l) => l !== null).join(eol);
+        }
 
         // 3d. Remove <worldPrefix>_LIGHT_CR slider line
         const sliderRx = new RegExp(`^[ \\t]*${escapeRx(worldPrefix)}_LIGHT_CR[^\\r\\n]*\\r?\\n?`, 'm');
