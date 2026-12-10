@@ -238,7 +238,7 @@
             // Get noise color to variate the end portal color
             vec3 noiseCol = sin(getRng3(ivec2(startPos * 16.0) & 255) * TAU + fragmentFrameTime * 2.0) * 0.25 + 0.75;
             // Dimensional Doors portal, credits to Kawwabi
-            vec3 finalCol = (noiseCol * endStarField + edgeBrightness) * (blockEntityId == 13401 ? vec3(0.25, 0.5, 1) : EMISSIVE_INTENSITY * vertexColor.rgb);
+            vec3 finalCol = (noiseCol * endStarField + edgeBrightness) * (blockEntityId == 14001 ? vec3(0.25, 0.5, 1) : EMISSIVE_INTENSITY * vertexColor.rgb);
 
             sceneColOut = vec4(toLinear(finalCol), 1);
 

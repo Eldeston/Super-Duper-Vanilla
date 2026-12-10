@@ -291,7 +291,7 @@ Entity IDs live in `entity.properties`, starting at `20000`.
 | ID | Entities | Status |
 |---|---|---|
 | `20000` | Lightning bolts (including modded) | No material code yet |
-| `20001` | Boats (vanilla and modded) | No material code yet |
+| `20001` | Boats (vanilla and modded) | Shadow-position Y offset (`+0.2`) in `complexShadingForward.glsl` to prevent water shadows inside boats; no PBR material rule |
 | `20002` to `20006` | Endermite, witch, drowned, stray, ghast | No material code yet |
 | `20100` | Whole-entity emission (experience orbs, fireballs, vex, allay, blaze, glow squid, and many modded) | `emissive = cubed(average albedo)` |
 | `20101` | Iron golem | Metallic parts only: `metallic 1.0`, `smoothness = albedoSum * 0.3 + 0.06`; red pixels emit |
@@ -370,5 +370,5 @@ The factor pulls the normal toward the geometric normal, sets a small `metallic`
 These are differences between the code and the ID files as they currently stand. Remove an entry here once it is fixed.
 
 - **Signs.** `12001` is assigned but no code reads it.
-- **Entities `20000` to `20006`.** They are assigned but no material code reads them yet.
+- **Entities `20000` and `20002` to `20006`.** They are assigned but no code reads them yet (`20001` is read by `complexShadingForward.glsl` for the boat shadow offset).
 - **Plain glass.** `glass` and `glass_pane` are left out of `layer.translucent` until the hybrid deferred work, so they likely render through the terrain program without the `12500` rule.

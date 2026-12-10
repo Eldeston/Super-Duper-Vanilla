@@ -7,7 +7,7 @@
         #ifdef ENTITIES
             // Fixes boats having water shadows inside them
             // Not the best fix for a water leak in a boat
-            if(entityId == 10133) feetPlayerPos.y += 0.2;
+            if(entityId == 20001) feetPlayerPos.y += 0.2;
         #endif
 
         // Get shadow pos
