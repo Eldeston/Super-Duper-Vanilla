@@ -138,7 +138,7 @@
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
         #if defined ENVIRONMENT_PBR && WORLD_WEATHER == 1
-            if(parameters.customId == 11102) enviroPBR(material, parameters.lightMap, voxyNormal, worldPos);
+            if(parameters.customId != 11102) enviroPBR(material, parameters.lightMap, voxyNormal, worldPos);
         #endif
 
         // Voxy lightmap calculation

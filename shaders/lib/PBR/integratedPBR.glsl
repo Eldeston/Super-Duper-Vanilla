@@ -108,9 +108,7 @@ void getPBR(inout dataPBR material, in int id){
 
     #ifdef CLRWL_GBUFFERS
         material.ambient = clrwlAO;
-    #endif
-    
-    #ifdef TERRAIN
+    #elif defined TERRAIN
         // Apply vanilla AO with it in terrain
         material.ambient = vertexAO;
 
