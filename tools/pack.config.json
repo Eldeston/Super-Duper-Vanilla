@@ -1,0 +1,145 @@
+{
+  "name": "Super Duper Vanilla",
+  "shadersDir": "shaders",
+  "layout": "wrapper-main",
+  "mainDir": "main",
+  "referenceWorld": "world0",
+  "glslVersion": "330 compatibility",
+  "trailingNewline": false,
+  "extraWrapperExts": [],
+  "includeHeader": [
+    "#include \"/lib/settings.glsl\"",
+    "#include \"/lib/utility/common.glsl\"",
+    "",
+    "#include \"world.glsl\"",
+    "#include \"/lib/dimension/worldResolver.glsl\""
+  ],
+  "mainSubdirs": {
+    "gbuffers_": "gbuffers",
+    "shadow": "shadow",
+    "dh_": "modded",
+    "voxy_": "modded",
+    "clrwl_": "modded",
+    "physics_": "modded"
+  },
+  "stageOverrides": {
+    "gbuffers_line": {
+      "glslVersion": "330 core",
+      "reason": "Iris/Minecraft line shader requires core profile"
+    },
+    "clrwl_shadow_distort": {
+      "glslVersion": "430 compatibility",
+      "stages": ["csh"],
+      "rootLevel": true,
+      "reason": "Root-level Colorwheel compute shader requires GLSL 430+"
+    },
+    "voxy_opaque": {
+      "stages": ["glsl"],
+      "omitVersion": true,
+      "reason": "Voxy fragment shader (.glsl) receives #version from Voxy"
+    },
+    "voxy_translucent": {
+      "stages": ["glsl"],
+      "omitVersion": true,
+      "reason": "Voxy fragment shader (.glsl) receives #version from Voxy"
+    }
+  },
+  "programPresets": [
+    {
+      "name": "voxy",
+      "match": "^voxy_",
+      "mainSubdir": "modded",
+      "stages": ["glsl"],
+      "omitVersion": true,
+      "omitVersionReason": "Voxy injects its own #version header",
+      "template": "custom_entry",
+      "entryPoint": "void voxy_emitFragment(VoxyFragmentParameters parameters)",
+      "rendertargets": "0,1,2,3",
+      "defines": ["VOXY_GBUFFERS"],
+      "reminder": "Register this shader in shaders/main/modded/voxy.json if Voxy should bind it."
+    },
+    {
+      "name": "clrwl_shadow_distort",
+      "match": "^clrwl_shadow_distort$",
+      "stages": ["csh"],
+      "rootLevel": true,
+      "template": "compute",
+      "reminder": "Check shaders/colorwheel.properties for shadow distortion settings."
+    },
+    {
+      "name": "clrwl_shadow",
+      "match": "^clrwl_.*shadow",
+      "mainSubdir": "modded",
+      "stages": ["vsh", "fsh"],
+      "template": "clrwl_shadow",
+      "rendertargets": "0",
+      "defines": ["CLRWL_SHADOW"],
+      "reminder": "Check shaders/colorwheel.properties for shadow blend/alphaTest rules."
+    },
+    {
+      "name": "clrwl_gbuffer",
+      "match": "^clrwl_",
+      "mainSubdir": "modded",
+      "stages": ["vsh", "fsh"],
+      "template": "clrwl_gbuffer",
+      "rendertargets": "0,1,2,3",
+      "defines": ["CLRWL_GBUFFERS"],
+      "reminder": "Check shaders/colorwheel.properties for OIT/frontmost and blend rules."
+    },
+    {
+      "name": "dh_shadow",
+      "match": "^dh_.*shadow",
+      "mainSubdir": "modded",
+      "stages": ["vsh", "fsh"],
+      "template": "shadow",
+      "rendertargets": "0",
+      "defines": ["DH_SHADOW"],
+      "reminder": "Check shaders/shaders.properties for Distant Horizons shadow rules if needed."
+    },
+    {
+      "name": "dh_gbuffer",
+      "match": "^dh_",
+      "mainSubdir": "modded",
+      "stages": ["vsh", "fsh"],
+      "template": "gbuffer",
+      "rendertargets": "0,1,2,3",
+      "defines": ["DH_GBUFFERS"],
+      "reminder": "Check blend/alphaTest entries in shaders/shaders.properties if needed."
+    },
+    {
+      "name": "physics",
+      "match": "^physics_",
+      "mainSubdir": "modded",
+      "stages": ["vsh", "fsh"],
+      "template": "gbuffer",
+      "rendertargets": "0,1,2,3",
+      "defines": ["GBUFFERS", "PHYSICS_MOD"],
+      "reminder": "Verify Physics Mod shader uniforms and hooks match your target mod version."
+    },
+    {
+      "name": "gbuffers",
+      "match": "^gbuffers_",
+      "mainSubdir": "gbuffers",
+      "stages": ["vsh", "fsh"],
+      "template": "gbuffer",
+      "rendertargets": "0,1,2,3",
+      "defines": ["GBUFFERS"]
+    },
+    {
+      "name": "shadow",
+      "match": "^shadow(_|$)",
+      "mainSubdir": "shadow",
+      "stages": ["vsh", "fsh"],
+      "template": "shadow",
+      "rendertargets": "0",
+      "defines": ["SHADOW"]
+    },
+    {
+      "name": "fullscreen",
+      "match": "^(composite|deferred|prepare|begin|setup|shadowcomp|final)",
+      "stages": ["vsh", "fsh"],
+      "template": "fullscreen",
+      "rendertargets": "0"
+    }
+  ]
+}
