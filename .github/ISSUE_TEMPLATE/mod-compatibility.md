@@ -25,8 +25,8 @@ If applicable, add screenshots to help explain your problem.
 
 **Desktop (please complete the following information):**
  - GPU [e.g. AMD, Intel, NVidia]
- - Shader loader [e.g. Iris 1.5.1, OptiFine 1.19.2_HD_U_I1]
- - Shader version [e.g. 22]
+ - Shader loader [e.g. Iris 1.8.8]
+ - Shader version [e.g. 1.3.9.h2]
  - Mod/modpack [e.g. Twilight mod, Create mod]
 
 **Additional context**
