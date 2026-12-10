@@ -1,6 +1,58 @@
-# Super Duper Vanilla — Developer Tools
+# Super Duper Vanilla — Developer Tools & Workflow Guide
 
 Zero-dependency **Node.js** utilities designed for Super Duper Vanilla *and* portable to any other Iris shaderpack (via [`tools/pack.config.json`](pack.config.json) or CLI flags). Run directly from the repository root with no external packages or AI agent required.
+
+## Developer Workflow Guide
+
+Every mutating tool runs in **dry-run mode by default** — review its planned changes first, then re-run with `--apply`.
+
+### 1. Start a Session
+Open a terminal at the repo root and launch the live watcher so every save is verified automatically:
+```powershell
+node tools/dev-server.mjs            # live terminal log + browser dashboard at http://127.0.0.1:4747
+node tools/dev-server.mjs --no-http  # terminal-only watch mode (add --no-docs for shader-only scans)
+```
+Press **`Ctrl+C`** in that terminal when you're done to stop the server cleanly.
+
+### 2. Add, Shift, or Mirror Shader Programs
+- **Insert or shift numbered passes** (`composite`, `deferred`, `prepare`, `begin`, `setup`, `shadowcomp`):
+  ```powershell
+  node tools/shift-programs.mjs --stage composite --at 4 --count 2 --create   # preview
+  node tools/shift-programs.mjs --stage composite --at 4 --count 2 --create --apply
+  ```
+- **Scaffold any vanilla, compute, or modded program** (check `node tools/create-program.mjs --list-presets` first):
+  ```powershell
+  node tools/create-program.mjs mymod_pass --subdir modded/mymod --stages glsl --no-version --define MY_MOD --entry "void myMod_emit(inout vec4 c)" --rendertargets 0,1,2,3 --apply
+  ```
+- **Prototype in one world, then promote everywhere**: Create/edit a program in one `world*/` folder, then run `node tools/sync-worlds.mjs --promote <name> --apply` (or `--mirror --apply`) to extract `shaders/main/<name>.glsl` and mirror wrappers across all dimension folders.
+
+### 3. Add, Move, or Delete Dimensions
+- **Convention**: Underground/nether-like modded dimensions prefer negative IDs (`world-5`, `WORLDn5`, `DIMn5`); overworld/sky dimensions use positive IDs (`world2`, `WORLD2`, `DIM2`).
+- **Promote an already-mapped dimension** (e.g. detaching Undergarden from `world-1`):
+  ```powershell
+  node tools/sync-worlds.mjs --add-dimension world-5 --id -5 --prefix WORLDn5 --name "Undergarden" --dim-ids "undergarden:undergarden" --from world-1 --move-dim-ids --apply
+  ```
+- **Move / renumber** (`--move-dimension world2 --to world-5 --apply`) or **delete** (`--delete-dimension world-5 --reassign-dim-ids world-1 --apply`). Collisions on folders, `WORLD_ID`, `WORLD_PREFIX`, `dimension.properties`, `shaders.properties`, or `en_US.lang` — and protected `world0`/`world999` — are blocked automatically.
+- **Menu layout rules**: Every screen in `shaders/shaders.properties` must fit within **`2×8` (16 slots max, including `<empty>`)** or Iris breaks layout. In `screen.CONFIGURATION`, keep `[DIM999]` (Wildcard) and `[BLOCK_LIGHT_COLOR]` pinned on the final row, separated from the main dimension buttons by `<empty> <empty>` (maintained automatically by `sync-worlds.mjs` and checked by `validate-pack.mjs`).
+- Review any `en_US.lang` `[NOTE]` reminders printed by the tool (e.g. removing old dimension mentions from `screen.DIMn1.comment`) and verify parity with `node tools/sync-dim-options.mjs --audit`.
+
+### 4. Add or Shift Block / Entity IDs (`iPBR`)
+1. Find an open slot first: `node tools/shift-ids.mjs --find-gap 12500..12599 --count 1` *(add `--type entity` for `entity.properties`)*.
+2. Insert in-between (shifts higher IDs atomically in `.properties` and GLSL, staying `<= 32767`):
+   ```powershell
+   node tools/shift-ids.mjs --at 12505 --count 1 --to 12599 --create "minecraft:copper_bulb" --comment "Copper bulb" --apply
+   ```
+3. Always inspect any `[RANGE-CHECK]` warnings (inequality boundaries like `id <= 10800` in GLSL) and update `.docs/IPBR.md` when IDs move.
+
+### 5. Pre-Commit, Docs Sync, & Release
+1. Run `node tools/validate-pack.mjs` and confirm **0 errors** (includes `#include`, `#if/#endif` balance, wrapper parity, dimension options, block/entity IDs, buffer contracts, `<= 2×8` menu screens, `en_US.lang` color tags, and `.docs/` links/SVG).
+2. Test in-game in Iris across affected profiles, settings, and dimensions (see [CONTRIBUTION.md](../CONTRIBUTION.md)).
+3. Update affected docs under `.docs/`, `DOCUMENTATION.md`, and `shaders/lang/en_US.lang` (no trailing EOF newlines).
+4. Package a clean release `.zip`:
+   ```powershell
+   node tools/package-release.mjs --dry-run
+   node tools/package-release.mjs --release
+   ```
 
 ## Quick Commands
 

@@ -4,7 +4,7 @@ These guidelines keep the shader codebase fast, readable, and consistent. Before
 
 ## Basic Guidelines
 
-* **Test before submitting**: Never open a pull request without verifying your changes in-game across relevant settings and dimensions.
+* **Test before submitting**: Never open a pull request without verifying your changes in-game across relevant settings and dimensions, and running `node tools/validate-pack.mjs` (see the [Developer Workflow Guide](tools/README.md#developer-workflow-guide)).
 * **Performance first**: Minimize texture fetches, buffer bandwidth, and ALU cost wherever possible. Leave brief comments when an optimization or workaround is non-obvious. See [OPTIMIZATION.md](.docs/OPTIMIZATION.md) for guidelines.
 * **Mod compatibility PRs**: Follow the same testing and optimization standards, keep block/entity IDs unique, and check [IPBR.md](.docs/IPBR.md) and [MODS.md](.docs/MODS.md) before adding entries to `block.properties` or `entity.properties`.
 
