@@ -44,7 +44,19 @@ Press **`Ctrl+C`** in that terminal when you're done to stop the server cleanly.
    ```
 3. Always inspect any `[RANGE-CHECK]` warnings (inequality boundaries like `id <= 10800` in GLSL) and update `.docs/IPBR.md` when IDs move.
 
-### 5. Pre-Commit, Docs Sync, & Release
+### 5. Translate & Maintain Localizations (`shaders/lang/`)
+Community translators can use `tools/sync-lang.mjs` directly (no manual diffing of 1,500+ lines):
+1. Check coverage, outdated versions, and `§` color-tag errors across all locales:
+   ```powershell
+   node tools/sync-lang.mjs --status
+   node tools/sync-lang.mjs --check zh_CN --list-missing --list-obsolete
+   ```
+2. Start a new language (`--init es_ES --apply`) or non-destructively update an existing one (`--sync zh_CN --apply` — keeps existing translations, marks missing keys with `# TODO: translate`, and moves obsolete keys to a commented footer so renamed work isn't lost).
+3. Prefer translating just the diff? Export only missing keys (`--sync zh_CN --export-missing missing.lang --apply`), translate them, then merge back (`--merge missing.lang --into zh_CN --apply`).
+4. **Skip repeating the 59 per-dimension strings 8 times**: Translate `DIM0` once, then propagate to any other dimension (`--clone-dim zh_CN --from DIM0 --to DIMn5 --from-name "<Overworld>" --to-name "<Undergarden>" --apply`) and review grammar.
+5. Finish with `node tools/sync-lang.mjs --check <locale>` (0 missing, 0 color mismatches, format matches `en_US.lang`) and add your name to [TRANSLATORS.md](../TRANSLATORS.md).
+
+### 6. Pre-Commit, Docs Sync, & Release
 1. Run `node tools/validate-pack.mjs` and confirm **0 errors** (includes `#include`, `#if/#endif` balance, wrapper parity, dimension options, block/entity IDs, buffer contracts, `<= 2×8` menu screens, `en_US.lang` color tags, and `.docs/` links/SVG).
 2. Test in-game in Iris across affected profiles, settings, and dimensions (see [CONTRIBUTION.md](../CONTRIBUTION.md)).
 3. Update affected docs under `.docs/`, `DOCUMENTATION.md`, and `shaders/lang/en_US.lang` (no trailing EOF newlines).
@@ -75,6 +87,9 @@ Press **`Ctrl+C`** in that terminal when you're done to stop the server cleanly.
 | Check / sync wrapper parity across all `world*/` folders (incl. mod wrappers) | `node tools/sync-worlds.mjs --check` / `--apply` |
 | Audit all per-dimension options across GLSL/props/lang (auto-discovers worlds) | `node tools/sync-dim-options.mjs --audit` |
 | Scaffold snippets for adding a new per-dimension option | `node tools/sync-dim-options.mjs --scaffold-option MY_FLAG --default 0 --range "0 1" --label "My flag" --comment "Enables my flag in {dim}."` |
+| **Translator status & QA check** (coverage, format version, missing/obsolete keys, `§` color tags) | `node tools/sync-lang.mjs --status` / `--check <locale\|all> --list-missing` |
+| **Scaffold / sync / export-merge a translation** (non-destructive; keeps existing translations) | `node tools/sync-lang.mjs --init <ll_CC>` / `--sync <locale>` / `--merge <file> --into <locale>` *(add `--apply`)* |
+| **Clone translated per-dimension strings** (translate `DIM0` once → reuse for `DIMn1`..`DIMn5`) | `node tools/sync-lang.mjs --clone-dim <locale> --from DIM0 --to DIMn5 --from-name "<Src>" --to-name "<Dest>"` *(add `--apply`)* |
 | Dry-run / build release `.zip` | `node tools/package-release.mjs --dry-run` / `--release` |
 
 ## Live Verification Server (`tools/dev-server.mjs`)
