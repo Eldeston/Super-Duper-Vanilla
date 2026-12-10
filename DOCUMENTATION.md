@@ -18,7 +18,7 @@ Super Duper Vanilla (SDV) is a performance-first Minecraft shader pack for Iris.
 | [IPBR.md](.docs/IPBR.md) | Integrated PBR: block/entity ID ranges, material rules, and adding materials |
 | [MODS.md](.docs/MODS.md) | Supported, incomplete, and incompatible mod compatibility list |
 | [OPTIMIZATION.md](.docs/OPTIMIZATION.md) | Profiling workflow, optimization techniques, and per-effect cost map |
-| [tools/README.md](tools/README.md) | Developer workflow guide, live verification server, and Node.js toolkit |
+| [tools/README.md](tools/README.md) | Shader Dev & Community Toolkit: workflow guide, live server, and CLI scripts |
 | [LEGACY.md](.docs/LEGACY.md) | Archived historical documentation snapshot |
 
 ## Project Overview
@@ -48,7 +48,7 @@ Shadow -> Gbuffers (forward direct light + G-buffer) -> Deferred (SSAO, sky, SSR
 
 ### Settings & Dimensions
 - Five inheriting profiles (**Potato**, **Low**, **Medium (Default)**, **High**, **Ultra**) plus player-facing screens for Post, Lighting, Atmospherics, World, PBR, and Configuration. See [SETTINGS.md](.docs/SETTINGS.md).
-- Seven dimension folders (`world0`, `world-1`, `world1`, Dimensional Doors `world-2`–`world-4`, and wildcard `world999`) share the same 59 per-dimension menu options resolved at compile time. See [DIMENSION.md](.docs/DIMENSION.md).
+- Eight dimension folders (`world0`, `world-1`, `world1`, Dimensional Doors `world-2`–`world-4`, Undergarden `world-5`, and wildcard `world999`) share the same 59 per-dimension menu options resolved at compile time. See [DIMENSION.md](.docs/DIMENSION.md).
 
 ### Mod Integrations
 - Dedicated integrations for **Distant Horizons**, **Voxy**, **Colorwheel (Create / Flywheel)**, **Physics Mod**, and **Dimensional Doors**, plus broad iPBR block and entity coverage. See [MODS.md](.docs/MODS.md).

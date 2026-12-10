@@ -12,10 +12,10 @@ These guidelines keep the shader codebase fast, readable, and consistent. Before
 
 Translations live under [`shaders/lang/`](shaders/lang/) and must follow [`en_US.lang`](shaders/lang/en_US.lang) as the source of truth.
 
-* **Use the translator CLI (`tools/sync-lang.mjs`)**: Run `node tools/sync-lang.mjs --status` to view coverage, `--init <ll_CC> --apply` to start a new language, `--sync <locale> --apply` to pull in new keys non-destructively, `--clone-dim` to reuse translated per-dimension strings across worlds, and `--check <locale>` to verify missing keys and `§` color tags before opening a PR (see [tools/README.md](tools/README.md#5-translate--maintain-localizations-shaderslang)).
+* **Use the Translator UI or CLI**: Launch `node tools/dev-server.mjs` and open **Translator UI** (with live Minecraft `§` previews, Overworld-authoritative dimension patching, and interactive Iris Menu Preview), or use `node tools/sync-lang.mjs` (`--status`, `--init <ll_CC> --apply`, `--sync <locale> --apply`, `--sync-dims <locale> --apply`, and `--check <locale>`; see [tools/README.md](tools/README.md#5-translate--maintain-localizations-shaderslang)).
 
 * **Start from the latest commit**: Base new or updated translations on the latest branch commit to avoid merge conflicts.
-* **Match the `.lang` format version**: Update the header version and all keys/comments to match the current format version at the top of [`en_US.lang`](shaders/lang/en_US.lang).
+* **Match the `.lang` format version**: Update the header version and all keys/comments to match the current clean format version at the top of [`en_US.lang`](shaders/lang/en_US.lang) (auto-upgraded files use `.i` for incomplete and `.b` for complete with formatting/color issues until resolved).
 * **Preserve Minecraft formatting codes**: Keep color and reset codes (such as `§a`, `§b`, `§c`, `§d`, `§e`, and `§r`) intact around performance warnings, notes, and credits.
 * **Review by a fluent speaker**: Have another person fluent in the target language verify the translation before submitting.
 * **Avoid duplicate work**: If someone is already updating a language, coordinate with them before opening a separate pull request.

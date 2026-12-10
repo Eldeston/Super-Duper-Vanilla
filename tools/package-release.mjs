@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * Super Duper Vanilla — Clean Release Zip Packager
+ * Shader Dev & Community Toolkit — Clean Release Zip Packager
  * Adapted from Shadesmith's ProcessAndZip.kt using zero external dependencies.
  *
  * Usage:
  *   node tools/package-release.mjs --dry-run
  *   node tools/package-release.mjs                  # build/Super Duper Vanilla v1.3.9.h3-<branch>-<hash>.zip
  *   node tools/package-release.mjs --release        # build/Super Duper Vanilla v1.3.9.h3.zip
+ *   node tools/package-release.mjs --release --name "My Shaderpack" [--version v1.4.0]
  *   node tools/package-release.mjs --out path.zip
  */
 
@@ -14,12 +15,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { execSync } from 'node:child_process';
+import { loadPackConfig } from './lib/pack-config.mjs';
 
 const ROOT = process.cwd();
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const isRelease = args.includes('--release');
 const outIdx = args.indexOf('--out');
+const nameIdx = args.indexOf('--name');
+const versionIdx = args.indexOf('--version');
+const noVersion = args.includes('--no-version');
+const forcePack = args.includes('--force');
 const repoUrlIdx = args.indexOf('--repo-url');
 const repoBranchIdx = args.indexOf('--repo-branch');
 
@@ -28,8 +34,10 @@ const INCLUDE_ROOT_FILES = ['LICENSE', 'README.md', 'CONTRIBUTORS.md', 'TRANSLAT
 const INCLUDE_DIRS = ['shaders'];
 
 function getVersion() {
-    const lang = fs.readFileSync(path.join(SHADERS_DIR, 'lang/en_US.lang'), 'utf8');
-    const m = lang.match(/^\s*screen\.DEBUG\s*=\s*Super Duper Vanilla\s+(v[^\r\n]+)/m);
+    const langPath = path.join(SHADERS_DIR, 'lang/en_US.lang');
+    if (!fs.existsSync(langPath)) return 'dev';
+    const lang = fs.readFileSync(langPath, 'utf8');
+    const m = lang.match(/^\s*screen\.DEBUG\s*=\s*.+?\s+(v[\d][^\r\n]*)/m);
     return m ? m[1].trim() : 'dev';
 }
 
@@ -38,13 +46,13 @@ function getGitMeta() {
     let hash = 'nogit';
     let repoUrl = null;
     try {
-        branch = execSync('git rev-parse --abbrev-ref HEAD', { encoding: 'utf8' }).trim();
-        hash = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
+        branch = execSync('git rev-parse --abbrev-ref HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        hash = execSync('git rev-parse --short HEAD', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     } catch {
         branch = 'local';
     }
     try {
-        const remote = execSync('git remote get-url origin', { encoding: 'utf8' }).trim();
+        const remote = execSync('git remote get-url origin', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
         const m = remote.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/i);
         if (m) repoUrl = `https://github.com/${m[1]}`;
     } catch {
@@ -163,16 +171,38 @@ function createZip(entries) {
     return Buffer.concat([...localParts, ...centralParts, eocd]);
 }
 
-const SHADERS_DIR = path.join(ROOT, 'shaders');
-const version = getVersion();
+const cfg = loadPackConfig(ROOT);
+const SHADERS_DIR = cfg.shadersDir;
+const defaultPackName = (() => {
+    const cfgFile = path.join(ROOT, 'tools', 'pack.config.json');
+    if (fs.existsSync(cfgFile)) {
+        try {
+            const parsed = JSON.parse(fs.readFileSync(cfgFile, 'utf8'));
+            if (parsed.name) return parsed.name;
+        } catch { /* ignore */ }
+    }
+    return path.basename(ROOT);
+})();
+const rawNameArg = nameIdx !== -1 && args[nameIdx + 1] !== undefined ? String(args[nameIdx + 1]) : '';
+const packName = (rawNameArg.trim() || defaultPackName)
+    .replace(/\.zip$/i, '')
+    .replace(/[<>:"/\\|?*]+/g, '')
+    .trim() || defaultPackName;
+const detectedVersion = getVersion();
+const version = noVersion
+    ? ''
+    : (versionIdx !== -1 && args[versionIdx + 1] !== undefined
+        ? String(args[versionIdx + 1]).replace(/[<>:"/\\|?*]+/g, '').trim()
+        : detectedVersion);
 const { branch, rawBranch, hash, repoUrl: detectedRepoUrl } = getGitMeta();
 const repoUrl = (repoUrlIdx !== -1 && args[repoUrlIdx + 1] ? args[repoUrlIdx + 1] : detectedRepoUrl || '').replace(/\/+$/, '');
 const repoBranch = repoBranchIdx !== -1 && args[repoBranchIdx + 1]
     ? args[repoBranchIdx + 1]
     : (rawBranch && rawBranch !== 'HEAD' && rawBranch !== 'local' ? rawBranch : 'master');
+const baseStem = version ? `${packName} ${version}` : packName;
 const defaultName = isRelease
-    ? `Super Duper Vanilla ${version}.zip`
-    : `Super Duper Vanilla ${version}-${branch}-${hash}.zip`;
+    ? `${baseStem}.zip`
+    : `${baseStem}-${branch}-${hash}.zip`;
 const outPath = outIdx !== -1 && args[outIdx + 1]
     ? path.resolve(ROOT, args[outIdx + 1])
     : path.join(ROOT, 'build', defaultName);
@@ -187,6 +217,25 @@ for (const d of INCLUDE_DIRS) {
     if (fs.existsSync(full)) files.push(...walkFiles(full));
 }
 files.sort();
+
+// Safety guard: catch stray temporary/backup files inside shaders/ before shipping a release zip
+const suspiciousFiles = files
+    .map((f) => path.relative(ROOT, f).replace(/\\/g, '/'))
+    .filter((rel) => rel.startsWith('shaders/') && /\.(bak|tmp|orig|swp|rej)$/i.test(rel) || /~$/.test(rel));
+if (suspiciousFiles.length > 0 && !forcePack) {
+    console.error(`[GUARD] Refusing to package temporary/backup file(s) inside shaders/: ${suspiciousFiles.join(', ')}`);
+    console.error('  Remove them or pass --force if intentional.');
+    process.exit(1);
+}
+try {
+    const untracked = execSync('git status --porcelain -- shaders/', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+        .split(/\r?\n/)
+        .filter((l) => l.startsWith('?? '))
+        .map((l) => l.slice(3).trim());
+    if (untracked.length > 0) {
+        console.warn(`[WARN] Untracked file(s) inside shaders/ will be included in the zip (${untracked.length}): ${untracked.slice(0, 6).join(', ')}${untracked.length > 6 ? '...' : ''}`);
+    }
+} catch { /* ignore if not a git repo */ }
 
 const includedRelSet = new Set(files.map((f) => path.relative(ROOT, f).replace(/\\/g, '/')));
 const allRewrites = [];

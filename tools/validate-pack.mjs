@@ -35,6 +35,12 @@ export function runValidation(options = {}) {
     const skipDocs = Boolean(options.skipDocs);
     const docsOnly = Boolean(options.docsOnly);
     const silent = Boolean(options.silent);
+    const disabledSet = new Set(options.disabledChecks || []);
+    if (skipDocs) disabledSet.add('docs');
+    const isEnabled = (id) => !disabledSet.has(id);
+    function addSkippedSection(id, title) {
+        sections.push({ id, title, summary: 'Skipped (paused in scan controls)', status: 'skipped', errors: [], warnings: [] });
+    }
 
     let cfg;
     try {
@@ -94,10 +100,15 @@ export function runValidation(options = {}) {
     }
 
     if (!docsOnly) {
-        // 1. #include resolution & GLSL preprocessor #if/#endif balance
-        beginSection('includes', '1. GLSL #include & Preprocessor Balance');
         const shaderFiles = walkFiles(SHADERS, (_, name) => /\.(glsl|vsh|fsh|csh|gsh|tcs|tes|vert|frag|comp)$/i.test(name));
         const jsonFiles = walkFiles(SHADERS, (_, name) => /\.json$/i.test(name));
+        const worldDirs = getWorldDirs();
+        const propsPath = path.join(SHADERS, 'shaders.properties');
+        const propsText = fs.existsSync(propsPath) ? fs.readFileSync(propsPath, 'utf8') : '';
+
+        // 1. #include resolution & GLSL preprocessor #if/#endif balance
+        if (isEnabled('includes')) {
+        beginSection('includes', '1. GLSL #include & Preprocessor Balance');
         let includeCount = 0;
 
         for (const file of [...shaderFiles, ...jsonFiles]) {
@@ -146,10 +157,11 @@ export function runValidation(options = {}) {
             }
         }
         endSection(`Checked ${includeCount} #include directives and #if/#endif balance across ${shaderFiles.length + jsonFiles.length} files.`);
+        } else { addSkippedSection('includes', '1. GLSL #include & Preprocessor Balance'); }
 
         // 2. Dimension folder wrapper parity & dimension.properties
+        if (isEnabled('worlds')) {
         beginSection('worlds', '2. Dimension Wrapper Parity & dimension.properties');
-        const worldDirs = getWorldDirs();
         const refWorld = cfg.referenceWorld && worldDirs.includes(cfg.referenceWorld) ? cfg.referenceWorld : worldDirs[0];
         let refWrapperCount = 0;
 
@@ -209,8 +221,10 @@ export function runValidation(options = {}) {
             }
         }
         endSection(`Checked ${worldDirs.length} dimension folders (${refWrapperCount} wrappers each) and dimension.properties.`);
+        } else { addSkippedSection('worlds', '2. Dimension Wrapper Parity & dimension.properties'); }
 
         // 3. Per-dimension world.glsl <-> worldResolver.glsl parity
+        if (isEnabled('dimOptions')) {
         beginSection('dimOptions', '3. Per-Dimension Option Parity');
         const resolverPath = path.join(SHADERS, 'lib/dimension/worldResolver.glsl');
         let optionCount = 0;
@@ -255,8 +269,10 @@ export function runValidation(options = {}) {
             }
         }
         endSection(`Checked ${optionCount} options across ${worldDirs.length} world.glsl files.`);
+        } else { addSkippedSection('dimOptions', '3. Per-Dimension Option Parity'); }
 
         // 4. block.properties & entity.properties safety
+        if (isEnabled('ids')) {
         beginSection('ids', '4. Block & Entity ID Safety');
         function parsePropertiesIds(propPath, kind, maxId) {
             const ids = new Map();
@@ -315,11 +331,11 @@ export function runValidation(options = {}) {
             }
         }
         endSection(`Checked ${blockIds.size} block IDs and ${entityIds.size} entity IDs (unique, no cross-file overlap, no tags in complex IDs).`);
+        } else { addSkippedSection('ids', '4. Block & Entity ID Safety'); }
 
         // 5. shaders.properties & buffer contract checks
+        if (isEnabled('contracts')) {
         beginSection('contracts', '5. Pipeline & Buffer Contracts');
-        const propsPath = path.join(SHADERS, 'shaders.properties');
-        const propsText = fs.existsSync(propsPath) ? fs.readFileSync(propsPath, 'utf8') : '';
         const finalPath = path.join(SHADERS, 'main/final.glsl');
         const finalText = fs.existsSync(finalPath) ? fs.readFileSync(finalPath, 'utf8') : '';
 
@@ -361,8 +377,9 @@ export function runValidation(options = {}) {
             screenCols.set(m[1], Number(m[2]));
         }
         let screenCount = 0;
-        for (const m of propsUnwrappedScreens.matchAll(/^\s*(screen(?:\.[A-Za-z0-9_]+)?)\s*=\s*(.+)$/gm)) {
-            const [, screenKey, rhs] = m;
+        const screenGraph = new Map(); // screenId ('ROOT' | name) -> subScreenIds[]
+        for (const m of propsUnwrappedScreens.matchAll(/^\s*(screen(?:\.([A-Za-z0-9_]+))?)\s*=\s*(.+)$/gm)) {
+            const [, screenKey, subName, rhs] = m;
             screenCount++;
             const cols = screenCols.get(screenKey) ?? 2;
             const maxSlots = cols * 8;
@@ -371,16 +388,50 @@ export function runValidation(options = {}) {
             if (slots > maxSlots) {
                 err(`shaders.properties ${screenKey} has ${slots} slots (exceeds ${cols}x8 = ${maxSlots} max; Iris will break layout!)`, 'shaders/shaders.properties', null);
             }
-            if (screenKey === 'screen.CONFIGURATION' && toks.length >= 4) {
+            if (screenKey === 'screen.CONFIGURATION' && toks.includes('[DIM999]') && toks.includes('[BLOCK_LIGHT_COLOR]') && toks.length >= 4) {
                 const tail = toks.slice(-4);
                 if (tail[0] !== '<empty>' || tail[1] !== '<empty>' || tail[2] !== '[DIM999]' || tail[3] !== '[BLOCK_LIGHT_COLOR]') {
                     warn('shaders.properties screen.CONFIGURATION should end with "<empty> <empty> [DIM999] [BLOCK_LIGHT_COLOR]"', 'shaders/shaders.properties', null);
                 }
             }
+            const nodeId = subName || 'ROOT';
+            const children = [];
+            const seenChild = new Set();
+            for (const tok of toks) {
+                const subM = tok.match(/^\[([A-Za-z0-9_]+)\]$/);
+                if (!subM) continue;
+                if (seenChild.has(subM[1])) {
+                    warn(`shaders.properties ${screenKey} references [${subM[1]}] more than once`, 'shaders/shaders.properties', null);
+                }
+                seenChild.add(subM[1]);
+                children.push(subM[1]);
+            }
+            screenGraph.set(nodeId, children);
+        }
+        // BFS reachability from root screen: catch orphaned/unlinked screens after reorganizing into sub-groups
+        if (screenGraph.has('ROOT')) {
+            const reachable = new Set(['ROOT']);
+            const queue = ['ROOT'];
+            while (queue.length > 0) {
+                const cur = queue.shift();
+                for (const nxt of screenGraph.get(cur) || []) {
+                    if (!reachable.has(nxt)) {
+                        reachable.add(nxt);
+                        queue.push(nxt);
+                    }
+                }
+            }
+            for (const id of screenGraph.keys()) {
+                if (!reachable.has(id)) {
+                    warn(`shaders.properties screen.${id} is unreachable from root screen (orphaned or missing [${id}] link on a parent screen)`, 'shaders/shaders.properties', null);
+                }
+            }
         }
         endSection(`Checked buffer rules, ${compWorlds.size} composite enable groups across ${worldDirs.length} dimensions, and ${screenCount} menu screens (<=2x8).`);
+        } else { addSkippedSection('contracts', '5. Pipeline & Buffer Contracts'); }
 
         // 6. shaders.properties <-> en_US.lang parity & color code audit
+        if (isEnabled('lang')) {
         beginSection('lang', '6. Localization (en_US.lang) Parity & Color Rules');
         const langPath = path.join(SHADERS, 'lang/en_US.lang');
         const langKeys = new Set();
@@ -418,20 +469,59 @@ export function runValidation(options = {}) {
             if (/[\r\n]$/.test(langText)) warn('en_US.lang has a trailing newline at EOF', 'shaders/lang/en_US.lang', null);
 
             const propsUnwrapped = propsText.replace(/\\\r?\n/g, ' ');
-            for (const m of propsUnwrapped.matchAll(/^\s*screen\.([A-Za-z0-9_]+)\s*=\s*(.+)$/gm)) {
+            const usedScreens = new Set();
+            const referencedSubScreens = new Set();
+            const usedOptions = new Set();
+            const usedProfiles = new Set([...propsUnwrapped.matchAll(/^\s*profile\.([A-Za-z0-9_]+)\s*=/gm)].map((m) => m[1]));
+            for (const m of propsUnwrapped.matchAll(/^\s*screen(?:\.([A-Za-z0-9_]+))?\s*=\s*(.+)$/gm)) {
                 const [, screenName, rhs] = m;
-                if (!langKeys.has(`screen.${screenName}`)) err(`Missing screen.${screenName} in en_US.lang`, 'shaders/lang/en_US.lang', null);
+                if (screenName) {
+                    usedScreens.add(screenName);
+                    if (!langKeys.has(`screen.${screenName}`)) err(`Missing screen.${screenName} in en_US.lang`, 'shaders/lang/en_US.lang', null);
+                }
                 for (const tok of rhs.trim().split(/\s+/)) {
-                    if (!tok || tok === '<empty>' || tok === '<profile>' || /^\[.+\]$/.test(tok)) continue;
-                    if (!langKeys.has(`option.${tok}`)) err(`Missing option.${tok} in en_US.lang (used on screen.${screenName})`, 'shaders/lang/en_US.lang', null);
+                    if (!tok || tok === '<empty>' || tok === '<profile>') continue;
+                    const subM = tok.match(/^\[([A-Za-z0-9_]+)\]$/);
+                    if (subM) {
+                        referencedSubScreens.add(subM[1]);
+                        continue;
+                    }
+                    usedOptions.add(tok);
+                    if (!langKeys.has(`option.${tok}`)) err(`Missing option.${tok} in en_US.lang (used on screen${screenName ? '.' + screenName : ''})`, 'shaders/lang/en_US.lang', null);
+                }
+            }
+            for (const sub of referencedSubScreens) {
+                if (!usedScreens.has(sub)) err(`Referenced sub-screen [${sub}] is not defined in shaders.properties`, 'shaders/shaders.properties', null);
+                if (!langKeys.has(`screen.${sub}`)) err(`Missing screen.${sub} in en_US.lang (referenced as [${sub}])`, 'shaders/lang/en_US.lang', null);
+            }
+            // Reverse check: flag stale/orphaned keys in en_US.lang no longer used in shaders.properties
+            for (const key of langKeys) {
+                const km = key.match(/^(screen|option|value|profile|prefix|suffix)\.([A-Za-z0-9_.-]+)$/);
+                if (!km) continue;
+                const [, kind, rest] = km;
+                if (kind === 'profile') {
+                    const base = rest.replace(/\.comment$/, '');
+                    if (base !== 'comment' && !usedProfiles.has(base)) warn(`Stale key in en_US.lang (unused profile): ${key}`, 'shaders/lang/en_US.lang', null);
+                } else if (kind === 'screen') {
+                    const base = rest.replace(/\.comment$/, '');
+                    if (!usedScreens.has(base)) warn(`Stale key in en_US.lang (unused screen): ${key}`, 'shaders/lang/en_US.lang', null);
+                } else if (kind === 'option') {
+                    const base = rest.replace(/\.comment$/, '');
+                    if (!usedOptions.has(base)) warn(`Stale key in en_US.lang (unused option): ${key}`, 'shaders/lang/en_US.lang', null);
+                } else if (kind === 'value') {
+                    const opt = rest.split('.')[0];
+                    if (!usedOptions.has(opt)) warn(`Stale key in en_US.lang (unused option value): ${key}`, 'shaders/lang/en_US.lang', null);
+                } else if ((kind === 'prefix' || kind === 'suffix') && !usedOptions.has(rest)) {
+                    warn(`Stale key in en_US.lang (unused option ${kind}): ${key}`, 'shaders/lang/en_US.lang', null);
                 }
             }
         }
-        endSection(`Checked ${langKeys.size} en_US.lang keys and ${profileOpts.size} profile-linked options.`);
+        endSection(`Checked ${langKeys.size} en_US.lang keys (parity, stale keys, and ${profileOpts.size} profile-linked color rules).`);
+        } else { addSkippedSection('lang', '6. Localization (en_US.lang) Parity & Color Rules'); }
     }
 
     // 7. Docs & SVG checks
-    if (!skipDocs) {
+    if (isEnabled('docs')) {
         beginSection('docs', '7. Documentation & Main Bus SVG');
         const docsDir = path.join(ROOT, '.docs');
         const docFiles = [
@@ -486,16 +576,20 @@ export function runValidation(options = {}) {
         }
 
         const svgPath = path.join(ROOT, '.docs/assets/buffer-main-bus.svg');
-        if (!fs.existsSync(svgPath)) {
-            err('Missing .docs/assets/buffer-main-bus.svg', '.docs/assets/buffer-main-bus.svg', null);
-        } else {
-            const svgText = fs.readFileSync(svgPath, 'utf8');
-            if (/[\r\n]$/.test(svgText)) warn('.docs/assets/buffer-main-bus.svg has a trailing newline at EOF', '.docs/assets/buffer-main-bus.svg', null);
-            if (!/^<svg\b[^>]*viewBox="[^"]+"/.test(svgText.trim()) || !/<\/svg>\s*$/.test(svgText.trim())) {
-                err('.docs/assets/buffer-main-bus.svg is missing valid <svg viewBox="..."> ... </svg> root', '.docs/assets/buffer-main-bus.svg', null);
+        if (fs.existsSync(docsDir)) {
+            if (!fs.existsSync(svgPath)) {
+                err('Missing .docs/assets/buffer-main-bus.svg', '.docs/assets/buffer-main-bus.svg', null);
+            } else {
+                const svgText = fs.readFileSync(svgPath, 'utf8');
+                if (/[\r\n]$/.test(svgText)) warn('.docs/assets/buffer-main-bus.svg has a trailing newline at EOF', '.docs/assets/buffer-main-bus.svg', null);
+                if (!/^<svg\b[^>]*viewBox="[^"]+"/.test(svgText.trim()) || !/<\/svg>\s*$/.test(svgText.trim())) {
+                    err('.docs/assets/buffer-main-bus.svg is missing valid <svg viewBox="..."> ... </svg> root', '.docs/assets/buffer-main-bus.svg', null);
+                }
             }
         }
         endSection(`Checked ${docFiles.length} active docs and main bus SVG.`);
+    } else if (!skipDocs) {
+        addSkippedSection('docs', '7. Documentation & Main Bus SVG');
     }
 
     const durationMs = Date.now() - startMs;

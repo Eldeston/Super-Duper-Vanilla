@@ -400,11 +400,33 @@ if (flags['add-dimension']) {
             },
         );
 
-        // 3b. Clone screen.DIM0 .. screen.DIM0_CONSTANT block before screen.DIM999 (if SDV screen structure exists)
-        const dim0BlockMatch = propsText.match(/([ \t]*# Overworld Settings Screen[\s\S]*?WORLD0_STAR_CI)/);
+        // 3b. Clone screen.DIM0 + all screen.DIM0_* blocks before screen.DIM999 (pack-agnostic)
+        const propsLines = propsText.split(/\r?\n/);
+        let dim0Start = -1;
+        let dim0End = -1;
+        for (let i = 0; i < propsLines.length; i++) {
+            const line = propsLines[i];
+            if (dim0Start === -1 && /^\s*screen\.DIM0\s*=/.test(line)) {
+                dim0Start = i;
+                if (i > 0 && /^\s*#.*Overworld/i.test(propsLines[i - 1])) dim0Start = i - 1;
+            }
+            if (dim0Start !== -1) {
+                if (/^\s*screen\.(?!DIM0(?:_|\s*=))/.test(line) || /^\s*##\s+/.test(line)) {
+                    break;
+                }
+                if (/\b(?:DIM0(?:_|\b)|WORLD0_)/.test(line) || (dim0End >= dim0Start && /^\s*screen\.DIM0/.test(propsLines[dim0End]))) {
+                    dim0End = i;
+                }
+            }
+        }
+        // Extend through any trailing continuation lines of the last DIM0 screen
+        while (dim0End >= 0 && dim0End + 1 < propsLines.length && /\\\s*$/.test(propsLines[dim0End])) {
+            dim0End++;
+        }
+        const dim0Block = dim0Start !== -1 && dim0End >= dim0Start ? propsLines.slice(dim0Start, dim0End + 1).join(eol) : null;
         let screensAdded = false;
-        if (dim0BlockMatch && !propsText.includes(`screen.DIM${dimTag} =`)) {
-            const newBlock = dim0BlockMatch[1]
+        if (dim0Block && !propsText.includes(`screen.DIM${dimTag} =`)) {
+            const newBlock = dim0Block
                 .replace(/Overworld Settings Screen/g, `${displayName} Settings Screen`)
                 .replace(/\bDIM0\b/g, `DIM${dimTag}`)
                 .replace(/\bDIM0_/g, `DIM${dimTag}_`)
@@ -419,39 +441,48 @@ if (flags['add-dimension']) {
 
         // 3c. Add [DIM<tag>] button to parent screen (CONFIGURATION pins [DIM999] [BLOCK_LIGHT_COLOR] last with <empty> <empty> separator; enforces 2x8 cap)
         let buttonAdded = false;
-        const parentRx = new RegExp(`([ \\t]*screen\\.${parentScreen}\\s*=[^\\r\\n]*(?:\\\\\\r?\\n[^\\r\\n]*)*)`, 'm');
-        const pm = propsText.match(parentRx);
-        if (pm && !pm[1].includes(`[DIM${dimTag}]`)) {
-            const pinned = formatPinnedConfigScreen(pm[1], eol, (main) => [...main, `[DIM${dimTag}]`]);
-            if (pinned) {
-                if (pinned.totalSlots > 16 && !force) {
-                    console.error(`[GUARD] Adding [DIM${dimTag}] to screen.${parentScreen} would exceed the 2x8 (16-slot) Iris menu cap (${pinned.totalSlots} slots). Group dimensions into a sub-screen or pass --force.`);
-                    process.exit(1);
+        const pLines = propsText.split(/\r?\n/);
+        const parentStartRx = new RegExp(`^[ \\t]*screen\\.${parentScreen}\\s*=`);
+        let pStart = pLines.findIndex((l) => parentStartRx.test(l));
+        if (pStart !== -1) {
+            let pEnd = pStart;
+            while (pEnd + 1 < pLines.length && /\\\s*$/.test(pLines[pEnd])) pEnd++;
+            const origBlock = pLines.slice(pStart, pEnd + 1).join(eol);
+            if (!origBlock.includes(`[DIM${dimTag}]`)) {
+                const pinned = formatPinnedConfigScreen(origBlock, eol, (main) => [...main, `[DIM${dimTag}]`]);
+                if (pinned) {
+                    if (pinned.totalSlots > 16 && !force) {
+                        console.error(`[GUARD] Adding [DIM${dimTag}] to screen.${parentScreen} would exceed the 2x8 (16-slot) Iris menu cap (${pinned.totalSlots} slots). Group dimensions into a sub-screen or pass --force.`);
+                        process.exit(1);
+                    }
+                    propsText = propsText.replace(origBlock, pinned.text);
+                    buttonAdded = true;
+                } else {
+                    const existingSlots = origBlock.replace(/^[^=]+=/, '').replace(/\\\r?\n/g, ' ').trim().split(/\s+/).filter(Boolean).length;
+                    if (existingSlots + 1 > 16 && !force) {
+                        console.error(`[GUARD] Adding [DIM${dimTag}] to screen.${parentScreen} would exceed the 2x8 (16-slot) Iris menu cap (${existingSlots + 1} slots). Pick another --parent-screen or group dimensions into a sub-screen (or pass --force).`);
+                        process.exit(1);
+                    }
+                    const replacement = `${origBlock} \\${eol}        [DIM${dimTag}]`;
+                    propsText = propsText.replace(origBlock, replacement);
+                    buttonAdded = true;
                 }
-                propsText = propsText.replace(pm[1], pinned.text);
-                buttonAdded = true;
-            } else {
-                const existingSlots = pm[1].replace(/^[^=]+=/, '').replace(/\\\r?\n/g, ' ').trim().split(/\s+/).filter(Boolean).length;
-                if (existingSlots + 1 > 16 && !force) {
-                    console.error(`[GUARD] Adding [DIM${dimTag}] to screen.${parentScreen} would exceed the 2x8 (16-slot) Iris menu cap (${existingSlots + 1} slots). Pick another --parent-screen or group dimensions into a sub-screen (or pass --force).`);
-                    process.exit(1);
-                }
-                const replacement = `${pm[1]} \\${eol}        [DIM${dimTag}]`;
-                propsText = propsText.replace(pm[1], replacement);
-                buttonAdded = true;
             }
         }
 
-        // 3d. Clone WORLD0_ slider line inside ## Sliders section
+        // 3d. Clone WORLD0_ slider line(s) inside ## Sliders section (pack-agnostic)
         let slidersAdded = false;
         const slidersIdx = propsText.indexOf('## Sliders');
         if (slidersIdx !== -1) {
             const sliderSection = propsText.slice(slidersIdx);
-            const sliderMatch = sliderSection.match(/^([ \t]*WORLD0_LIGHT_CR[^\r\n]+)$/m);
-            if (sliderMatch && !sliderSection.includes(`${worldPrefix}_LIGHT_CR`)) {
-                const newSliderLine = sliderMatch[1].replace(/\bWORLD0_/g, `${worldPrefix}_`);
+            const sliderMatch = sliderSection.match(/^([ \t]*WORLD0_[A-Z0-9_]+[^\r\n]*)$/m);
+            if (sliderMatch && !sliderSection.includes(`${worldPrefix}_`)) {
+                const srcLine = sliderMatch[1];
+                const hadCont = /\\\s*$/.test(srcLine);
+                const baseLine = srcLine.replace(/\s*\\\s*$/, '');
+                const newSliderLine = baseLine.replace(/\bWORLD0_/g, `${worldPrefix}_`) + (hadCont ? ' \\' : '');
                 propsText = propsText.slice(0, slidersIdx) +
-                    sliderSection.replace(sliderMatch[1], `${sliderMatch[1]}${eol}${newSliderLine}`);
+                    sliderSection.replace(srcLine, `${baseLine} \\${eol}${newSliderLine}`);
                 slidersAdded = true;
             }
         }
@@ -460,22 +491,35 @@ if (flags['add-dimension']) {
         if (apply) fs.writeFileSync(propsPath, propsText, 'utf8');
     }
 
-    // 4. Update shaders/lang/en_US.lang (clone DIM0 block before screen.DIM999)
+    // 4. Update shaders/lang/en_US.lang (clone DIM0 block before screen.DIM999, pack-agnostic)
     const langPath = path.join(SHADERS, 'lang/en_US.lang');
     if (fs.existsSync(langPath)) {
         const langText = fs.readFileSync(langPath, 'utf8');
         const eol = detectEol(langText);
-        const dim0LangMatch = langText.match(/([ \t]*screen\.DIM0\s*=[\s\S]*?option\.WORLD0_STAR_TI\.comment\s*=[^\r\n]+)/);
+        const lLines = langText.split(/\r?\n/);
+        let lStart = -1;
+        let lEnd = -1;
+        for (let i = 0; i < lLines.length; i++) {
+            const line = lLines[i];
+            if (lStart === -1 && /^\s*screen\.DIM0\s*=/.test(line)) {
+                lStart = i;
+            }
+            if (lStart !== -1) {
+                if (/^\s*screen\.(?!DIM0(?:_|\.comment|\s*=))/.test(line)) break;
+                if (/\b(?:DIM0(?:_|\b)|WORLD0_)/.test(line)) lEnd = i;
+            }
+        }
+        const dim0LangBlock = lStart !== -1 && lEnd >= lStart ? lLines.slice(lStart, lEnd + 1).join(eol) : null;
         const dim999Anchor = langText.match(/^[ \t]*screen\.DIM999\s*=/m);
-        if (dim0LangMatch && dim999Anchor && !langText.includes(`screen.DIM${dimTag} =`)) {
-            const newLangBlock = dim0LangMatch[1]
+        if (dim0LangBlock && dim999Anchor && !langText.includes(`screen.DIM${dimTag} =`)) {
+            const newLangBlock = dim0LangBlock
                 .replace(/\bDIM0\b/g, `DIM${dimTag}`)
                 .replace(/\bDIM0_/g, `DIM${dimTag}_`)
                 .replace(/\bWORLD0_/g, `${worldPrefix}_`)
                 .replace(/Overworld settings/g, `${displayName} settings`)
                 .replace(/the Overworld/g, inName);
             const updatedLang = langText.replace(dim999Anchor[0], `${newLangBlock}${eol}${eol}${dim999Anchor[0]}`);
-            console.log(`  4. shaders/lang/en_US.lang: cloned DIM${dimTag} screens & 59 ${worldPrefix}_* labels/comments`);
+            console.log(`  4. shaders/lang/en_US.lang: cloned DIM${dimTag} screens & ${worldPrefix}_* labels/comments`);
             if (apply) fs.writeFileSync(langPath, updatedLang, 'utf8');
         }
         // Warn if another dimension's tooltip mentions this dimension name (e.g., Nether mentioning Undergarden)
