@@ -1,5 +1,6 @@
 {
   "name": "Super-Duper-Vanilla",
+  "toolkitVersion": "1.0.0",
   "shadersDir": "shaders",
   "layout": "wrapper-main",
   "mainDir": "main",
