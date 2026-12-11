@@ -1,0 +1,3 @@
+[submodule "tools"]
+	path = tools
+	url = https://github.com/Eldeston/Shader-Developer-Toolkit.git
