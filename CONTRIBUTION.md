@@ -4,7 +4,7 @@ These guidelines keep the shader codebase fast, readable, and consistent. Before
 
 ## Basic Guidelines
 
-* **Test before submitting**: Never open a pull request without verifying your changes in-game across relevant settings and dimensions, and running `node tools/validate-pack.mjs` (see the [Developer Workflow Guide](tools/README.md#developer-workflow-guide)).
+* **Test before submitting**: Never open a pull request without verifying your changes in-game across relevant settings and dimensions, and running `validate-pack.mjs` from the [Shader Developer Toolkit](https://github.com/Eldeston/Shader-Developer-Toolkit#developer-workflow-guide).
 * **Performance first**: Minimize texture fetches, buffer bandwidth, and ALU cost wherever possible. Leave brief comments when an optimization or workaround is non-obvious. See [OPTIMIZATION.md](.docs/OPTIMIZATION.md) for guidelines.
 * **Mod compatibility PRs**: Follow the same testing and optimization standards, keep block/entity IDs unique, and check [IPBR.md](.docs/IPBR.md) and [MODS.md](.docs/MODS.md) before adding entries to `block.properties` or `entity.properties`.
 
@@ -12,7 +12,7 @@ These guidelines keep the shader codebase fast, readable, and consistent. Before
 
 Translations live under [`shaders/lang/`](shaders/lang/) and must follow [`en_US.lang`](shaders/lang/en_US.lang) as the source of truth.
 
-* **Use the Translator UI or CLI**: Launch `node tools/dev-server.mjs` and open **Translator UI** (with live Minecraft `§` previews, Overworld-authoritative dimension patching, and interactive Iris Menu Preview), or use `node tools/sync-lang.mjs` (`--status`, `--init <ll_CC> --apply`, `--sync <locale> --apply`, `--sync-dims <locale> --apply`, and `--check <locale>`; see [tools/README.md](tools/README.md#5-translate--maintain-localizations-shaderslang)).
+* **Use the Translator UI or CLI**: Clone or attach [Eldeston/Shader-Developer-Toolkit](https://github.com/Eldeston/Shader-Developer-Toolkit), launch `dev-server.mjs`, and open **Translator** (with live Minecraft `§` previews, Overworld-authoritative dimension patching, and interactive Iris Menu Preview), or use `sync-lang.mjs` (`--status`, `--init <ll_CC> --apply`, `--sync <locale> --apply`, `--sync-dims <locale> --apply`, and `--check <locale>`). See the step-by-step **[Translator Guide](https://github.com/Eldeston/Shader-Developer-Toolkit#translator-guide-how-to-use-the-tool)**.
 
 * **Start from the latest commit**: Base new or updated translations on the latest branch commit to avoid merge conflicts.
 * **Match the `.lang` format version**: Update the header version and all keys/comments to match the current clean format version at the top of [`en_US.lang`](shaders/lang/en_US.lang) (auto-upgraded files use `.i` for incomplete and `.b` for complete with formatting/color issues until resolved).
