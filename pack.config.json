@@ -1,0 +1,186 @@
+{
+  "name": "Super-Duper-Vanilla",
+  "shadersDir": "shaders",
+  "layout": "wrapper-main",
+  "mainDir": "main",
+  "referenceWorld": "world0",
+  "glslVersion": "330 compatibility",
+  "trailingNewline": false,
+  "extraWrapperExts": [],
+  "includeHeader": [
+    "#include \"/lib/settings.glsl\"",
+    "#include \"/lib/utility/common.glsl\"",
+    "#include \"world.glsl\"",
+    "#include \"/lib/dimension/worldResolver.glsl\""
+  ],
+  "mainSubdirs": {
+    "gbuffers_": "gbuffers",
+    "dh_": "modded",
+    "voxy_": "modded",
+    "clrwl_": "modded",
+    "physics_": "modded",
+    "shadow": "shadow"
+  },
+  "stageOverrides": {
+    "gbuffers_line": {
+      "glslVersion": "330 core",
+      "reason": "Iris/Minecraft line shader requires core profile"
+    },
+    "clrwl_shadow_distort": {
+      "glslVersion": "430 compatibility",
+      "stages": [
+        "csh"
+      ],
+      "rootLevel": true,
+      "reason": "Root-level Colorwheel compute shader requires GLSL 430+"
+    }
+  },
+  "programPresets": [
+    {
+      "name": "voxy",
+      "match": "^voxy_",
+      "mainSubdir": "modded",
+      "stages": [
+        "glsl"
+      ],
+      "omitVersion": true,
+      "omitVersionReason": "Voxy injects its own #version header",
+      "template": "custom_entry",
+      "entryPoint": "void voxy_emitFragment(VoxyFragmentParameters parameters)",
+      "rendertargets": "0,1,2,3",
+      "defines": [
+        "VOXY_GBUFFERS"
+      ],
+      "reminder": "Register this shader in voxy.json if Voxy should bind it."
+    },
+    {
+      "name": "clrwl_shadow_distort",
+      "match": "^clrwl_shadow_distort$",
+      "kind": "compute",
+      "stages": [
+        "csh"
+      ],
+      "rootLevel": true,
+      "template": "compute"
+    },
+    {
+      "name": "clrwl_shadow",
+      "match": "^clrwl_.*shadow",
+      "kind": "shadow",
+      "mainSubdir": "modded",
+      "stages": [
+        "vsh",
+        "fsh"
+      ],
+      "template": "clrwl_shadow",
+      "rendertargets": "0",
+      "defines": [
+        "CLRWL_SHADOW"
+      ]
+    },
+    {
+      "name": "clrwl_gbuffer",
+      "match": "^clrwl_",
+      "kind": "gbuffer",
+      "mainSubdir": "modded",
+      "stages": [
+        "vsh",
+        "fsh"
+      ],
+      "template": "clrwl_gbuffer",
+      "rendertargets": "0,1,2,3",
+      "defines": [
+        "CLRWL_GBUFFERS"
+      ]
+    },
+    {
+      "name": "dh_shadow",
+      "match": "^dh_.*shadow",
+      "kind": "shadow",
+      "mainSubdir": "modded",
+      "stages": [
+        "vsh",
+        "fsh"
+      ],
+      "template": "shadow",
+      "rendertargets": "0",
+      "defines": [
+        "DH_SHADOW"
+      ]
+    },
+    {
+      "name": "dh_gbuffer",
+      "match": "^dh_",
+      "kind": "gbuffer",
+      "mainSubdir": "modded",
+      "stages": [
+        "vsh",
+        "fsh"
+      ],
+      "template": "gbuffer",
+      "rendertargets": "0,1,2,3",
+      "defines": [
+        "DH_GBUFFERS"
+      ]
+    },
+    {
+      "name": "physics",
+      "match": "^physics_",
+      "kind": "gbuffer",
+      "mainSubdir": "modded",
+      "stages": [
+        "vsh",
+        "fsh"
+      ],
+      "template": "gbuffer",
+      "rendertargets": "0,1,2,3",
+      "defines": [
+        "PHYSICS_GBUFFERS"
+      ],
+      "stripPrefixForSubMacro": "physics_"
+    },
+    {
+      "name": "gbuffers",
+      "match": "^gbuffers_",
+      "kind": "gbuffer",
+      "mainSubdir": "gbuffers",
+      "stages": [
+        "vsh",
+        "fsh"
+      ],
+      "template": "gbuffer",
+      "rendertargets": "0,1,2,3",
+      "defines": [
+        "GBUFFERS"
+      ],
+      "stripPrefixForSubMacro": "gbuffers_"
+    },
+    {
+      "name": "shadow",
+      "match": "^shadow(_|$)",
+      "kind": "shadow",
+      "mainSubdir": "shadow",
+      "stages": [
+        "vsh",
+        "fsh"
+      ],
+      "template": "shadow",
+      "rendertargets": "0",
+      "defines": [
+        "SHADOW"
+      ],
+      "stripPrefixForSubMacro": "shadow_"
+    },
+    {
+      "name": "deferred_post",
+      "match": "^(composite|deferred|prepare|begin|setup|shadowcomp|final)",
+      "kind": "deferred",
+      "stages": [
+        "vsh",
+        "fsh"
+      ],
+      "template": "fullscreen",
+      "rendertargets": "0"
+    }
+  ]
+}
