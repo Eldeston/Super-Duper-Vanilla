@@ -56,7 +56,7 @@ Shadow -> Gbuffers (forward direct light + G-buffer) -> Deferred (SSAO, sky, SSR
 
 ## Contributing & Compatibility Notes
 
-- **Code & performance priorities**: Performance and resource minimization take priority over maximum quality. Test changes in-game before opening a PR; see [CONTRIBUTION.md](CONTRIBUTION.md), [OPTIMIZATION.md](.docs/OPTIMIZATION.md), and the [Developer Workflow Guide](https://github.com/Eldeston/Shader-Developer-Toolkit#developer-workflow-guide).
+- **Code & performance priorities**: Performance and resource minimization take priority over maximum quality. Test changes in-game before opening a PR; see [CONTRIBUTION.md](CONTRIBUTION.md), [OPTIMIZATION.md](.docs/OPTIMIZATION.md), and the [Developer Workflow Guide](https://github.com/Eldeston/Shader-Developer-Toolkit/blob/main/.docs/CLI.md).
 - **Platform caveats**: Older AMD graphics drivers may show visual issues; Pojav Launcher is unofficial.
 - **Translations & credits**: See [CONTRIBUTION.md](CONTRIBUTION.md#translation), [TRANSLATORS.md](TRANSLATORS.md), and [CONTRIBUTORS.md](CONTRIBUTORS.md).
 - **Open work**: See [TODO.md](TODO.md).
