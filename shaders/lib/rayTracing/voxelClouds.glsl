@@ -117,9 +117,17 @@ vec3 getVoxelClouds(in vec3 sceneCol, in vec3 cloudStartPos0, in vec3 nFeetPlaye
     #ifdef DYNAMIC_CLOUDS
         float fadeTime = saturate(cos(fragmentFrameTime * FADE_SPEED) + 0.5);
 
-        float cloudFinal = mix(mix(cloudData.x, cloudData.y, fadeTime), max(cloudData.x, cloudData.y), rainStrength) * cloudDepthInverse;
+        #if WORLD_WEATHER == 1
+            float cloudFinal = mix(mix(cloudData.x, cloudData.y, fadeTime), max(cloudData.x, cloudData.y), rainStrength) * cloudDepthInverse;
+        #else
+            float cloudFinal = mix(cloudData.x, cloudData.y, fadeTime) * cloudDepthInverse;
+        #endif
     #else
-        float cloudFinal = mix(cloudData.x, max(cloudData.x, cloudData.y), rainStrength) * cloudDepthInverse;
+        #if WORLD_WEATHER == 1
+            float cloudFinal = mix(cloudData.x, max(cloudData.x, cloudData.y), rainStrength) * cloudDepthInverse;
+        #else
+            float cloudFinal = cloudData.x * cloudDepthInverse;
+        #endif
     #endif
 
     return mix(sceneCol, cloudCol, cloudFinal);

@@ -22,11 +22,8 @@
 
         uniform vec3 cameraPosition;
 
+        uniform mat4 shadowModelView;
         uniform mat4 shadowModelViewInverse;
-
-        #if defined WATER_ANIMATION || defined WORLD_CURVATURE
-            uniform mat4 shadowModelView;
-        #endif
 
         // Physics mod varyings
         out float physics_localWaviness;

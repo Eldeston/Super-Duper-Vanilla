@@ -85,7 +85,7 @@ Standard Iris depth and shadow textures (`depthtex0`, `depthtex1`, `shadowtex0`,
 | `depthtex0` | Sampled by `gbuffers_block` (End/Dimdoors portal depth), `deferred`, `deferred1`, `composite`, `composite1`–`composite4`, `composite6`, and `composite11` (vertex-stage lens flare visibility) |
 | `depthtex1` | Sampled by `gbuffers_water` and `physics_ocean` (water depth/absorption/foam) and `composite7` (DOF) |
 | `dhDepthTex0`, `dhDepthTex1` | Distant Horizons LOD depth, substituted where vanilla depth equals `1` in `deferred1`, `composite`, `composite1`, `composite3`, `composite11`, and `dh_water` |
-| `vxDepthTexOpaque`, `vxDepthTexTrans` | Voxy LOD depth, used in the same passes plus `voxy_translucent` |
+| `vxDepthTexOpaque` | Voxy LOD depth, used in the same passes plus `voxy_translucent` |
 
 Direct lighting and shadow-map sampling run forward in gbuffers (and `composite1` for volumetrics); `deferred` and `deferred1` never sample the shadow map.
 
