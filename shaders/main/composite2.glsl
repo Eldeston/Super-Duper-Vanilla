@@ -48,7 +48,6 @@
         // uniform float frameTime;
 
         uniform vec3 camPosDelta;
-        uniform vec3 cameraPosition;
 
         uniform mat4 gbufferProjectionInverse;
         uniform mat4 gbufferModelViewInverse;

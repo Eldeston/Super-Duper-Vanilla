@@ -12,7 +12,6 @@
         "dayCycle",
         "twilightPhase",
         "fogColor",
-        "eyeSkylight",
         "shdFade",
         "fragmentFrameTime",
         "isPrecipitationRain",

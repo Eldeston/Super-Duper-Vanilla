@@ -25,10 +25,6 @@
         
         uniform float shdFade;
 
-        #if WORLD_WEATHER == 1
-            uniform float rainStrength;
-        #endif
-
         #if !defined VOLUMETRIC_LIGHTING || !defined SHADOW_MAPPING
             uniform vec3 fogColor;
         #endif
@@ -99,7 +95,6 @@
 
         #if WORLD_DAYCYCLE == 1
             uniform float dayCycle;
-            uniform float dayCycleAdjust;
         #endif
 
         #ifdef DISTANT_HORIZONS

@@ -35,10 +35,6 @@
 
     uniform mat4 gbufferModelViewInverse;
 
-    #if WORLD_LIGHT == 1
-        uniform mat4 shadowModelView;
-    #endif
-
     #if ANTI_ALIASING == 2
         uniform int frameMod;
 
@@ -149,14 +145,6 @@
 
     #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
-    #endif
-
-    #if WORLD_SKYLIGHT == 1
-        uniform float eyeSkylight;
-        
-        float eyeBrightFact = eyeSkylight;
-    #else
-        const float eyeBrightFact = WORLD_SKYLIGHT_I;
     #endif
 
     #if WORLD_LIGHT == 1

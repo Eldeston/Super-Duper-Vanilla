@@ -88,8 +88,6 @@
     in vec3 vertexColor;
     in vec3 vertexFeetPlayerPos;
 
-    uniform int isEyeInWater;
-
     uniform float nightVision;
     uniform float lightningFlash;
 
@@ -110,14 +108,6 @@
 
     #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
-    #endif
-
-    #if WORLD_SKYLIGHT == 1
-        uniform float eyeSkylight;
-
-        float eyeBrightFact = eyeSkylight;
-    #else
-        const float eyeBrightFact = WORLD_SKYLIGHT_I;
     #endif
 
     #if WORLD_LIGHT == 1
@@ -148,8 +138,6 @@
         #include "/lib/PBR/labPBR.glsl"
     #endif
 
-    #include "/lib/utility/noiseSample.glsl"
-    
     #include "/lib/dimension/skyAdapter.glsl"
     #include "/lib/dimension/lightAdapter.glsl"
 

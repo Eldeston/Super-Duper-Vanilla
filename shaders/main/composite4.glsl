@@ -48,9 +48,6 @@
     uniform sampler2D colortex0;
 
     #if ANTI_ALIASING >= 2
-        uniform float viewWidth;
-        uniform float viewHeight;
-
         uniform vec3 camPosDelta;
 
         uniform mat4 gbufferModelViewInverse;

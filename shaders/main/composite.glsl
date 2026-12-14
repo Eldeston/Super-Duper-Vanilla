@@ -45,10 +45,6 @@
     uniform float nightVision;
     uniform float lightningFlash;
 
-    #if WORLD_WEATHER == 1
-        uniform float rainStrength;
-    #endif
-
     #if WORLD_DAYCYCLE == 1
         uniform float dayCycle;
         uniform float twilightPhase;

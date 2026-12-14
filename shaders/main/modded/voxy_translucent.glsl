@@ -22,12 +22,6 @@
     layout(location = 2) out vec3 albedoDataOut; // colortex2
     layout(location = 3) out vec3 materialDataOut; // colortex3
 
-    #if WORLD_SKYLIGHT == 1
-        float eyeBrightFact = eyeSkylight;
-    #else
-        const float eyeBrightFact = WORLD_SKYLIGHT_I;
-    #endif
-
     #if WORLD_LIGHT == 1
         #include "/lib/lighting/GGX.glsl"
     #endif
