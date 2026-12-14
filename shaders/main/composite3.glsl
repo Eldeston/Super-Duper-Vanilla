@@ -22,24 +22,24 @@
         noperspective out vec2 texCoord;
 
         uniform int isEyeInWater;
-        
-        uniform float shdFade;
 
-        #if !defined VOLUMETRIC_LIGHTING || !defined SHADOW_MAPPING
+        #if defined VOLUMETRIC_LIGHTING && defined SHADOW_MAPPING
+            uniform float shdFade;
+        #else
             uniform vec3 fogColor;
+
+            #if WORLD_SKYLIGHT == 1
+                uniform float eyeSkylight;
+                
+                float eyeBrightFact = eyeSkylight;
+            #else
+                const float eyeBrightFact = WORLD_SKYLIGHT_I;
+            #endif
         #endif
 
         #if WORLD_DAYCYCLE == 1
             uniform float dayCycle;
             uniform float twilightPhase;
-        #endif
-
-        #if WORLD_SKYLIGHT == 1
-            uniform float eyeSkylight;
-            
-            float eyeBrightFact = eyeSkylight;
-        #else
-            const float eyeBrightFact = WORLD_SKYLIGHT_I;
         #endif
 
         #include "/lib/dimension/lightAdapter.glsl"
@@ -78,8 +78,6 @@
         noperspective in vec2 texCoord;
 
         uniform int isEyeInWater;
-        
-        uniform float borderFar;
 
         uniform vec3 cameraPosition;
 
@@ -89,32 +87,34 @@
         uniform sampler2D colortex4;
         uniform sampler2D depthtex0;
 
+        #ifdef BORDER_FOG
+            uniform float borderFar;
+        #endif
+
         #if WORLD_WEATHER == 1
             uniform float rainStrength;
+
+            #if WORLD_SKYLIGHT == 1
+                uniform float eyeSkylight;
+                
+                float eyeBrightFact = eyeSkylight;
+            #else
+                const float eyeBrightFact = WORLD_SKYLIGHT_I;
+            #endif
         #endif
 
         #if WORLD_DAYCYCLE == 1
             uniform float dayCycle;
         #endif
 
-        #ifdef DISTANT_HORIZONS
+        #if defined DISTANT_HORIZONS
             uniform mat4 dhProjectionInverse;
 
             uniform sampler2D dhDepthTex0;
-        #endif
-
-        #ifdef VOXY
+        #elif defined VOXY
             uniform mat4 vxProjInv;
 
             uniform sampler2D vxDepthTexOpaque;
-        #endif
-
-        #if WORLD_SKYLIGHT == 1
-            uniform float eyeSkylight;
-            
-            float eyeBrightFact = eyeSkylight;
-        #else
-            const float eyeBrightFact = WORLD_SKYLIGHT_I;
         #endif
 
         #include "/lib/utility/projectionFunctions.glsl"

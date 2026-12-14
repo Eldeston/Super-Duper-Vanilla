@@ -77,15 +77,21 @@
 
         #if WORLD_DAYCYCLE == 1
             uniform float dayCycle;
-            uniform float twilightPhase;
         #endif
 
         #if WORLD_VANILLAFOG == 1
             uniform vec3 fogColor;
         #endif
 
+        #if WORLD_LIGHT == 1
+            #if WORLD_DAYCYCLE == 1
+                uniform float twilightPhase;
+            #endif
+
+            #include "/lib/dimension/lightAdapter.glsl"
+        #endif
+
         #include "/lib/dimension/skyAdapter.glsl"
-        #include "/lib/dimension/lightAdapter.glsl"
 
         void main(){
             // Apply simple shading

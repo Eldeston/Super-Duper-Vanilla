@@ -120,13 +120,8 @@
     uniform float nightVision;
     uniform float lightningFlash;
 
-    #if WORLD_WEATHER == 1
-        uniform float rainStrength;
-    #endif
-
     #if WORLD_DAYCYCLE == 1
         uniform float dayCycle;
-        uniform float twilightPhase;
     #endif
 
     #if WORLD_VANILLAFOG == 1
@@ -138,7 +133,16 @@
 
         uniform mat4 shadowModelView;
 
+        #if WORLD_WEATHER == 1
+            uniform float rainStrength;
+        #endif
+
+        #if WORLD_DAYCYCLE == 1
+            uniform float twilightPhase;
+        #endif
+
         #include "/lib/lighting/GGX.glsl"
+        #include "/lib/dimension/lightAdapter.glsl"
     #endif
 
     #include "/lib/PBR/dataStructs.glsl"
@@ -158,7 +162,6 @@
     #endif
 
     #include "/lib/dimension/skyAdapter.glsl"
-    #include "/lib/dimension/lightAdapter.glsl"
 
     #include "/lib/lighting/subsurfaceScattering.glsl"
     #include "/lib/modded/distantHorizons+voxy/complexShadingLOD.glsl"

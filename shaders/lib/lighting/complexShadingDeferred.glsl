@@ -1,14 +1,20 @@
 vec3 complexShadingDeferred(in vec3 sceneCol, in vec3 screenPos, in vec3 viewPos, in vec3 feetPlayerPos, in vec3 normal, in vec3 albedo, in ivec2 screenTexelCoord, in float viewDotInvSqrt, in float metallic, in float smoothness, in bool realSky){
-    #if ANTI_ALIASING >= 2
-        vec2 ditherBN = fract(getRng2(screenTexelCoord & 255) + frameFract);
-        float ditherIGN = IGN(screenTexelCoord, frameCounter);
-    #else
-        vec2 ditherBN = getRng2(screenTexelCoord & 255);
-        float ditherIGN = IGN(screenTexelCoord, 0);
+    #if defined ROUGH_REFLECTIONS || defined SSGI
+        #if ANTI_ALIASING >= 2
+            vec2 ditherBN = fract(getRng2(screenTexelCoord & 255) + frameFract);
+        #else
+            vec2 ditherBN = getRng2(screenTexelCoord & 255);
+        #endif
+
+        vec3 noiseUnitVector = generateUnitVector(ditherBN);
     #endif
 
-    #if defined ROUGH_REFLECTIONS || defined SSGI
-        vec3 noiseUnitVector = generateUnitVector(ditherBN);
+    #if defined SSR || defined SSGI
+        #if ANTI_ALIASING >= 2
+            float ditherIGN = IGN(screenTexelCoord, frameCounter);
+        #else
+            float ditherIGN = IGN(screenTexelCoord, 0);
+        #endif
     #endif
 
     // Calculate SSGI

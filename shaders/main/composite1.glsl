@@ -40,26 +40,21 @@
         noperspective in vec2 texCoord;
 
         uniform int isEyeInWater;
-        uniform int frameCounter;
-        
-        uniform float borderFar;
 
         uniform mat4 gbufferProjectionInverse;
         uniform mat4 gbufferModelViewInverse;
 
         uniform sampler2D depthtex0;
 
-        #if WORLD_WEATHER == 1
+        #if WORLD_WEATHER == 1 && WORLD_SKYLIGHT == 1
             uniform float rainStrength;
         #endif
 
-        #ifdef DISTANT_HORIZONS
+        #if defined DISTANT_HORIZONS
             uniform mat4 dhProjectionInverse;
 
             uniform sampler2D dhDepthTex0;
-        #endif
-
-        #ifdef VOXY
+        #elif defined VOXY
             uniform mat4 vxProjInv;
 
             uniform sampler2D vxDepthTexOpaque;
@@ -76,14 +71,17 @@
         #include "/lib/utility/projectionFunctions.glsl"
         
         #if defined VOLUMETRIC_LIGHTING && defined SHADOW_MAPPING
+            uniform int frameCounter;
+
+            uniform float borderFar;
+
             uniform mat4 shadowProjection;
             uniform mat4 shadowModelView;
 
+            #include "/lib/utility/noiseFunctions.glsl"
             #include "/lib/lighting/shdDistort.glsl"
             #include "/lib/lighting/shdSampleTexel.glsl"
         #endif
-
-        #include "/lib/utility/noiseFunctions.glsl"
         
         #include "/lib/rayTracing/volumetricLight.glsl"
     #endif

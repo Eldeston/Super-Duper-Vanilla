@@ -166,36 +166,17 @@
     // Enable full vanilla AO
     const float ambientOcclusionLevel = 1.0;
 
-    uniform int isEyeInWater;
-
     uniform float nightVision;
     uniform float lightningFlash;
 
     uniform sampler2D gtexture;
 
-    #if WORLD_WEATHER == 1
-        uniform float rainStrength;
-    #endif
-
-    #if defined SHADOW_FILTER && ANTI_ALIASING >= 2
-        uniform int frameCounter;
-    #endif
-
     #if WORLD_DAYCYCLE == 1
         uniform float dayCycle;
-        uniform float twilightPhase;
     #endif
 
     #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
-    #endif
-
-    #if WORLD_SKYLIGHT == 1
-        uniform float eyeSkylight;
-        
-        float eyeBrightFact = eyeSkylight;
-    #else
-        const float eyeBrightFact = WORLD_SKYLIGHT_I;
     #endif
 
     #if WORLD_LIGHT == 1
@@ -203,15 +184,41 @@
 
         uniform mat4 shadowModelView;
 
+        #if WORLD_WEATHER == 1
+            uniform float rainStrength;
+        #endif
+
+        #if WORLD_DAYCYCLE == 1
+            uniform float twilightPhase;
+        #endif
+
         #ifdef SHADOW_MAPPING
+            uniform int isEyeInWater;
+
             uniform mat4 shadowProjection;
 
-            #include "/lib/utility/noiseFunctions.glsl"
+            #if WORLD_SKYLIGHT == 1
+                uniform float eyeSkylight;
+                
+                float eyeBrightFact = eyeSkylight;
+            #else
+                const float eyeBrightFact = WORLD_SKYLIGHT_I;
+            #endif
+
+            #ifdef SHADOW_FILTER
+                #if ANTI_ALIASING >= 2
+                    uniform int frameCounter;
+                #endif
+
+                #include "/lib/utility/noiseFunctions.glsl"
+            #endif
+
             #include "/lib/lighting/shdDistort.glsl"
             #include "/lib/lighting/shdSample.glsl"
         #endif
 
         #include "/lib/lighting/GGX.glsl"
+        #include "/lib/dimension/lightAdapter.glsl"
     #endif
 
     #include "/lib/PBR/dataStructs.glsl"
@@ -241,7 +248,6 @@
     #endif
 
     #include "/lib/dimension/skyAdapter.glsl"
-    #include "/lib/dimension/lightAdapter.glsl"
 
     #include "/lib/lighting/subsurfaceScattering.glsl"
     #include "/lib/lighting/complexShadingForward.glsl"

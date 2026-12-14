@@ -24,6 +24,7 @@
 
     #if WORLD_LIGHT == 1
         #include "/lib/lighting/GGX.glsl"
+        #include "/lib/dimension/lightAdapter.glsl"
     #endif
 
     #include "/lib/PBR/dataStructs.glsl"
@@ -39,7 +40,6 @@
     #include "/lib/utility/projectionFunctions.glsl"
 
     #include "/lib/dimension/skyAdapter.glsl"
-    #include "/lib/dimension/lightAdapter.glsl"
 
     #include "/lib/lighting/subsurfaceScattering.glsl"
     #include "/lib/modded/distantHorizons+voxy/complexShadingLOD.glsl"

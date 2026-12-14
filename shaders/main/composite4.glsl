@@ -41,8 +41,6 @@
         layout(location = 1) out vec3 temporalDataOut; // colortex5
         
         noperspective in vec2 texCoord;
-
-        uniform sampler2D colortex5;
     #endif
 
     uniform sampler2D colortex0;
@@ -56,6 +54,7 @@
         uniform mat4 gbufferProjectionInverse;
         uniform mat4 gbufferPreviousProjection;
 
+        uniform sampler2D colortex5;
         uniform sampler2D depthtex0;
 
         #include "/lib/utility/projectionFunctions.glsl"

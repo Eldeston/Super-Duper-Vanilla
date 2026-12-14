@@ -39,11 +39,9 @@
             uniform float rainStrength;
         #endif
 
-        #ifdef DISTANT_HORIZONS
+        #if defined DISTANT_HORIZONS
             uniform sampler2D dhDepthTex0;
-        #endif
-
-        #ifdef VOXY
+        #elif defined VOXY
             uniform sampler2D vxDepthTexOpaque;
         #endif
 

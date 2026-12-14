@@ -1,7 +1,9 @@
-// Modified Complementary border fog calculation, thanks Emin!
-float getBorderFog(in float playerPosLength){
-    return exp2(-exp2(playerPosLength / borderFar * 21.0 - 18.0));
-}
+#ifdef BORDER_FOG
+    // Modified Complementary border fog calculation, thanks Emin!
+    float getBorderFog(in float playerPosLength){
+        return exp2(-exp2(playerPosLength / borderFar * 21.0 - 18.0));
+    }
+#endif
 
 // Ground fog calculation from this Stack Exchange post, variables has been renamed for their respective purpose
 // https://www.bing.com/search?q=ground+fog+shader&qs=n&form=QBRE&sp=-1&lq=0&pq=&sc=0-0&sk=&cvid=CEF589A66F844D48A5D56923DDBF4540&ghsh=0&ghacc=0&ghpl=&ntref=1

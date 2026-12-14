@@ -38,30 +38,36 @@
         #endif
     #endif
 
-    uniform float nightVision;
-    uniform float lightningFlash;
-
     #if WORLD_DAYCYCLE == 1
         uniform float dayCycle;
-        uniform float twilightPhase;
     #endif
 
     #if WORLD_VANILLAFOG == 1
         uniform vec3 fogColor;
     #endif
 
-    #if CLOUD_TYPE != 0 && WORLD_CLOUDS == 1 && WORLD_LIGHT == 1
-        uniform float fragmentFrameTime;
-        
-        uniform vec3 cameraPosition;
-        
+    #if WORLD_LIGHT == 1
         #if WORLD_DAYCYCLE == 1
-            uniform float dayCycleAdjust;
+            uniform float twilightPhase;
         #endif
+
+        #if CLOUD_TYPE != 0 && WORLD_CLOUDS == 1
+            uniform float nightVision;
+            uniform float lightningFlash;
+
+            uniform float fragmentFrameTime;
+
+            uniform vec3 cameraPosition;
+
+            #if WORLD_DAYCYCLE == 1
+                uniform float dayCycleAdjust;
+            #endif
+        #endif
+
+        #include "/lib/dimension/lightAdapter.glsl"
     #endif
 
     #include "/lib/dimension/skyAdapter.glsl"
-    #include "/lib/dimension/lightAdapter.glsl"
 
     void main(){
         // Get buffer texture coordinates
@@ -135,13 +141,10 @@
 
     uniform float darkEffectFactor;
 
-    uniform float fragmentFrameTime;
-
     uniform vec3 fogColor;
 
     uniform vec3 cameraPosition;
 
-    uniform mat4 gbufferProjection;
     uniform mat4 gbufferProjectionInverse;
 
     uniform mat4 gbufferModelViewInverse;
@@ -158,9 +161,18 @@
     
     uniform sampler2D depthtex0;
 
+    #if WORLD_AETHER == 1 || (CLOUD_TYPE != 0 && WORLD_CLOUDS == 1 && WORLD_LIGHT == 1 && defined DYNAMIC_CLOUDS) || (WORLD_LIGHT == 1 && WORLD_CELESTIAL == 2)
+        uniform float fragmentFrameTime;
+    #endif
+
     #if ANTI_ALIASING >= 2
-        uniform int frameCounter;
-        uniform float frameFract;
+        #if defined SSR || defined SSGI
+            uniform int frameCounter;
+        #endif
+
+        #if defined ROUGH_REFLECTIONS || defined SSGI
+            uniform float frameFract;
+        #endif
     #endif
 
     #if WORLD_WEATHER == 1
@@ -169,16 +181,17 @@
 
     #if WORLD_DAYCYCLE == 1
         uniform float dayCycle;
-        uniform float dayCycleAdjust;
+
+        #if WORLD_LIGHT == 1 && WORLD_CELESTIAL == 1
+            uniform float dayCycleAdjust;
+        #endif
     #endif
 
-    #ifdef DISTANT_HORIZONS
+    #if defined DISTANT_HORIZONS
         uniform mat4 dhProjectionInverse;
 
         uniform sampler2D dhDepthTex0;
-    #endif
-
-    #ifdef VOXY
+    #elif defined VOXY
         uniform mat4 vxProjInv;
 
         uniform sampler2D vxDepthTexOpaque;
@@ -198,13 +211,15 @@
         uniform float viewWidth;
         uniform float viewHeight;
 
-        uniform float pixelWidth;
-        uniform float pixelHeight;
+        uniform mat4 gbufferProjection;
 
         #include "/lib/utility/depthTex.glsl"
         #include "/lib/rayTracing/rayTracer.glsl"
 
         #ifdef PREVIOUS_FRAME
+            uniform float pixelWidth;
+            uniform float pixelHeight;
+
             uniform vec3 camPosDelta;
 
             uniform mat4 gbufferPreviousModelView;
@@ -243,7 +258,9 @@
     #endif
 
     #if OUTLINES != 0
-        uniform float near;
+        #if OUTLINES == 1
+            uniform float near;
+        #endif
 
         #include "/lib/post/outline.glsl"
     #endif
