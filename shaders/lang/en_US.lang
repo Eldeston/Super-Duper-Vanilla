@@ -1,6 +1,12 @@
 ## Language format v1.1.6
 ## All other .lang files must update to the latest language format version on this main .lang file
 
+## Tooltip color conventions:
+## §a/§e/§c indicate performance impact (low/medium/high) only for settings controlled by profiles.
+## §b highlights unique or crucial user-facing dependencies and caveats.
+## §d marks secret or experimental settings (wildcard-dimension settings are experimental). Never call secret settings "debug" in player-facing text.
+## Close every highlighted phrase with §r.
+
 ## Profiles
 profile.comment = Changes the performance profile to improve performance or quality. §bApplying a profile changes the settings it defines§r.
 
@@ -11,7 +17,7 @@ profile.HIGH = High
 profile.ULTRA = Ultra
 
 screen.DEBUG = Super Duper Vanilla v1.3.9.h3
-screen.DEBUG.comment = Developed by §aEldeston§r, presented by §bFlameRender (C) Studios§r. §dClick me to open developer settings§r.
+screen.DEBUG.comment = Developed by §aEldeston§r, presented by §bFlameRender (C) Studios§r.
     option.COLOR_MODE = Color mode
     option.COLOR_MODE.comment = §dChanges block and entity textures while keeping lighting active§r: Off (normal), White Mode (clay look), Black Mode (isolates lighting and reflections), or Foliage Mode (keeps only foliage colored).
         value.COLOR_MODE.0 = OFF
@@ -20,7 +26,7 @@ screen.DEBUG.comment = Developed by §aEldeston§r, presented by §bFlameRender 
         value.COLOR_MODE.3 = Foliage Mode
 
     option.BUFFER_VIEW = Buffer view
-    option.BUFFER_VIEW.comment = §dDebug view of internal shader buffers. Leave at 3 for normal play§r. 0-7 are color buffers, -1 to -3 are depth buffers, -4 is shadow color, and -5 to -6 are Distant Horizons depth. §b-5 and -6 require Distant Horizons§r.
+    option.BUFFER_VIEW.comment = §dDisplays internal shader buffers directly. Leave at 3 for normal play§r. 0-7 are color buffers, -1 to -3 are depth buffers, -4 is shadow color, and -5 to -6 are Distant Horizons depth. §b-5 and -6 require Distant Horizons§r.
 
 screen.POST = Post
 screen.POST.comment = Post-processing effects: outlines, anti-aliasing, retro filter, and image sharpening.

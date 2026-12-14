@@ -93,6 +93,8 @@ Most per-block and per-entity rules are inside `#if PBR_MODE > 0`. A smaller set
 - IDs with no blocks assigned are left empty for user input.
 - The maximum ID is `32767`.
 - Entity IDs start at `20000`, so a block and an entity never share an ID.
+- For `\`-continued entries, order vanilla block IDs, modded block IDs, then tags; within tags, put vanilla tags before modded tags. Group numeric IDs by distinct material properties such as non-full, chiseled, cracked, and polished blocks.
+- Keep modded entries to one unindented line per mod, wrapped near 200 characters. Preserve CRLF and never insert comments between continuation lines.
 
 ### Ranges
 

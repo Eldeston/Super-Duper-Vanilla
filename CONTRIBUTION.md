@@ -17,6 +17,7 @@ Translations live under [`shaders/lang/`](shaders/lang/) and must follow [`en_US
 * **Start from the latest commit**: Base new or updated translations on the latest branch commit to avoid merge conflicts.
 * **Match the `.lang` format version**: Update the header version and all keys/comments to match the current clean format version at the top of [`en_US.lang`](shaders/lang/en_US.lang) (auto-upgraded files use `.i` for incomplete and `.b` for complete with formatting/color issues until resolved).
 * **Preserve Minecraft formatting codes**: Keep color and reset codes (such as `§a`, `§b`, `§c`, `§d`, `§e`, and `§r`) intact around performance warnings, notes, and credits.
+* **Follow SDV tooltip color conventions**: `§a`/`§e`/`§c` mark low/medium/high performance impact only on profile-controlled settings; `§b` marks unique or crucial user-facing dependencies and caveats; `§d` marks secret or experimental settings, including wildcard-dimension settings (never call secret settings "debug" in player-facing text). Close every highlighted phrase with `§r`. The comment at the top of [`en_US.lang`](shaders/lang/en_US.lang) is the source reference.
 * **Review by a fluent speaker**: Have another person fluent in the target language verify the translation before submitting.
 * **Avoid duplicate work**: If someone is already updating a language, coordinate with them before opening a separate pull request.
 * **Credits**: Add your name and language to [TRANSLATORS.md](TRANSLATORS.md) in the same PR.
