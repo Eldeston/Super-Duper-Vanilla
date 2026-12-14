@@ -1,11 +1,25 @@
 {
+    "_imports": "
+        #include "/lib/settings.glsl"
+    ",
     "version": 1,
     "excludeLodsFromVanillaDepth": true,
     "uniforms": [
+        #if ANTI_ALIASING == 2
+            "frameCounter",
+        #endif
+        #ifdef WATER_STYLIZE_ABSORPTION
+            "isEyeInWater",
+        #endif
+        #if defined LAVA_NOISE || defined WATER_NORMAL || defined WATER_NOISE
+            "fragmentFrameTime",
+        #endif
+        #ifdef ENVIRONMENT_PBR
+            "isPrecipitationRain",
+        #endif
         "far",
         "pixelWidth",
         "pixelHeight",
-        "isEyeInWater",
         "nightVision",
         "lightningFlash",
         "rainStrength",
@@ -13,17 +27,19 @@
         "twilightPhase",
         "fogColor",
         "shdFade",
-        "fragmentFrameTime",
-        "isPrecipitationRain",
         "cameraPosition",
         "shadowModelView",
         "vxProjInv",
         "vxModelViewInv"
     ],
     "samplers": {
-        "noisetex": "sampler2D",
-        "depthtex0": "sampler2D",
-        "vxDepthTexOpaque": "sampler2D"
+        #if defined LAVA_NOISE || defined WATER_NORMAL || defined WATER_NOISE || defined ENVIRONMENT_PBR
+            "noisetex": "sampler2D",
+        #endif
+        #if defined WATER_STYLIZE_ABSORPTION || defined WATER_FOAM
+            "vxDepthTexOpaque": "sampler2D",
+        #endif
+        "depthtex0": "sampler2D"
     },
     "opaqueDrawBuffers": [
         0,
@@ -37,6 +53,22 @@
         2,
         3
     ],
+    #if ANTI_ALIASING == 2
+        "taaOffset": "{
+            const vec2 offSetsTAA[8] = vec2[8](
+                vec2( 0.125,-0.375),
+                vec2(-0.125, 0.375),
+                vec2( 0.625, 0.125),
+                vec2( 0.375,-0.625),
+                vec2(-0.625, 0.625),
+                vec2(-0.875,-0.125),
+                vec2( 0.375,-0.875),
+                vec2( 0.875, 0.875)
+            );
+
+            return offSetsTAA[frameCounter & 7] * vec2(pixelWidth, pixelHeight);
+        }",
+    #endif
     "blending": {
         -1: "off",
         0: "SRC_ALPHA ONE_MINUS_SRC_ALPHA ONE ONE_MINUS_SRC_ALPHA"
