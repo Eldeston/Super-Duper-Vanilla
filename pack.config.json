@@ -1,6 +1,10 @@
 {
   "name": "Super-Duper-Vanilla",
-  "toolkitVersion": "1.0.0",
+  "toolkitVersion": "1.0.1",
+  "validatorLogs": {
+    "enabled": true,
+    "maxEntries": 1
+  },
   "shadersDir": "shaders",
   "layout": "wrapper-main",
   "mainDir": "main",
@@ -24,16 +28,18 @@
   },
   "stageOverrides": {
     "gbuffers_line": {
-      "glslVersion": "330 core",
-      "reason": "Iris/Minecraft line shader requires core profile"
+      "minGlslVersion": "330 core",
+      "requiredProfile": "core",
+      "reason": "Iris/Minecraft line shader requires core profile (>=330)"
     },
     "clrwl_shadow_distort": {
-      "glslVersion": "430 compatibility",
+      "minGlslVersion": "430 compatibility",
       "stages": [
         "csh"
       ],
       "rootLevel": true,
-      "reason": "Root-level Colorwheel compute shader requires GLSL 430+"
+      "compileMode": "snippet",
+      "reason": "Root-level Colorwheel shadow distortion snippet (GLSL 430+)"
     }
   },
   "programPresets": [
@@ -45,7 +51,9 @@
         "glsl"
       ],
       "omitVersion": true,
-      "omitVersionReason": "Voxy injects its own #version header",
+      "injectedGlslVersion": "460 core",
+      "compileMode": "voxy_patch",
+      "omitVersionReason": "Voxy injects #version 460 core and VoxyFragmentParameters",
       "template": "custom_entry",
       "entryPoint": "void voxy_emitFragment(VoxyFragmentParameters parameters)",
       "rendertargets": "0,1,2,3",
@@ -77,7 +85,12 @@
       "rendertargets": "0",
       "defines": [
         "CLRWL_SHADOW"
-      ]
+      ],
+      "stagePreambles": {
+        "frag": [
+          "void clrwl_computeFragment(in vec4 albedo, out vec4 color, out vec2 lightMap, out float ao, out vec4 overlayColor) { color = albedo; lightMap = vec2(0.0); ao = 1.0; overlayColor = vec4(0.0); }"
+        ]
+      }
     },
     {
       "name": "clrwl_gbuffer",
@@ -92,7 +105,12 @@
       "rendertargets": "0,1,2,3",
       "defines": [
         "CLRWL_GBUFFERS"
-      ]
+      ],
+      "stagePreambles": {
+        "frag": [
+          "void clrwl_computeFragment(in vec4 albedo, out vec4 color, out vec2 lightMap, out float ao, out vec4 overlayColor) { color = albedo; lightMap = vec2(0.0); ao = 1.0; overlayColor = vec4(0.0); }"
+        ]
+      }
     },
     {
       "name": "dh_shadow",
@@ -122,7 +140,36 @@
       "rendertargets": "0,1,2,3",
       "defines": [
         "DH_GBUFFERS"
-      ]
+      ],
+      "preamble": [
+        "#define DH_BLOCK_UNKNOWN 0",
+        "#define DH_BLOCK_LEAVES 1",
+        "#define DH_BLOCK_STONE 2",
+        "#define DH_BLOCK_WOOD 3",
+        "#define DH_BLOCK_METAL 4",
+        "#define DH_BLOCK_DIRT 5",
+        "#define DH_BLOCK_LAVA 6",
+        "#define DH_BLOCK_DEEPSLATE 7",
+        "#define DH_BLOCK_SNOW 8",
+        "#define DH_BLOCK_SAND 9",
+        "#define DH_BLOCK_TERRACOTTA 10",
+        "#define DH_BLOCK_NETHER_STONE 11",
+        "#define DH_BLOCK_WATER 12",
+        "#define DH_BLOCK_GRASS 13",
+        "#define DH_BLOCK_AIR 14",
+        "#define DH_BLOCK_ILLUMINATED 15"
+      ],
+      "stagePreambles": {
+        "vert": [
+          "in int dhMaterialId;"
+        ],
+        "frag": [
+          "#ifdef DISTANT_HORIZONS_TEXTURES",
+          "bool dh_hasTexture() { return false; }",
+          "vec4 dh_sampleTexture() { return vec4(1.0); }",
+          "#endif"
+        ]
+      }
     },
     {
       "name": "physics",
@@ -183,5 +230,68 @@
       "template": "fullscreen",
       "rendertargets": "0"
     }
-  ]
+  ],
+  "glslCompile": {
+    "matrix": [
+      {
+        "name": "weather-off-clouds-on",
+        "defines": {
+          "WORLD_WEATHER": 0,
+          "WORLD_CLOUDS": 1,
+          "WORLD_LIGHT": 1,
+          "CLOUD_TYPE": 1
+        }
+      },
+      {
+        "name": "no-water-anim",
+        "defines": {
+          "WATER_ANIMATION": null,
+          "WORLD_CURVATURE": null
+        }
+      },
+      {
+        "name": "no-shadows",
+        "defines": {
+          "SHADOW_MAPPING": null
+        }
+      },
+      {
+        "name": "distant-horizons",
+        "defines": {
+          "DISTANT_HORIZONS": 1,
+          "DISTANT_HORIZONS_TEXTURES": 1
+        }
+      },
+      {
+        "name": "voxy",
+        "defines": {
+          "VOXY": 1
+        }
+      },
+      {
+        "name": "post-and-glint",
+        "defines": {
+          "DOF": 1,
+          "MOTION_BLUR": 1,
+          "SSGI": 1,
+          "AUTO_EXPOSURE": 1,
+          "VIGNETTE": 1,
+          "CHROMATIC_ABERRATION": 1,
+          "RETRO_FILTER": 1,
+          "SHARPEN_FILTER": 1,
+          "WORLD_CURVATURE": 1,
+          "IRIS_INLINE_GLINT": 1,
+          "MC_GL_RENDERER_RADEON": 1
+        }
+      },
+      {
+        "name": "labpbr-pom",
+        "defines": {
+          "PBR_MODE": 3,
+          "PARALLAX_OCCLUSION": 1,
+          "SLOPE_NORMALS": 1
+        }
+      }
+    ]
+  }
 }
