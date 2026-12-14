@@ -181,6 +181,14 @@
         #ifdef SHADOW_MAPPING
             uniform mat4 shadowProjection;
 
+            #ifdef SHADOW_FILTER
+                #if ANTI_ALIASING >= 2
+                    uniform int frameCounter;
+                #endif
+
+                #include "/lib/utility/noiseFunctions.glsl"
+            #endif
+
             #include "/lib/lighting/shdDistort.glsl"
             #include "/lib/lighting/shdSample.glsl"
         #endif
@@ -274,7 +282,7 @@
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
         // Write to HDR scene color
-        sceneColOut = complexShadingForward(material);
+        sceneColOut = complexShadingForward(material, vertexLightMap, vertexFeetPlayerPos);
 
         // Write buffer datas
         normalDataOut = material.normal;
