@@ -50,12 +50,10 @@
         uniform float near;
 
         uniform mat4 gbufferModelView;
-
         uniform mat4 gbufferProjection;
         uniform mat4 gbufferProjectionInverse;
 
         uniform sampler2D colortex1;
-
         uniform sampler2D depthtex0;
 
         #if ANTI_ALIASING >= 2

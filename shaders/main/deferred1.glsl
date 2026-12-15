@@ -138,15 +138,12 @@
     uniform int isEyeInWater;
 
     uniform float borderFar;
-
     uniform float darkEffectFactor;
 
     uniform vec3 fogColor;
-
     uniform vec3 cameraPosition;
 
     uniform mat4 gbufferProjectionInverse;
-
     uniform mat4 gbufferModelViewInverse;
 
     // Main HDR buffer
@@ -156,7 +153,6 @@
     // For SSAO and material masks
     uniform sampler2D colortex2;
     uniform sampler2D colortex3;
-    
     uniform sampler2D depthtex0;
 
     #if WORLD_AETHER == 1 || (CLOUD_TYPE != 0 && WORLD_CLOUDS == 1 && WORLD_LIGHT == 1 && defined DYNAMIC_CLOUDS) || (WORLD_LIGHT == 1 && WORLD_CELESTIAL == 2)

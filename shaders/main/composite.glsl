@@ -142,11 +142,9 @@
     uniform float darknessLightFactor;
 
     uniform vec3 fogColor;
-
     uniform vec3 cameraPosition;
 
     uniform mat4 gbufferProjectionInverse;
-
     uniform mat4 gbufferModelViewInverse;
 
     uniform sampler2D colortex1;
@@ -155,7 +153,6 @@
     uniform sampler2D colortex3;
     // Main HDR buffer
     uniform sampler2D colortex0;
-
     uniform sampler2D depthtex0;
 
     #if defined BORDER_FOG || defined SSR
