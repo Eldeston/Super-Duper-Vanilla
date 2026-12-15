@@ -24,7 +24,7 @@
 
     out vec2 texCoord;
 
-    out vec3 vertexFeetPlayerPos;
+    out vec3 vertexEyePlayerPos;
 
     #ifdef PARALLAX_OCCLUSION
         flat out vec2 vTexCoordScale;
@@ -70,8 +70,8 @@
 
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
-        // Get vertex feet player position (Hand's is unique because of view bobbing)
-        vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos - gbufferModelViewInverse[3].xyz;
+        // Get vertex eye player position (Hand's is unique because of view bobbing)
+        vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos - gbufferModelViewInverse[3].xyz;
 
         // Calculate TBN matrix
         TBN = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * mat3(vertexTangent, cross(vertexTangent, vertexNormal) * sign(at_tangent.w), vertexNormal));
@@ -88,7 +88,7 @@
 
         // Convert to clip position and output as final position
         // gl_Position = gl_ProjectionMatrix * vertexViewPos;
-        gl_Position.xyz = getMatScale(mat3(gl_ProjectionMatrix)) * (vertexFeetPlayerPos * mat3(gbufferModelViewInverse));
+        gl_Position.xyz = getMatScale(mat3(gl_ProjectionMatrix)) * (vertexEyePlayerPos * mat3(gbufferModelViewInverse));
         gl_Position.z += gl_ProjectionMatrix[3].z;
 
         gl_Position.w = -vertexViewPos.z;
@@ -116,7 +116,7 @@
 
     in vec2 texCoord;
 
-    in vec3 vertexFeetPlayerPos;
+    in vec3 vertexEyePlayerPos;
 
     #ifdef PARALLAX_OCCLUSION
         flat in vec2 vTexCoordScale;
@@ -154,6 +154,7 @@
         #endif
 
         #ifdef SHADOW_MAPPING
+            uniform mat4 gbufferModelViewInverse;
             uniform mat4 shadowProjection;
 
             #ifdef SHADOW_FILTER
@@ -200,7 +201,7 @@
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
         // Write to HDR scene color
-        sceneColOut = complexShadingForward(material, vertexLightMap, vertexFeetPlayerPos);
+        sceneColOut = complexShadingForward(material, vertexLightMap, vertexEyePlayerPos);
 
         #ifdef IRIS_INLINE_GLINT
             if(mc_hasGlint()){

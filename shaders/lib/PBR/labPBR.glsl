@@ -102,7 +102,7 @@ void getPBR(inout dataPBR material, in int id){
     bool hasFallback = id != 11100 && id != 11102 && id != 12101;
 
     #if defined PARALLAX_OCCLUSION && !defined CLRWL_GBUFFERS
-        vec3 viewDir = -vertexFeetPlayerPos.xyz * TBN;
+        vec3 viewDir = -vertexEyePlayerPos.xyz * TBN;
 
         vec3 currPos;
 

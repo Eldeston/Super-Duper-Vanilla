@@ -57,9 +57,9 @@
         if(getDepth(depthtex0, ivec2(gl_FragCoord.xy), 0) != 1.0){ discard; return; }
 
         // Get eye player position
-        vec3 feetPlayerPos = mat3(vxModelViewInv) * viewPos + vxModelViewInv[3].xyz;
+        vec3 eyePlayerPos = mat3(vxModelViewInv) * viewPos;
         // Get world position
-        vec3 worldPos = feetPlayerPos + cameraPosition;
+        vec3 worldPos = eyePlayerPos + vxModelViewInv[3].xyz + cameraPosition;
 
         vec3 voxyNormal = vec3(uint((parameters.face >> 1) == 2), uint((parameters.face >> 1) == 0), uint((parameters.face >> 1) == 1)) * (float(int(parameters.face) & 1) * 2 - 1);
 
@@ -144,7 +144,7 @@
         #endif
 
         // Apply simple shading
-        sceneColOut = complexShadingLOD(material, voxyLightMap, feetPlayerPos);
+        sceneColOut = complexShadingLOD(material, voxyLightMap, eyePlayerPos);
     
         // Write buffer datas
         normalDataOut = material.normal;

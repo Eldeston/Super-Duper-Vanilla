@@ -27,7 +27,7 @@ Super Duper Vanilla (SDV) is a performance-first Minecraft shader pack for Iris.
 - **Target loader**: Iris `1.6.10+` on Minecraft `1.18.2+` (Windows/Linux Intel, AMD, NVIDIA; Apple M1)
 - **GLSL profile**: GLSL 3.30 Compatibility (`gbuffers_line` uses GLSL 3.30 Core)
 - **OptiFine status**: Maintenance ended with SDV `1.3.7`; incompatible by `1.4.0`
-- **Main language file**: [`shaders/lang/en_US.lang`](shaders/lang/en_US.lang) (format `v1.1.6`)
+- **Main language file**: [`shaders/lang/en_US.lang`](shaders/lang/en_US.lang) (format `v1.1.7`)
 
 ## At a Glance
 

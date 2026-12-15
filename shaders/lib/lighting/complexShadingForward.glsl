@@ -2,7 +2,7 @@
     vec3 getShdMapping(in vec3 albedo, in vec3 normal, in vec2 lmCoord, in float skyLightSquared, in float NLZ, in float parallaxShd, in float ss, in float ambient, in bool isShadow, in bool isSubSurface){
         if(!isShadow && !isSubSurface) return vec3(0);
 
-        vec3 feetPlayerPos = vertexFeetPlayerPos;
+        vec3 feetPlayerPos = vertexEyePlayerPos + gbufferModelViewInverse[3].xyz;
 
         #ifdef ENTITIES
             // Fixes boats having water shadows inside them
@@ -118,7 +118,7 @@
     }
 #endif
 
-vec4 complexShadingForward(in dataPBR material, in vec2 lmCoord, in vec3 feetPlayerPos){
+vec4 complexShadingForward(in dataPBR material, in vec2 lmCoord, in vec3 eyePlayerPos){
     // Get sky light squared
     float skyLightSquared = squared(lmCoord.y);
     // Sky dampening factor
@@ -135,7 +135,7 @@ vec4 complexShadingForward(in dataPBR material, in vec2 lmCoord, in vec3 feetPla
     vec3 totalIllumination = vec3(toLinear(AMBIENT_LIGHTING + nightVision * 0.5));
 
     #if defined DIRECTIONAL_LIGHTMAPS && (defined TERRAIN || defined WATER)
-        vec3 dirLightMapPos = fastNormalize(dFdx(feetPlayerPos) * dFdx(lmCoord.x) + dFdy(feetPlayerPos) * dFdy(lmCoord.x));
+        vec3 dirLightMapPos = fastNormalize(dFdx(eyePlayerPos) * dFdx(lmCoord.x) + dFdy(eyePlayerPos) * dFdy(lmCoord.x));
         float dirLightMap = min(1.0, max(0.0, dot(dirLightMapPos, material.normal)) * lightmapCurve(lmCoord.x) * DIRECTIONAL_LIGHTMAP_STRENGTH + lmCoord.x);
 
         // Calculate block light
@@ -146,7 +146,7 @@ vec4 complexShadingForward(in dataPBR material, in vec2 lmCoord, in vec3 feetPla
     #endif
 
     // Get view direction
-    vec3 viewDir = -fastNormalize(feetPlayerPos);
+    vec3 viewDir = -fastNormalize(eyePlayerPos);
 
     #if WORLD_LIGHT == 1
         // also equivalent to:
@@ -229,7 +229,7 @@ vec4 complexShadingForward(in dataPBR material, in vec2 lmCoord, in vec3 feetPla
     vec4 totalLighting = vec4(material.albedo.rgb * totalIllumination, material.albedo.a);
 
     #if WORLD_LIGHT == 1 && defined SPECULAR_HIGHLIGHTS
-        if(isShadow){
+        if(isShadow && material.smoothness > 0.0){
             // Get specular GGX
             vec3 specCol = getSpecularBRDF(viewDir, material.normal, material.albedo.rgb, NLZ, NV, material.metallic, material.smoothness) * shdCol;
             totalLighting.rgb += sunMoonIntensitySqrd * specCol * toSRGB(lightCol);

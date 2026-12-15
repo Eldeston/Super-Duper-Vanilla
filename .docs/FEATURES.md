@@ -22,7 +22,7 @@ The shader source is authoritative for implementation details. UI labels and pla
 | Feature | Description | Implementation |
 |---|---|---|
 | PBR workflows | Basic and Integrated PBR (materials inferred from vanilla albedo and block IDs) and LabPBR 1.3 resource-pack materials | [`integratedPBR.glsl`](../shaders/lib/PBR/integratedPBR.glsl), [`labPBR.glsl`](../shaders/lib/PBR/labPBR.glsl), [`dataStructs.glsl`](../shaders/lib/PBR/dataStructs.glsl) |
-| GGX specular | Microfacet specular response with sun and moon shaped highlights (squircle, round, or the End black hole) | [`GGX.glsl`](../shaders/lib/lighting/GGX.glsl), [`complexShadingForward.glsl`](../shaders/lib/lighting/complexShadingForward.glsl), [`complexShadingLOD.glsl`](../shaders/lib/modded/distantHorizons+voxy/complexShadingLOD.glsl) |
+| GGX specular | Microfacet specular response with sun and moon shaped highlights (squircle, round, square, or the End black hole) | [`GGX.glsl`](../shaders/lib/lighting/GGX.glsl), [`complexShadingForward.glsl`](../shaders/lib/lighting/complexShadingForward.glsl), [`complexShadingLOD.glsl`](../shaders/lib/modded/distantHorizons+voxy/complexShadingLOD.glsl) |
 | Environment materials | Rain makes upward-facing, low-porosity surfaces wetter, smoother, and darker | [`enviroPBR.glsl`](../shaders/lib/PBR/enviroPBR.glsl) |
 | Generated normals | Optional normals generated from albedo height for terrain, water, and block entities (Integrated PBR) | [`integratedPBR.glsl`](../shaders/lib/PBR/integratedPBR.glsl) |
 | Parallax occlusion and slope normals | Optional LabPBR height-based surface displacement, self-shadowing, and sharp slope normals at pixel edges | [`labPBR.glsl`](../shaders/lib/PBR/labPBR.glsl), terrain, entity, hand, and block Gbuffers |

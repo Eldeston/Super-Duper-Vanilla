@@ -54,7 +54,6 @@ Notes for pending features/bug fixes to be implemented categorized by importance
 
 ### Atmospherics & World
 * [ ] Improve fog calculation and settings (medium priority)
-* [ ] Implement square style sun/moon
 * [ ] Change cloud texture
 
 ### Post-Processing & UI
@@ -86,6 +85,7 @@ Notes for pending features/bug fixes to be implemented categorized by importance
 
 ### Atmospherics & World
 * [x] Replace skybox clouds completely with voxelized clouds
+* [x] Implement square style sun/moon
 * [x] Fix gbuffers_skytextured (medium priority)
 * [x] Fix missing vanilla fog mode implementations
 * [x] Consider early linear color conversion to improve day cycle transition

@@ -157,7 +157,7 @@ Sub-screen under **Lighting → Ray tracing settings**.
 
 | UI label | Setting | What it does |
 |---|---|---|
-| Sun/moon type | `SUN_MOON_TYPE` | Sets the shape of the sun and moon (and their specular reflection on water/surfaces): `0` Squircle, `1` Round, `2` Vanilla. Vanilla only applies in dimensions where Celestial body is Sun and moon, Directional light is On, and Day cycle is On |
+| Sun/moon type | `SUN_MOON_TYPE` | Sets the shape of the sun and moon (and their specular reflection on water/surfaces): `0` Squircle, `1` Round, `2` Vanilla, `3` Square. Vanilla only applies in dimensions where Celestial body is Sun and moon, Directional light is On, and Day cycle is On |
 | Sun/moon intensity | `SUN_MOON_INTENSITY` | Brightness of the visible sun/moon disc and its specular glare on reflective surfaces |
 | Volumetric lighting | `VOLUMETRIC_LIGHTING` | Renders atmospheric god rays and light shafts streaming through trees, terrain gaps, and clouds. Medium performance impact |
 | Volumetric lighting strength | `VOLUMETRIC_LIGHTING_STRENGTH` | Controls how strong volumetric god rays (and the fallback atmospheric sun glow when Volumetric lighting is Off) appear; `0.00` disables both completely |

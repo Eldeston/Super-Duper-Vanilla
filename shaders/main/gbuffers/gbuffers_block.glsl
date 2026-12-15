@@ -22,7 +22,7 @@
     out vec2 texCoord;
 
     out vec3 vertexColor;
-    out vec3 vertexFeetPlayerPos;
+    out vec3 vertexEyePlayerPos;
     out vec3 vertexWorldPos;
 
     #if defined NORMAL_GENERATION || defined PARALLAX_OCCLUSION
@@ -72,9 +72,9 @@
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
         // Get vertex eye player position
-        vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
+        vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
         // Get vertex feet player position
-        vertexFeetPlayerPos = vertexEyePlayerPos + gbufferModelViewInverse[3].xyz;
+        vec3 vertexFeetPlayerPos = vertexEyePlayerPos + gbufferModelViewInverse[3].xyz;
 
         // Get world position
         vertexWorldPos = vertexFeetPlayerPos + cameraPosition;
@@ -93,9 +93,7 @@
 
         #ifdef WORLD_CURVATURE
             // Apply curvature distortion
-            float curvatureOffset = lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
-            vertexEyePlayerPos.y -= curvatureOffset;
-            vertexFeetPlayerPos.y -= curvatureOffset;
+            vertexEyePlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
 
             // Convert back to vertex view position
             vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
@@ -129,7 +127,7 @@
     in vec2 texCoord;
 
     in vec3 vertexColor;
-    in vec3 vertexFeetPlayerPos;
+    in vec3 vertexEyePlayerPos;
     in vec3 vertexWorldPos;
 
     #if defined NORMAL_GENERATION || defined PARALLAX_OCCLUSION
@@ -174,6 +172,7 @@
         #endif
 
         #ifdef SHADOW_MAPPING
+            uniform mat4 gbufferModelViewInverse;
             uniform mat4 shadowProjection;
 
             #ifdef SHADOW_FILTER
@@ -222,7 +221,7 @@
             vec2 startPos = vertexWorldPos.zy * TBN[2].x + vertexWorldPos.xz * TBN[2].y + vertexWorldPos.xy * TBN[2].z;
 
             // Get end pos
-            vec3 endPos = vertexFeetPlayerPos.zyx * TBN[2].x + vertexFeetPlayerPos.xzy * TBN[2].y + vertexFeetPlayerPos.xyz * TBN[2].z;
+            vec3 endPos = vertexEyePlayerPos.zyx * TBN[2].x + vertexEyePlayerPos.xzy * TBN[2].y + vertexEyePlayerPos.xyz * TBN[2].z;
             endPos.xy /= endPos.z;
 
             // End star uv
@@ -260,7 +259,7 @@
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
         // Write to HDR scene color
-        sceneColOut = complexShadingForward(material, vertexLightMap, vertexFeetPlayerPos);
+        sceneColOut = complexShadingForward(material, vertexLightMap, vertexEyePlayerPos);
 
         // Write buffer datas
         normalDataOut = material.normal;

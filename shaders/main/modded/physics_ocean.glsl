@@ -26,7 +26,7 @@
 
     out vec3 vertexColor;
 
-    out vec3 vertexFeetPlayerPos;
+    out vec3 vertexEyePlayerPos;
     out vec3 vertexNormal;
 
     #ifdef WATER_NOISE
@@ -75,7 +75,7 @@
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
         // Get vertex eye player position
-        vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
+        vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
         // Get vertex feet player position
         vec2 vertexFeetPlayerPosXZ = vertexEyePlayerPos.xz + gbufferModelViewInverse[3].xz;
 
@@ -110,8 +110,6 @@
 
         // Convert back to vertex view position
         vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
-        // Output vertex feet player position
-        vertexFeetPlayerPos = vec3(vertexFeetPlayerPosXZ.x, vertexEyePlayerPos.y + gbufferModelViewInverse[3].y, vertexFeetPlayerPosXZ.y);
 
         // Convert to clip position and output as final position
         // gl_Position = gl_ProjectionMatrix * vertexViewPos;
@@ -145,7 +143,7 @@
 
     in vec3 vertexColor;
 
-    in vec3 vertexFeetPlayerPos;
+    in vec3 vertexEyePlayerPos;
     in vec3 vertexNormal;
 
     #ifdef WATER_NOISE
@@ -190,6 +188,7 @@
         #endif
 
         #ifdef SHADOW_MAPPING
+            uniform mat4 gbufferModelViewInverse;
             uniform mat4 shadowProjection;
 
             #ifdef SHADOW_FILTER
@@ -293,7 +292,7 @@
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
         // Write to HDR scene color
-        sceneColOut = complexShadingForward(material, vertexLightMap, vertexFeetPlayerPos);
+        sceneColOut = complexShadingForward(material, vertexLightMap, vertexEyePlayerPos);
 
         // Write buffer datas
         normalDataOut = material.normal;

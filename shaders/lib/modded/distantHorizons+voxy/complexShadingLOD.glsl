@@ -1,4 +1,4 @@
-vec4 complexShadingLOD(in dataPBR material, in vec2 lmCoord, in vec3 feetPlayerPos){
+vec4 complexShadingLOD(in dataPBR material, in vec2 lmCoord, in vec3 eyePlayerPos){
     // Get sky light squared
     float skyLightSquared = squared(lmCoord.y);
     // Sky dampening factor
@@ -18,7 +18,7 @@ vec4 complexShadingLOD(in dataPBR material, in vec2 lmCoord, in vec3 feetPlayerP
     totalIllumination += toLinear((lightmapCurve(lmCoord.x) * 1.25) * blockLightColor);
 
     // Get view direction
-    vec3 viewDir = -fastNormalize(feetPlayerPos);
+    vec3 viewDir = -fastNormalize(eyePlayerPos);
 
     #if WORLD_LIGHT == 1
         // Get light color
@@ -85,7 +85,7 @@ vec4 complexShadingLOD(in dataPBR material, in vec2 lmCoord, in vec3 feetPlayerP
     vec4 totalLighting = vec4(material.albedo.rgb * totalIllumination, material.albedo.a);
 
     #if WORLD_LIGHT == 1 && defined SPECULAR_HIGHLIGHTS
-        if(isShadow){
+        if(isShadow && material.smoothness > 0.0){
             // Get specular GGX
             vec3 specCol = getSpecularBRDF(viewDir, material.normal, material.albedo.rgb, NLZ, NV, material.metallic, material.smoothness) * shdCol;
             totalLighting.rgb += sunMoonIntensitySqrd * specCol * toSRGB(lightCol);

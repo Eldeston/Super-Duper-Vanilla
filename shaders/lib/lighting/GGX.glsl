@@ -1,118 +1,83 @@
-float getSquarePhong(in vec3 N, in vec3 V, in float NV){
-    vec3 reflectDir = V - (2.0 * NV) * N;
-
-    float RX = dot(reflectDir, vec3(shadowModelView[0].x, shadowModelView[1].x, shadowModelView[2].x));
-    float RY = dot(reflectDir, vec3(shadowModelView[0].y, shadowModelView[1].y, shadowModelView[2].y));
-
-    vec2 d = max(abs(vec2(RX, RY)) - WORLD_CELESTIAL_SIZE, 0.0);
-    return max(1.0 - squared(length(d) + maxOf(d)), 0.0);
+// Clamps a 2D shadow-space direction onto the active celestial body shape
+vec2 clampCelestialShape(in vec2 p){
+    #if WORLD_CELESTIAL == 2
+        // Black hole: hollow accretion ring at radius WORLD_CELESTIAL_SIZE
+        float lenSq = lengthSquared(p);
+        return lenSq > 1e-9 ? p * (WORLD_CELESTIAL_SIZE * inversesqrt(lenSq)) : vec2(WORLD_CELESTIAL_SIZE, 0.0);
+    #elif SUN_MOON_TYPE == 0
+        // Squircle (matches skyRender.glsl L3 norm)
+        vec2 absP = abs(p);
+        return p * min(1.0, WORLD_CELESTIAL_SIZE * pow(max(dot(absP * absP, absP), 1e-9), -0.33333333));
+    #elif SUN_MOON_TYPE == 1
+        // Round disc (matches skyRender.glsl L2 norm)
+        return p * min(1.0, WORLD_CELESTIAL_SIZE * inversesqrt(max(lengthSquared(p), 1e-9)));
+    #else
+        // Square (SUN_MOON_TYPE == 2 Vanilla and SUN_MOON_TYPE == 3 Square)
+        return clamp(p, -WORLD_CELESTIAL_SIZE, WORLD_CELESTIAL_SIZE);
+    #endif
 }
 
-float getSquirclePhong(in vec3 N, in vec3 V, in float NV){
-    vec3 reflectDir = V - (2.0 * NV) * N;
+// Shadow-space Most Representative Point (MRP) with 1-step max-(N . H) refinement
+// Based on Brian Karis's Representative Point method (SIGGRAPH 2013):
+// https://blog.selfshadow.com/publications/s2013-shading-course/karis/s2013_pbs_epic_notes_v2.pdf
+// Max-(N . H) grazing-angle refinement inspired by Guerrilla Games (Decima Engine, SIGGRAPH 2017):
+// https://www.guerrilla-games.com/read/decima-engine-advances-in-lighting-and-aa
+float getShapeNoHSquared(in vec3 Ns, in vec3 Vs, in float NV){
+    // Initial Karis MRP point from mirror reflection XY in shadow space
+    vec2 c0 = clampCelestialShape((2.0 * NV) * Ns.xy - Vs.xy);
+    vec3 Ls0 = vec3(c0, sqrt(max(0.0, 1.0 - lengthSquared(c0))));
 
-    float RX = dot(reflectDir, vec3(shadowModelView[0].x, shadowModelView[1].x, shadowModelView[2].x));
-    float RY = dot(reflectDir, vec3(shadowModelView[0].y, shadowModelView[1].y, shadowModelView[2].y));
+    float NoH0 = max(0.0, NV + dot(Ns, Ls0));
+    float HoH0 = max(2.0 * dot(Vs, Ls0) + 2.0, 1e-6);
+    float NHSqr0 = (NoH0 * NoH0) / HoH0;
 
-    return max(1.0 - squared(max(0.0, pow(abs(RX * RX * RX) + abs(RY * RY * RY), 0.33333333) - WORLD_CELESTIAL_SIZE)), 0.0);
-}
+    // Early-out if reflection already hits inside the celestial body
+    if(NHSqr0 >= 0.9999) return 1.0;
 
-// Kinda stupid but it works
-float getBlackHolePhong(in vec3 N, in vec3 V, in float NV){
-    vec3 reflectDir = V - (2.0 * NV) * N;
+    // One projected ascent step toward max (N . H) removes Karis grazing-angle pinching
+    vec3 W = HoH0 * Ns - NoH0 * Vs;
+    float wLenSq = lengthSquared(W);
+    vec2 Wxy = wLenSq > 1e-9 ? W.xy * inversesqrt(wLenSq) : c0;
 
-    float RZ = dot(reflectDir, vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z));
+    vec2 c1 = clampCelestialShape(Wxy);
+    vec3 Ls1 = vec3(c1, sqrt(max(0.0, 1.0 - lengthSquared(c1))));
 
-    return max(1.0 - squared(sqrt(1.0 - RZ * RZ) - WORLD_CELESTIAL_SIZE), 0.0);
-}
+    float NoH1 = max(0.0, NV + dot(Ns, Ls1));
+    float HoH1 = max(2.0 * dot(Vs, Ls1) + 2.0, 1e-6);
 
-// Source: https://www.guerrilla-games.com/read/decima-engine-advances-in-lighting-and-aa
-float getNoHSquared(in float NoL, in float NoV, in float VoL){
-    // radiusTan == WORLD_CELESTIAL_SIZE
-    // radiusCos can be precalculated if radiusTan is a directional light
-    const float radiusCos = inversesqrt(1.0 + WORLD_CELESTIAL_SIZE * WORLD_CELESTIAL_SIZE);
-
-    // Early out if R falls within the disc
-    float NoLNoV = 2.0 * NoL * NoV;
-    float RoL = NoLNoV - VoL;
-    if(RoL >= radiusCos) return 1.0;
-
-    const float radiusCosScale = radiusCos * WORLD_CELESTIAL_SIZE;
-
-    float NoVSqrd = NoV * NoV;
-
-    float rOverLengthT = inversesqrt(1.0 - RoL * RoL) * radiusCosScale;
-    float NoTr = rOverLengthT * (NoV - RoL * NoL);
-    float VoTr = rOverLengthT * (2.0 * NoVSqrd - 1.0 - RoL * VoL);
-
-    // Calculate dot(cross(N, L), V). This could already be calculated and available.
-    float tripleDelta = 1.0 - NoL * NoL - NoVSqrd - VoL * VoL + NoLNoV * VoL;
-    float tripleAlpha = tripleDelta > 0 ? rOverLengthT * sqrt(tripleDelta) : 0.0;
-
-    // Do one Newton iteration to improve the bent light vector
-    float NoBr = tripleAlpha;
-    float VoBr = 2.0 * tripleAlpha * NoV;
-    float NoLVTr = NoL * radiusCos + NoV + NoTr;
-    float VoLVTr = VoL * radiusCos + 1.0 + VoTr;
-
-    float p = NoBr * VoLVTr;
-    float q = NoLVTr * VoLVTr;
-    float s = VoBr * NoLVTr;
-
-    float xNum = q * (0.25 * s - 0.5 * p);
-    float xDenom = p * p + s * (s - 2.0 * p) + NoLVTr * ((NoL * radiusCos + NoV) * VoLVTr * VoLVTr -
-        q * (0.5 * (VoLVTr + VoL * radiusCos) + 0.5));
-
-    float twoX1 = 2.0 * xNum / (xDenom * xDenom + xNum * xNum);
-    float sinTheta = twoX1 * xDenom;
-    float cosTheta = 1.0 - twoX1 * xNum;
-
-    // Use new T to update NoTr
-    NoTr = cosTheta * NoTr + sinTheta * NoBr;
-    // Use new T to update VoTr
-    VoTr = cosTheta * VoTr + sinTheta * VoBr;
-
-    // Calculate (N.H) ^ 2 based on the bent light vector
-    float newNoL = NoL * radiusCos + NoTr;
-    float newVoL = VoL * radiusCos + VoTr;
-
-    float NoH = NoV + newNoL;
-    float HoH = 2.0 * newVoL + 2.0;
-
-    return min(1.0, NoH * NoH / HoH);
+    return min(1.0, max(NHSqr0, (NoH1 * NoH1) / HoH1));
 }
 
 // Modified fast specular BRDF
 // Thanks for LVutner#5199 for sharing his code!
 vec3 getSpecularBRDF(in vec3 V, in vec3 N, in vec3 albedo, in float NL, in float NV, in float metallic, in float smoothness){
-    // Halfway vector
-    vec3 H = fastNormalize(vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z) + V);
-    // Light dot halfway vector
-    float LH = dot(vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z), H);
+    // Clamp NV non-negative for normal-mapped grazing surfaces
+    float clampedNV = max(NV, 1e-4);
+
+    // Transform N and V to shadow space (Ns.z is already NL, Vs.z is VoL)
+    vec3 Ns = vec3(
+        dot(N, vec3(shadowModelView[0].x, shadowModelView[1].x, shadowModelView[2].x)),
+        dot(N, vec3(shadowModelView[0].y, shadowModelView[1].y, shadowModelView[2].y)),
+        NL
+    );
+    vec3 Vs = mat3(shadowModelView) * V;
+
+    // Light dot halfway vector derived directly from VoL = Vs.z (avoids fastNormalize(L + V) and V == -L NaN)
+    float LH = sqrt(max(0.0, Vs.z * 0.5 + 0.5));
 
     // Roughness remapping
     float roughness = 1.0 - smoothness;
     float alphaSqrd = squared(roughness * roughness);
 
-    // Visibility
-    float visibility = LH + (1.0 / roughness);
+    // Determines the shape of (N . H)^2 to match the celestial body shape
+    float NHSqr = getShapeNoHSquared(Ns, Vs, clampedNV);
 
-    // Determines the shape of the NH to match the sun and moon shape
-    #if WORLD_CELESTIAL == 2
-        float NHSqr = getNoHSquared(NL, NV, dot(V, vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z)));
-    #else
-        #if SUN_MOON_TYPE == 0
-            float NHSqr = getSquirclePhong(N, V, NV);
-        #else
-            float NHSqr = getNoHSquared(NL, NV, dot(V, vec3(shadowModelView[0].z, shadowModelView[1].z, shadowModelView[2].z)));
-        #endif
-    #endif
-
-    // Distribution
+    // Distribution + merged LVutner visibility: 1 / (LH + 1 / roughness) == roughness / (LH * roughness + 1)
+    const float invPi = 1.0 / PI;
     float denominator = squared(NHSqr * (alphaSqrd - 1.0) + 1.0);
-    float distribution = (smoothness * alphaSqrd) / (denominator * visibility * PI);
+    float distribution = (smoothness * alphaSqrd * roughness * saturate(NL * 16.0) * invPi) / (denominator * (LH * roughness + 1.0));
 
-    // Rain occlusion
+    // Rain occlusion (kept pre-clamp to imitate an over-exposed HDR sun/moon)
     #if WORLD_WEATHER == 1
         distribution *= 1.0 - rainStrength;
     #endif

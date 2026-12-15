@@ -28,7 +28,7 @@
     out vec2 surfaceNoiseUV;
 
     out vec3 vertexColor;
-    out vec3 vertexFeetPlayerPos;
+    out vec3 vertexEyePlayerPos;
     out vec3 vertexWorldPos;
 
     uniform vec3 cameraPosition;
@@ -63,9 +63,9 @@
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
         // Get vertex eye player position
-        vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
+        vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
         // Get vertex feet player position
-        vertexFeetPlayerPos = vertexEyePlayerPos + gbufferModelViewInverse[3].xyz;
+        vec3 vertexFeetPlayerPos = vertexEyePlayerPos + gbufferModelViewInverse[3].xyz;
         // Output view distance
         vertexViewDist = length(vertexViewPos) + 8.0;
 
@@ -79,9 +79,7 @@
 
         #ifdef WORLD_CURVATURE
             // Apply curvature distortion
-            float curvatureOffset = lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
-            vertexEyePlayerPos.y -= curvatureOffset;
-            vertexFeetPlayerPos.y -= curvatureOffset;
+            vertexEyePlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
 
             // Convert back to vertex view position
             vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
@@ -121,7 +119,7 @@
     in vec2 surfaceNoiseUV;
 
     in vec3 vertexColor;
-    in vec3 vertexFeetPlayerPos;
+    in vec3 vertexEyePlayerPos;
     in vec3 vertexWorldPos;
 
     uniform float far;
@@ -277,7 +275,7 @@
         #endif
 
         // Apply simple shading
-        sceneColOut = complexShadingLOD(material, vertexLightMap, vertexFeetPlayerPos);
+        sceneColOut = complexShadingLOD(material, vertexLightMap, vertexEyePlayerPos);
     
         // Write buffer datas
         normalDataOut = material.normal;

@@ -1,12 +1,19 @@
-// Round sun and moon
-float getSunMoonShape(in float skyPosZ){
-    return min(1.0, exp2((WORLD_CELESTIAL_SIZE - sqrt(1.0 - skyPosZ * skyPosZ)) * 256.0));
-}
-
-// Default sun and moon
-float getSunMoonShape(in vec2 skyPos){
-    return min(1.0, exp2((WORLD_CELESTIAL_SIZE - pow(abs(skyPos.x * skyPos.x * skyPos.x) + abs(skyPos.y * skyPos.y * skyPos.y), 0.33333333)) * 256.0));
-}
+#if WORLD_LIGHT == 1 && WORLD_CELESTIAL == 1 && SUN_MOON_TYPE != 2
+    float getSunMoonShape(in vec3 skyPos){
+        #if SUN_MOON_TYPE == 0
+            // Squircle sun and moon
+            vec2 absSky = abs(skyPos.xy);
+            return min(1.0, exp2((WORLD_CELESTIAL_SIZE - pow(dot(absSky * absSky, absSky), 0.33333333)) * 256.0));
+        #elif SUN_MOON_TYPE == 1
+            // Round sun and moon
+            return min(1.0, exp2((WORLD_CELESTIAL_SIZE - sqrt(max(0.0, 1.0 - skyPos.z * skyPos.z))) * 256.0));
+        #else
+            // Square sun and moon (SUN_MOON_TYPE == 3)
+            // Exterior 2D box SDF by Inigo Quilez: https://iquilezles.org/articles/distfunctions2d/
+            return exp2(-length(max(abs(skyPos.xy) - WORLD_CELESTIAL_SIZE, 0.0)) * 256.0);
+        #endif
+    }
+#endif
 
 vec3 getSkyBasic(in float nEyePlayerPosY, in float skyPosZ){
     // Apply ambient lighting with sky col (not realistic I know)
@@ -208,11 +215,7 @@ vec3 getFullSkyRender(in vec3 nEyePlayerPos, in vec3 skyPos, in vec3 currSkyCol)
     #if WORLD_LIGHT == 1
         #if WORLD_CELESTIAL == 1 && SUN_MOON_TYPE != 2
             // If current world uses shader sun and moon but not vanilla sun and moon
-            #if SUN_MOON_TYPE == 1
-                float sunMoonShape = getSunMoonShape(skyPos.z) * sunMoonIntensitySqrd;
-            #else
-                float sunMoonShape = getSunMoonShape(skyPos.xy) * sunMoonIntensitySqrd;
-            #endif
+            float sunMoonShape = getSunMoonShape(skyPos) * sunMoonIntensitySqrd;
 
             #if WORLD_WEATHER == 1
                 #if WORLD_DAYCYCLE == 0

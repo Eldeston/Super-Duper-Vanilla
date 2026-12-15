@@ -28,6 +28,8 @@
 * [Implementing FXAA (Simon Rodriguez)](http://blog.simonrodriguez.fr/articles/30-07-2016_implementing_fxaa.html)
 * [Efficient Gaussian blur with linear sampling (RasterGrid)](https://www.rastergrid.com/blog/2010/09/efficient-gaussian-blur-with-linear-sampling/)
 * [Decima Engine: advances in lighting and AA (Guerrilla Games)](https://www.guerrilla-games.com/read/decima-engine-advances-in-lighting-and-aa)
+* [Real Shading in Unreal Engine 4 (Brian Karis)](https://blog.selfshadow.com/publications/s2013-shading-course/karis/s2013_pbs_epic_notes_v2.pdf)
+* [2D distance functions (Inigo Quilez)](https://iquilezles.org/articles/distfunctions2d/)
 
 ## AI Assistance
    AI tools are used for project documentation and repeatable code implementations for accelerated development. ([DOCUMENTATION.md](DOCUMENTATION.md) and the files in [.docs](.docs)). All AI-assisted work is personally reviewed by [@Eldeston](https://github.com/Eldeston).

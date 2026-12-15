@@ -23,7 +23,7 @@
     out vec2 texCoord;
 
     out vec3 vertexColor;
-    out vec3 vertexFeetPlayerPos;
+    out vec3 vertexEyePlayerPos;
 
     uniform mat4 gbufferModelViewInverse;
 
@@ -50,7 +50,7 @@
 
         // Transform and output world/player view positions
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
-        vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
+        vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
 
         // Build the tangent-to-world matrix for normal/PBR calculations
         TBN = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * mat3(vertexTangent, cross(vertexTangent, vertexNormal) * sign(at_tangent.w), vertexNormal));
@@ -60,9 +60,6 @@
             vec2 vertexFeetPlayerPosXZ = vertexEyePlayerPos.xz + gbufferModelViewInverse[3].xz;
             vertexEyePlayerPos.y -= lengthSquared(vertexFeetPlayerPosXZ) * worldCurvatureInv;
             vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
-            vertexFeetPlayerPos = vec3(vertexFeetPlayerPosXZ.x, vertexEyePlayerPos.y + gbufferModelViewInverse[3].y, vertexFeetPlayerPosXZ.y);
-        #else
-            vertexFeetPlayerPos = vertexEyePlayerPos + gbufferModelViewInverse[3].xyz;
         #endif
 
         // Convert to clip space
@@ -90,7 +87,7 @@
     in vec2 texCoord;
 
     in vec3 vertexColor;
-    in vec3 vertexFeetPlayerPos;
+    in vec3 vertexEyePlayerPos;
 
     uniform float nightVision;
     uniform float lightningFlash;
@@ -119,6 +116,7 @@
         #endif
 
         #ifdef SHADOW_MAPPING
+            uniform mat4 gbufferModelViewInverse;
             uniform mat4 shadowProjection;
 
             #ifdef SHADOW_FILTER
@@ -170,7 +168,7 @@
         if(material.albedo.a < ALPHA_THRESHOLD) return;
         material.albedo.rgb = toLinear(material.albedo.rgb);
 
-        sceneColOut = complexShadingForward(material, clrwlLightMap, vertexFeetPlayerPos);
+        sceneColOut = complexShadingForward(material, clrwlLightMap, vertexEyePlayerPos);
         normalDataOut = vec4(material.normal, 1);
         albedoDataOut = vec4(material.albedo.rgb, 1);
         materialDataOut = vec4(material.metallic, material.smoothness, 0.5, 1);

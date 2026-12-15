@@ -1,4 +1,4 @@
-## Language format v1.1.6
+## Language format v1.1.7
 ## All other .lang files must update to the latest language format version on this main .lang file
 
 ## Tooltip color conventions:
@@ -189,10 +189,11 @@ screen.LIGHTING.comment = Lighting and shadows: shadow mapping, shadow color and
 screen.ATMOSPHERICS = Atmospherics
 screen.ATMOSPHERICS.comment = Atmospheric effects: sun and moon, volumetric lighting, border fog, ground fog, skybox brightness, and the cloud settings.
     option.SUN_MOON_TYPE = Sun/moon type
-    option.SUN_MOON_TYPE.comment = Sun and moon shape: Squircle, Round or Vanilla. Also shapes the sun and moon reflection on surfaces. §bVanilla only applies in dimensions where Celestial body is Sun and moon, Directional light is On and Day cycle is On§r.
-        value.SUN_MOON_TYPE.0 = Squircle
-        value.SUN_MOON_TYPE.1 = Round
-        value.SUN_MOON_TYPE.2 = Vanilla
+    option.SUN_MOON_TYPE.comment = Sun and moon shape: Squircle, Round, Vanilla or Square. Also shapes the sun and moon reflection on surfaces. §bVanilla only applies in dimensions where Celestial body is Sun and moon, Directional light is On and Day cycle is On§r.
+    value.SUN_MOON_TYPE.0 = Squircle
+    value.SUN_MOON_TYPE.1 = Round
+    value.SUN_MOON_TYPE.2 = Vanilla
+    value.SUN_MOON_TYPE.3 = Square
     
     option.CLOUD_TYPE = Cloud type
     option.CLOUD_TYPE.comment = Changes cloud style: Vanilla clouds or 3D shader Voxel clouds. §aLow performance impact§r.
