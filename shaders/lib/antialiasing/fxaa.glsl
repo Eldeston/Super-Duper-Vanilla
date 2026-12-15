@@ -94,7 +94,7 @@ vec3 textureFXAA(in ivec2 screenTexelCoord){
     else currentUv.x += halfStepLength;
 
     // Compute offset (for each iteration step) in the right direction.
-    vec2 offset = isHorizontal ? vec2(pixelHeight, 0) : vec2(0, pixelWidth);
+    vec2 offset = isHorizontal ? vec2(pixelWidth, 0) : vec2(0, pixelHeight);
     // Compute UVs to explore on each side of the edge, orthogonally. The QUALITY allows us to step faster.
     vec2 uv1 = currentUv - offset;
     vec2 uv2 = currentUv + offset;
