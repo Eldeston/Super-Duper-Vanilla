@@ -23,15 +23,15 @@
 
     out vec2 vertexLightMap;
     out vec2 texCoord;
-    out vec2 waterNoiseUv;
 
     out vec3 vertexColor;
 
     out vec3 vertexFeetPlayerPos;
-    out vec3 vertexWorldPos;
     out vec3 vertexNormal;
 
-    uniform vec3 cameraPosition;
+    #ifdef WATER_NOISE
+        out vec2 waterNoiseUv;
+    #endif
 
     uniform mat4 gbufferModelViewInverse;
     
@@ -48,6 +48,10 @@
         uniform float vertexFrameTime;
 
         #include "/lib/vertex/waveWater.glsl"
+    #endif
+
+    #if defined WATER_NOISE || defined WATER_ANIMATION
+        uniform vec3 cameraPosition;
     #endif
 
     #include "/lib/modded/physicsMod/physicsModVertex.glsl"
@@ -70,14 +74,20 @@
 
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
+        // Get vertex eye player position
+        vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
         // Get vertex feet player position
-        vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos + gbufferModelViewInverse[3].xyz;
+        vec2 vertexFeetPlayerPosXZ = vertexEyePlayerPos.xz + gbufferModelViewInverse[3].xz;
 
-        // Get world position
-        vertexWorldPos = vertexFeetPlayerPos + cameraPosition;
+        #if defined WATER_NOISE || defined WATER_ANIMATION
+            // Get world position
+            vec2 vertexWorldPosXZ = vertexFeetPlayerPosXZ + cameraPosition.xz;
+        #endif
 
-        // Get water noise uv position
-        waterNoiseUv = vertexWorldPos.xz * waterTileSizeInv;
+        #ifdef WATER_NOISE
+            // Get water noise uv position
+            waterNoiseUv = vertexWorldPosXZ * waterTileSizeInv;
+        #endif
 
         // Physics mod vertex displacement
         // basic texture to determine how shallow/far away from the shore the water is
@@ -87,19 +97,21 @@
         physics_localPosition = (gl_Vertex.xz - physics_waveOffset) * PHYSICS_XZ_SCALE * physics_oceanWaveHorizontalScale;
 
         // transform gl_Vertex (since it is the raw mesh, i.e. not transformed yet)
-        vertexFeetPlayerPos.y += physics_waveHeight(physics_localPosition, physics_localWaviness);
+        vertexEyePlayerPos.y += physics_waveHeight(physics_localPosition, physics_localWaviness);
 
         #ifdef WATER_ANIMATION
-            vertexFeetPlayerPos = getWaterWave(vertexFeetPlayerPos, vertexWorldPos.xz, 11102, vertexFrameTime);
+            vertexEyePlayerPos = getWaterWave(vertexEyePlayerPos, vertexWorldPosXZ, 11102, vertexFrameTime);
         #endif
 
         #ifdef WORLD_CURVATURE
             // Apply curvature distortion
-            vertexFeetPlayerPos.y -= dot(vertexFeetPlayerPos.xz, vertexFeetPlayerPos.xz) * worldCurvatureInv;
+            vertexEyePlayerPos.y -= lengthSquared(vertexFeetPlayerPosXZ) * worldCurvatureInv;
         #endif
 
         // Convert back to vertex view position
-        vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
+        vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
+        // Output vertex feet player position
+        vertexFeetPlayerPos = vec3(vertexFeetPlayerPosXZ.x, vertexEyePlayerPos.y + gbufferModelViewInverse[3].y, vertexFeetPlayerPosXZ.y);
 
         // Convert to clip position and output as final position
         // gl_Position = gl_ProjectionMatrix * vertexViewPos;
@@ -130,13 +142,15 @@
 
     in vec2 vertexLightMap;
     in vec2 texCoord;
-    in vec2 waterNoiseUv;
 
     in vec3 vertexColor;
 
     in vec3 vertexFeetPlayerPos;
-    in vec3 vertexWorldPos;
     in vec3 vertexNormal;
+
+    #ifdef WATER_NOISE
+        in vec2 waterNoiseUv;
+    #endif
 
     uniform float nightVision;
     uniform float lightningFlash;

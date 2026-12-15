@@ -20,7 +20,6 @@
         attribute vec3 mc_Entity;
 
         #if defined TERRAIN_ANIMATION || defined WORLD_CURVATURE
-            uniform mat4 shadowModelView;
             uniform mat4 shadowModelViewInverse;
         #endif
 
@@ -63,7 +62,7 @@
 
             #if defined TERRAIN_ANIMATION || defined WORLD_CURVATURE
                 // Convert back to vertex view position
-                vertexShdViewPos = mat3(shadowModelView) * vertexShdEyePlayerPos;
+                vertexShdViewPos = vertexShdEyePlayerPos * mat3(shadowModelViewInverse);
             #endif
 
             // Convert to clip position and output as final position

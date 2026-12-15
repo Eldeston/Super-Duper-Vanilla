@@ -92,7 +92,12 @@
     // WOHOOOO FINAL BUFFER
     uniform sampler2D BUFFER_SET;
 
-    #if (ANTI_ALIASING != 0 && defined SHARPEN_FILTER) || defined CHROMATIC_ABERRATION || defined RETRO_FILTER
+    #if (ANTI_ALIASING != 0 && defined SHARPEN_FILTER) || defined CHROMATIC_ABERRATION
+        uniform float pixelWidth;
+        uniform float pixelHeight;
+    #endif
+
+    #ifdef RETRO_FILTER
         uniform float viewWidth;
         uniform float viewHeight;
     #endif
@@ -112,7 +117,7 @@
 
     void main(){
         #if defined CHROMATIC_ABERRATION || (ANTI_ALIASING != 0 && defined SHARPEN_FILTER)
-            vec2 pixelSize = 1.0 / vec2(viewWidth, viewHeight);
+            vec2 pixelSize = vec2(pixelWidth, pixelHeight);
         #endif
 
         #ifdef RETRO_FILTER

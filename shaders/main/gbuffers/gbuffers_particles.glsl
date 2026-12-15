@@ -61,21 +61,24 @@
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
 
         #if defined SHADOW_MAPPING && WORLD_LIGHT == 1 || defined WORLD_CURVATURE
-            // Get vertex feet player position
-            vec3 vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos + gbufferModelViewInverse[3].xyz;
+            // Get vertex eye player position
+            vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
         #endif
 
         #ifdef WORLD_CURVATURE
+            // Get vertex feet player position
+            vec2 vertexFeetPlayerPosXZ = vertexEyePlayerPos.xz + gbufferModelViewInverse[3].xz;
+
             // Apply curvature distortion
-            vertexFeetPlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
+            vertexEyePlayerPos.y -= lengthSquared(vertexFeetPlayerPosXZ) * worldCurvatureInv;
 
             // Convert back to vertex view position
-            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
+            vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
         #endif
 
         #if defined SHADOW_MAPPING && WORLD_LIGHT == 1
             // Calculate shadow pos in vertex
-            vertexShdPos = vec3(shadowProjection[0].x, shadowProjection[1].y, shadowProjection[2].z) * (mat3(shadowModelView) * vertexFeetPlayerPos + shadowModelView[3].xyz);
+            vertexShdPos = vec3(shadowProjection[0].x, shadowProjection[1].y, shadowProjection[2].z) * (mat3(shadowModelView) * (vertexEyePlayerPos + gbufferModelViewInverse[3].xyz) + shadowModelView[3].xyz);
             vertexShdPos.z += shadowProjection[3].z;
         #endif
 

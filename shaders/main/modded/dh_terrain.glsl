@@ -61,8 +61,10 @@
 
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
+        // Get vertex eye player position
+        vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
         // Get vertex feet player position
-        vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos + gbufferModelViewInverse[3].xyz;
+        vertexFeetPlayerPos = vertexEyePlayerPos + gbufferModelViewInverse[3].xyz;
         // Output view distance
         vertexViewDist = length(vertexViewPos) + 8.0;
 
@@ -73,10 +75,12 @@
         
         #ifdef WORLD_CURVATURE
             // Apply curvature distortion
-            vertexFeetPlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
+            float curvatureOffset = lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
+            vertexEyePlayerPos.y -= curvatureOffset;
+            vertexFeetPlayerPos.y -= curvatureOffset;
 
             // Convert back to vertex view position
-            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
+            vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
         #endif
 
         // Convert to clip position and output as final position

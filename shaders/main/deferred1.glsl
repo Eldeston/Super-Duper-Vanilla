@@ -75,7 +75,7 @@
 
         // Adapters return linear colors, sRGB copies are only for sRGB space sky rendering
         skyCol = worldSkyColor();
-        sRGBSkyCol = toSRGB(worldSkyColor());
+        sRGBSkyCol = toSRGB(skyCol);
 
         #if WORLD_LIGHT == 1
             lightCol = worldLightColor();
@@ -149,8 +149,6 @@
 
     uniform mat4 gbufferModelViewInverse;
 
-    uniform mat4 shadowModelView;
-
     // Main HDR buffer
     uniform sampler2D colortex0;
     uniform sampler2D colortex1;
@@ -185,6 +183,10 @@
         #if WORLD_LIGHT == 1 && WORLD_CELESTIAL == 1
             uniform float dayCycleAdjust;
         #endif
+    #endif
+
+    #if WORLD_AETHER == 1 || WORLD_STARS == 1 || (WORLD_LIGHT == 1 && WORLD_CELESTIAL != 0)
+        uniform mat4 shadowModelView;
     #endif
 
     #if defined DISTANT_HORIZONS
@@ -268,7 +270,9 @@
     #include "/lib/dimension/fogAdapter.glsl"
     #include "/lib/dimension/starAdapter.glsl"
 
-    #include "/lib/utility/noiseSample.glsl"
+    #if WORLD_AETHER == 1 || WORLD_STARS == 1 || (WORLD_LIGHT == 1 && WORLD_CELESTIAL == 2) || defined ROUGH_REFLECTIONS || defined SSGI
+        #include "/lib/utility/noiseSample.glsl"
+    #endif
     #include "/lib/utility/noiseFunctions.glsl"
 
     #include "/lib/atmospherics/skyRender.glsl"
@@ -319,12 +323,16 @@
         // Get scene color
         sceneColOut = texelFetch(colortex0, screenTexelCoord, 0).rgb;
 
-        // Get sky pos by shadow model view
-        vec3 skyPos = mat3(shadowModelView) * nEyePlayerPos;
+        #if WORLD_AETHER == 1 || WORLD_STARS == 1 || (WORLD_LIGHT == 1 && WORLD_CELESTIAL != 0)
+            // Get sky pos by shadow model view
+            vec3 skyPos = mat3(shadowModelView) * nEyePlayerPos;
 
-        #if WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1
-            // Flip if the sun has gone below the horizon
-            if(dayCycle < 1) skyPos.xz = -skyPos.xz;
+            #if WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1
+                // Flip if the sun has gone below the horizon
+                if(dayCycle < 1) skyPos.xz = -skyPos.xz;
+            #endif
+        #else
+            vec3 skyPos = vec3(0);
         #endif
 
         // Get basic sky simple color

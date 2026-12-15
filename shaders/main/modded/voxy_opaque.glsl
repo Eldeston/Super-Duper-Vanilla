@@ -49,13 +49,14 @@
         vec3 screenPos = vec3(gl_FragCoord.x * pixelWidth, gl_FragCoord.y * pixelHeight, gl_FragCoord.z);
         // Get view position
         vec3 viewPos = getViewPos(vxProjInv, screenPos);
+
+        // Prevents overdraw
+        if(squared(far) > lengthSquared(viewPos)){ discard; return; }
+
         // Get eye player position
         vec3 feetPlayerPos = mat3(vxModelViewInv) * viewPos + vxModelViewInv[3].xyz;
         // Get world position
         vec3 worldPos = feetPlayerPos + cameraPosition;
-
-        // Prevents overdraw
-        if(far > length(viewPos)){ discard; return; }
 
         vec3 voxyNormal = vec3(uint((parameters.face >> 1) == 2), uint((parameters.face >> 1) == 0), uint((parameters.face >> 1) == 1)) * (float(int(parameters.face) & 1) * 2 - 1);
         vec2 noiseUv = worldPos.zy * voxyNormal.x + worldPos.xz * voxyNormal.y + worldPos.xy * voxyNormal.z;

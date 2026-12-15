@@ -17,9 +17,12 @@
 
 #ifdef VERTEX
     #ifdef DOF
-        flat out float fovMult;
+        flat out float blurScale;
 
         noperspective out vec2 texCoord;
+
+        uniform float viewWidth;
+        uniform float viewHeight;
 
         uniform mat4 gbufferProjection;
     #endif
@@ -29,7 +32,7 @@
             // Get buffer texture coordinates
             texCoord = gl_MultiTexCoord0.xy;
 
-            fovMult = gbufferProjection[1].y * 0.04549628; // 0.72794047 * 0.0625
+            blurScale = min(viewWidth, viewHeight) * (gbufferProjection[1].y * 0.04549628); // 0.72794047 * 0.0625
         #endif
 
         gl_Position = vec4(gl_Vertex.xy * 2.0 - 1.0, 0, 1);
@@ -67,12 +70,12 @@
             vec2(1, 0)
         );
 
-        flat in float fovMult;
+        flat in float blurScale;
 
         noperspective in vec2 texCoord;
 
-        uniform float viewWidth;
-        uniform float viewHeight;
+        uniform float pixelWidth;
+        uniform float pixelHeight;
         uniform float centerDepthSmooth;
 
         uniform sampler2D depthtex1;
@@ -97,9 +100,9 @@
             CoC = CoC * inversesqrt(CoC * CoC + 0.1);
 
             // We'll use a total of 16 samples for this blur (1 / 16)
-            float blurRadius = min(viewWidth, viewHeight) * fovMult * CoC;
+            float blurRadius = blurScale * CoC;
             float currDofLOD = log2(blurRadius);
-            vec2 blurRes = blurRadius / vec2(viewWidth, viewHeight);
+            vec2 blurRes = blurRadius * vec2(pixelWidth, pixelHeight);
 
             // Get center pixel color with LOD
             vec3 dofColor = textureLod(colortex0, texCoord, currDofLOD).rgb;

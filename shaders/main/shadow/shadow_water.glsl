@@ -28,10 +28,6 @@
 
         uniform mat4 shadowModelViewInverse;
 
-        #if defined WATER_ANIMATION || defined WORLD_CURVATURE
-            uniform mat4 shadowModelView;
-        #endif
-
         #ifdef WATER_ANIMATION
             uniform float vertexFrameTime;
 
@@ -72,7 +68,7 @@
 
             #if defined WATER_ANIMATION || defined WORLD_CURVATURE
                 // Convert back to vertex view position
-                vertexShdViewPos = mat3(shadowModelView) * vertexShdEyePlayerPos;
+                vertexShdViewPos = vertexShdEyePlayerPos * mat3(shadowModelViewInverse);
             #endif
 
             // Convert to clip position and output as final position

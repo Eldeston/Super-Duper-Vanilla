@@ -50,15 +50,19 @@
 
         // Transform and output world/player view positions
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
-        vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos + gbufferModelViewInverse[3].xyz;
+        vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
 
         // Build the tangent-to-world matrix for normal/PBR calculations
         TBN = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * mat3(vertexTangent, cross(vertexTangent, vertexNormal) * sign(at_tangent.w), vertexNormal));
 
         #ifdef WORLD_CURVATURE
             // Apply the pack's world curvature before projecting
-            vertexFeetPlayerPos.y -= dot(vertexFeetPlayerPos.xz, vertexFeetPlayerPos.xz) * worldCurvatureInv;
-            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
+            vec2 vertexFeetPlayerPosXZ = vertexEyePlayerPos.xz + gbufferModelViewInverse[3].xz;
+            vertexEyePlayerPos.y -= lengthSquared(vertexFeetPlayerPosXZ) * worldCurvatureInv;
+            vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
+            vertexFeetPlayerPos = vec3(vertexFeetPlayerPosXZ.x, vertexEyePlayerPos.y + gbufferModelViewInverse[3].y, vertexFeetPlayerPosXZ.y);
+        #else
+            vertexFeetPlayerPos = vertexEyePlayerPos + gbufferModelViewInverse[3].xyz;
         #endif
 
         // Convert to clip space

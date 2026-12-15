@@ -89,8 +89,10 @@
 
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
+        // Get vertex eye player position
+        vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
         // Get vertex feet player position
-        vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos + gbufferModelViewInverse[3].xyz;
+        vertexFeetPlayerPos = vertexEyePlayerPos + gbufferModelViewInverse[3].xyz;
 
         // Get world position
         vertexWorldPos = vertexFeetPlayerPos + cameraPosition;
@@ -109,17 +111,24 @@
 
         #ifdef TERRAIN_ANIMATION
             // Apply terrain wave animation
-            vertexFeetPlayerPos = getTerrainWave(vertexFeetPlayerPos, vertexWorldPos.xz, at_midBlock * 0.015625, vertexNormal, mc_Entity.x, vertexLightMap.y, vertexFrameTime);
+            vertexEyePlayerPos = getTerrainWave(vertexEyePlayerPos, vertexWorldPos.xz, at_midBlock * 0.015625, vertexNormal, mc_Entity.x, vertexLightMap.y, vertexFrameTime);
         #endif
 
         #ifdef WORLD_CURVATURE
             // Apply curvature distortion
-            vertexFeetPlayerPos.y -= dot(vertexFeetPlayerPos.xz, vertexFeetPlayerPos.xz) * worldCurvatureInv;
+            vertexEyePlayerPos.y -= lengthSquared(vertexFeetPlayerPos.xz) * worldCurvatureInv;
         #endif
 
         #if defined TERRAIN_ANIMATION || defined WORLD_CURVATURE
             // Convert back to vertex view position
-            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
+            vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
+
+            // Update vertex feet player position
+            #ifdef TERRAIN_ANIMATION
+                vertexFeetPlayerPos = vertexEyePlayerPos + gbufferModelViewInverse[3].xyz;
+            #else
+                vertexFeetPlayerPos.y = vertexEyePlayerPos.y + gbufferModelViewInverse[3].y;
+            #endif
         #endif
 
         // Convert to clip position and output as final position
@@ -264,7 +273,7 @@
             vec2 texDerivY = dFdy(texCoord);
             vec4 rawAlbedo = textureGrad(gtexture, texCoord, texDerivX, texDerivY);
 
-            if(rawAlbedo.a < ALPHA_THRESHOLD) discard;
+            if(rawAlbedo.a < ALPHA_THRESHOLD){ discard; return; }
 
             vec3 texCol = toLinear(rawAlbedo.rgb);
             if(blockId == 14002) texCol *= 0.33333333 + abs(TBN[2].y) * 0.66666667 + abs(TBN[2].z) * 0.33333333; // Sculk blocks are slightly darker on the sides, like vanilla wool

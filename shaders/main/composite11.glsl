@@ -26,12 +26,12 @@
     #endif
 
     #if defined LENS_FLARE && WORLD_LIGHT == 1
+        uniform float blindness;
+        uniform float darknessFactor;
+
         uniform mat4 gbufferProjection;
         uniform mat4 gbufferModelView;
         uniform mat4 shadowModelView;
-
-        uniform float blindness;
-        uniform float darknessFactor;
 
         uniform sampler2D depthtex0;
 
@@ -59,7 +59,7 @@
 
 
     void main(){
-        #ifdef BLOOM
+        #if defined LENS_FLARE && WORLD_LIGHT == 1 || defined BLOOM
             // Get buffer texture coordinates
             texCoord = gl_MultiTexCoord0.xy;
         #endif

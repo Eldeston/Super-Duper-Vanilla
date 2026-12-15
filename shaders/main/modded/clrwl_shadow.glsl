@@ -21,7 +21,6 @@
 
         #ifdef WORLD_CURVATURE
             uniform mat4 shadowModelViewInverse;
-            uniform mat4 shadowModelView;
         #endif
 
         #include "/lib/lighting/shdDistort.glsl"
@@ -39,7 +38,7 @@
                 vec2 feetPlayerPosXZ = vertexShdEyePlayerPos.xz + shadowModelViewInverse[3].xz;
 
                 vertexShdEyePlayerPos.y -= dot(feetPlayerPosXZ, feetPlayerPosXZ) * worldCurvatureInv;
-                vertexShdViewPos = mat3(shadowModelView) * vertexShdEyePlayerPos;
+                vertexShdViewPos = vertexShdEyePlayerPos * mat3(shadowModelViewInverse);
             #endif
 
             // Convert to shadow clip space

@@ -68,7 +68,7 @@
             vec3 currColor = texelFetch(colortex4, screenTexelCoord, 0).rgb;
 
             // Previous coord
-            vec2 prevTexCoord = getPrevScreenCoord(texCoord, getDepth(depthtex0, screenTexelCoord, 0));
+            vec2 prevTexCoord = getPrevScreenCoord(texCoord, getDepth(depthtex0, ivec2(gl_FragCoord.xy * 2.0), 0));
             if(prevTexCoord.x < 0 || prevTexCoord.y < 0 || prevTexCoord.x > 1 || prevTexCoord.y > 1) return currColor;
 
             // Previous color

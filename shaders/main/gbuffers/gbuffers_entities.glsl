@@ -65,8 +65,8 @@
 
         // Get vertex view position
         vec3 vertexViewPos = mat3(gl_ModelViewMatrix) * gl_Vertex.xyz + gl_ModelViewMatrix[3].xyz;
-        // Get vertex feet player position
-        vertexFeetPlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos + gbufferModelViewInverse[3].xyz;
+        // Get vertex eye player position
+        vec3 vertexEyePlayerPos = mat3(gbufferModelViewInverse) * vertexViewPos;
 
         // Calculate TBN matrix
         TBN = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * mat3(vertexTangent, cross(vertexTangent, vertexNormal) * sign(at_tangent.w), vertexNormal));
@@ -82,11 +82,20 @@
         #endif
 
         #ifdef WORLD_CURVATURE
+            // Get vertex feet player position
+            vec2 vertexFeetPlayerPosXZ = vertexEyePlayerPos.xz + gbufferModelViewInverse[3].xz;
+
             // Apply curvature distortion
-            vertexFeetPlayerPos.y -= dot(vertexFeetPlayerPos.xz, vertexFeetPlayerPos.xz) * worldCurvatureInv;
+            vertexEyePlayerPos.y -= lengthSquared(vertexFeetPlayerPosXZ) * worldCurvatureInv;
 
             // Convert back to vertex view position
-            vertexViewPos = (vertexFeetPlayerPos - gbufferModelViewInverse[3].xyz) * mat3(gbufferModelViewInverse);
+            vertexViewPos = vertexEyePlayerPos * mat3(gbufferModelViewInverse);
+
+            // Output vertex feet player position
+            vertexFeetPlayerPos = vec3(vertexFeetPlayerPosXZ.x, vertexEyePlayerPos.y + gbufferModelViewInverse[3].y, vertexFeetPlayerPosXZ.y);
+        #else
+            // Get vertex feet player position
+            vertexFeetPlayerPos = vertexEyePlayerPos + gbufferModelViewInverse[3].xyz;
         #endif
 
         // Convert to clip position and output as final position

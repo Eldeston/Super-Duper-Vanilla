@@ -35,10 +35,6 @@
         #if CLOUD_TYPE != 0 && WORLD_CLOUDS == 1
             flat out vec3 cloudCol;
             flat out vec3 cloudStartPos;
-
-            #ifdef DOUBLE_LAYERED_CLOUDS
-                flat out vec3 cloudStartPos1;
-            #endif
         #endif
     #endif
 
@@ -135,10 +131,6 @@
             flat in vec3 cloudCol;
 
             flat in vec3 cloudStartPos;
-
-            #ifdef DOUBLE_LAYERED_CLOUDS
-                flat in vec3 cloudStartPos1;
-            #endif
         #endif
     #endif
 
@@ -156,8 +148,6 @@
     uniform mat4 gbufferProjectionInverse;
 
     uniform mat4 gbufferModelViewInverse;
-
-    uniform mat4 shadowModelView;
 
     uniform sampler2D colortex1;
     // For SSAO and material masks
@@ -196,6 +186,10 @@
         #if WORLD_LIGHT == 1 && WORLD_CELESTIAL == 1
             uniform float dayCycleAdjust;
         #endif
+    #endif
+
+    #if WORLD_AETHER == 1 || WORLD_STARS == 1 || (WORLD_LIGHT == 1 && WORLD_CELESTIAL != 0)
+        uniform mat4 shadowModelView;
     #endif
 
     #if defined DISTANT_HORIZONS
@@ -257,7 +251,9 @@
     #include "/lib/dimension/fogAdapter.glsl"
     #include "/lib/dimension/starAdapter.glsl"
 
-    #include "/lib/utility/noiseSample.glsl"
+    #if WORLD_AETHER == 1 || WORLD_STARS == 1 || (WORLD_LIGHT == 1 && WORLD_CELESTIAL == 2) || defined ROUGH_REFLECTIONS || defined SSGI
+        #include "/lib/utility/noiseSample.glsl"
+    #endif
     #include "/lib/utility/noiseFunctions.glsl"
 
     #include "/lib/atmospherics/skyRender.glsl"

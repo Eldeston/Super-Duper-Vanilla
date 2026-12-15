@@ -22,7 +22,6 @@
 
         uniform vec3 cameraPosition;
 
-        uniform mat4 shadowModelView;
         uniform mat4 shadowModelViewInverse;
 
         // Physics mod varyings
@@ -79,7 +78,7 @@
             #endif
 
             // Convert back to vertex view position
-            vertexShdViewPos = mat3(shadowModelView) * vertexShdEyePlayerPos;
+            vertexShdViewPos = vertexShdEyePlayerPos * mat3(shadowModelViewInverse);
 
             // Convert to clip position and output as final position
             // gl_Position = gl_ProjectionMatrix * vertexShdViewPos;

@@ -78,12 +78,16 @@ vec3 getSkyFogRender(in vec3 nEyePlayerPos){
     // If player is in lava, return fog color
     if(isEyeInWater == 2) return fogColor;
 
-    // Get sky pos by shadow model view
-    vec3 skyPos = mat3(shadowModelView) * nEyePlayerPos;
+    #if WORLD_AETHER == 1 || (WORLD_LIGHT == 1 && WORLD_CELESTIAL == 1)
+        // Get sky pos by shadow model view
+        vec3 skyPos = mat3(shadowModelView) * nEyePlayerPos;
 
-    #if WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1
-        // Flip if the sun has gone below the horizon
-        if(dayCycle < 1) skyPos.xz = -skyPos.xz;
+        #if WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1
+            // Flip if the sun has gone below the horizon
+            if(dayCycle < 1) skyPos.xz = -skyPos.xz;
+        #endif
+    #else
+        vec3 skyPos = vec3(0);
     #endif
 
     // Get basic sky simple color
@@ -153,12 +157,16 @@ vec3 getSkyReflection(in vec3 feetPlayerPos, in vec3 reflectPlayerDir){
     // If player is in lava, return fog color
     if(isEyeInWater == 2) return fogColor;
 
-    // Rotate normalized player position to shadow space
-    vec3 skyPos = mat3(shadowModelView) * reflectPlayerDir;
+    #if WORLD_AETHER == 1 || WORLD_STARS == 1 || (WORLD_LIGHT == 1 && WORLD_CELESTIAL != 0)
+        // Rotate normalized player position to shadow space
+        vec3 skyPos = mat3(shadowModelView) * reflectPlayerDir;
 
-    #if WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1
-        // Flip if the sun has gone below the horizon
-        if(dayCycle < 1) skyPos.xz = -skyPos.xz;
+        #if WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1
+            // Flip if the sun has gone below the horizon
+            if(dayCycle < 1) skyPos.xz = -skyPos.xz;
+        #endif
+    #else
+        vec3 skyPos = vec3(0);
     #endif
 
     vec3 finalCol = getSkyHalf(reflectPlayerDir, skyPos, getSkyBasic(reflectPlayerDir.y, skyPos.z));

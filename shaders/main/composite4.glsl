@@ -16,12 +16,12 @@
 /// -------------------------------- /// Vertex Shader /// -------------------------------- ///
 
 #ifdef VERTEX
-    #if (defined PREVIOUS_FRAME && (defined SSR || defined SSGI)) || ANTI_ALIASING >= 2
+    #if ANTI_ALIASING >= 2
         noperspective out vec2 texCoord;
     #endif
 
     void main(){
-        #if (defined PREVIOUS_FRAME && (defined SSR || defined SSGI)) || ANTI_ALIASING >= 2
+        #if ANTI_ALIASING >= 2
             // Get buffer texture coordinates
             texCoord = gl_MultiTexCoord0.xy;
         #endif
@@ -39,7 +39,9 @@
     #if (defined PREVIOUS_FRAME && (defined SSR || defined SSGI)) || ANTI_ALIASING >= 2
         /* RENDERTARGETS: 0,5 */
         layout(location = 1) out vec3 temporalDataOut; // colortex5
-        
+    #endif
+
+    #if ANTI_ALIASING >= 2
         noperspective in vec2 texCoord;
     #endif
 

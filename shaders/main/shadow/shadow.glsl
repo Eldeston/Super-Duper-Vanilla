@@ -32,10 +32,6 @@
 
         uniform mat4 shadowModelViewInverse;
 
-        #if defined TERRAIN_ANIMATION || defined WATER_ANIMATION || defined WORLD_CURVATURE
-            uniform mat4 shadowModelView;
-        #endif
-
         #if defined TERRAIN_ANIMATION || defined WATER_ANIMATION
             uniform float vertexFrameTime;
         #endif
@@ -89,7 +85,7 @@
 
             #if defined TERRAIN_ANIMATION || defined WATER_ANIMATION || defined WORLD_CURVATURE
                 // Convert back to vertex view position
-                vertexShdViewPos = mat3(shadowModelView) * vertexShdEyePlayerPos;
+                vertexShdViewPos = vertexShdEyePlayerPos * mat3(shadowModelViewInverse);
             #endif
 
             // Convert to clip position and output as final position
@@ -104,7 +100,7 @@
 
             // Fix for dragon death beams rendering in shadow
             // SOMEBODY FIX THIS INCONSISTENCY MY EYES ARE ITCHY
-            if(renderStage == MC_RENDER_STAGE_ENTITIES && length(gl_Normal) == 1) gl_Position = vec4(-10);
+            if(renderStage == MC_RENDER_STAGE_ENTITIES && lengthSquared(gl_Normal) == 1) gl_Position = vec4(-10);
         }
     #else
         void main(){
