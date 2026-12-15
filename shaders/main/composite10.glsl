@@ -50,13 +50,12 @@
 
         noperspective in vec2 texCoord;
 
-        // Needs to be enabled by force to be able to use LOD fully even with textureLod
-        const bool colortex4MipmapEnabled = true;
+        // Bloom blur only samples LOD 0; explicitly disable mipmap generation
+        const bool colortex4MipmapEnabled = false;
 
         // uniform float halfPixelWidth;
         // uniform float halfPixelHeight;
 
-        // No need to use mipmapping in this 2nd bloom pass, so we'll utilize texelFetch for some sweet, sweet performance
         uniform sampler2D colortex4;
 
         bool isBloomTile(in vec3 bloomCol, in vec2 bloomPos, in int scale, in int LOD){

@@ -40,13 +40,13 @@ Execution flows left to right along the eight parallel color lanes; each station
 | `colortex0` | `R11F_G11F_B10F` | HDR scene color through shading and post-processing | Full | `(0, 0, 0, 1)` |
 | `colortex1` | `RGB16_SNORM` | Surface normals (`0, 0, 0` means no normal; skipped by SSAO and outlines) | Full | `(0, 0, 0, 1)` |
 | `colortex2` | `RGBA8` | Albedo in RGB; SSAO in alpha after `deferred` | Full | No |
-| `colortex3` | `RGB8` | Metallic (R), smoothness (G), shading mask (B); reused by `composite14` for post color | Full | Default |
+| `colortex3` | `RGB8` | Metallic (R), smoothness (G), shading mask (B); reused by `composite14` for post color | Full | `(0, 0, 0, 1)` |
 | `colortex4` | `R11F_G11F_B10F` | `textures/clouds.png` in deferred/`composite`, then half-res volumetrics, then bloom | `0.5 × 0.5` | No |
 | `colortex5` | `R11F_G11F_B10F` | Previous-frame scene color for TAA, SSR, and SSGI | Full | No |
 | `colortex6` | `RGB8` | Half-resolution volumetric history | `0.5 × 0.5` | No |
 | `colortex7` | `R16F` | Auto exposure state, read from texel `(0, 0)` | `1 × 1` | No |
 
-`shadowcolor0` is `RGB8` and is not cleared. Keep the clears on `colortex0` and `colortex1`—the source notes they prevent sky silhouette artifacts and beacon SSAO artifacts.
+`shadowcolor0` is `RGB8` and is not cleared. Keep the explicit clears on `colortex0`, `colortex1`, and `colortex3`—they prevent sky silhouette artifacts, beacon SSAO artifacts, and stale shading masks.
 
 ---
 
@@ -56,7 +56,7 @@ Gbuffers programs write a mask in `colortex3.b` so later stages know which pass 
 
 | Value | Meaning | Written by |
 |---|---|---|
-| `0` | Opaque geometry finished in `deferred1` | `gbuffers_terrain`, `gbuffers_basic`, `clrwl_gbuffers`, `dh_terrain`, `voxy_opaque`, and untouched sky pixels (default clear) |
+| `0` | Opaque geometry finished in `deferred1` | `gbuffers_terrain`, `gbuffers_basic`, `clrwl_gbuffers`, `dh_terrain`, `voxy_opaque`, and untouched sky pixels (cleared to `(0, 0, 0, 1)`) |
 | `0.5` | Forward-shaded geometry finished in `composite` | `gbuffers_water`, `gbuffers_block`, `gbuffers_entities`, `gbuffers_hand`, `gbuffers_particles`, `gbuffers_textured`, `clrwl_gbuffers_translucent`, `dh_water`, `voxy_translucent`, `physics_ocean` |
 
 `composite` applies reflections and fog only where `0 < colortex3.b < 1`.
@@ -94,7 +94,7 @@ Direct lighting and shadow-map sampling run forward in gbuffers (and `composite1
 ## Lane Rules
 
 - **Intentional reuse**: Iris caps shaders at 16 color targets, so `colortex4` (cloud map → volumetrics → bloom) and `colortex3` (material/mask → final post color) are deliberately repurposed once earlier consumers finish.
-- **Mipmap declarations**: `colortex0MipmapEnabled = true` is declared in `composite5`, `composite7` (DOF), and `composite8` (bloom), which also supplies the mip chain sampled at LOD 8 by `composite13` (auto exposure). `colortex4MipmapEnabled = true` is declared only in `composite9` and `composite10`.
+- **Mipmap declarations**: `colortex0MipmapEnabled = true` is declared only where `colortex0` is sampled above LOD 0—`composite7` (DOF), `composite8` (bloom), and `composite13` (auto exposure, LOD 8). `colortex4` is never sampled above LOD 0 and does not generate mipmaps.
 - **Never resize `colortex0`**: Applying `size.buffer` to `colortex0` broke three-quarters of the depth texture on macOS, so `colortex0` must stay full-resolution while half-res work lives on `colortex4` and `colortex6`.
 - **`colortex5` lifetime**: Written by `composite4` only when `ANTI_ALIASING >= 2` or `PREVIOUS_FRAME` is enabled with `SSR`/`SSGI`. Because it sits after volumetrics and TAA but before FXAA, motion blur, DOF, bloom, and tonemapping, previous-frame reflections include volumetrics without post-processing artifacts.
 - **`colortex6` and `colortex7`**: `colortex6` (`RGB8`, quantized to 8 bits) is written only when `VOLUMETRIC_LIGHTING`, `SHADOW_MAPPING`, and `WORLD_LIGHT == 1` are active. `colortex7` (`1 × 1`) is written only when `AUTO_EXPOSURE` is enabled.

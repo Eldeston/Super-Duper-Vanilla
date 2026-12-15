@@ -49,13 +49,18 @@
     const int colortex7Format = R16F;
     */
 
-    // NOTE: Do not disable main HDR and LDR scenes' clear
+    // NOTE: Do not disable main HDR, normal, and material-mask clears
     // May produce visual artifacts
 
     // Sky silhoutte fix
+    const bool colortex0Clear = true;
     const vec4 colortex0ClearColor = vec4(0, 0, 0, 1);
     // SSAO without normals fix for beacon
+    const bool colortex1Clear = true;
     const vec4 colortex1ClearColor = vec4(0, 0, 0, 1);
+    // Shading mask clear (colortex3.b = 0 for sky/deferred)
+    const bool colortex3Clear = true;
+    const vec4 colortex3ClearColor = vec4(0, 0, 0, 1);
 
     // Disable to save performance
     const bool shadowcolor0Clear = false;
@@ -66,6 +71,12 @@
     const bool colortex5Clear = false;
     const bool colortex6Clear = false;
     const bool colortex7Clear = false;
+
+    // Explicit pack defaults (avoid relying on loader defaults)
+    const float ambientOcclusionLevel = 1.0;
+    const float wetnessHalflife = 600.0;
+    const float eyeBrightnessHalflife = 10.0;
+    const float centerDepthHalflife = 1.0;
 
     // Deliberately throw an error when the mod is unavailable for debug
     #if (BUFFER_VIEW == -5 || BUFFER_VIEW == -6) && !defined DISTANT_HORIZONS

@@ -36,8 +36,8 @@
     /* RENDERTARGETS: 0 */
     layout(location = 0) out vec3 sceneColOut; // colortex0
 
-    // Needs to be enabled by force to be able to use LOD fully even with textureLod
-    const bool colortex0MipmapEnabled = true;
+    // FXAA only samples LOD 0; explicitly disable mipmap generation
+    const bool colortex0MipmapEnabled = false;
 
     uniform sampler2D colortex0;
 

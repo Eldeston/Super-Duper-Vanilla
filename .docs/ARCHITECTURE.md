@@ -80,9 +80,13 @@ Pack-wide behavior is configured in [`shaders/shaders.properties`](../shaders/sh
 | `particles.ordering` | `after` | Particles render after deferred (Iris) |
 | `separateEntityDraws` | `true` | Entities draw separately (Iris) |
 | `sky`, `stars` | `false` | Disables vanilla sky and stars |
-| `sun`, `moon` | `false` unless `SUN_MOON_TYPE == 2` | Vanilla sun/moon rendered only when selected |
+| `weather`, `weatherParticles` | `true` | Explicitly enables vanilla weather rendering and rain particles |
+| `clouds` | `off` when `CLOUD_TYPE != 0` | Skips vanilla cloud submission when voxel clouds are active |
+| `sun`, `moon` | `false` unless `SUN_MOON_TYPE == 2` (`true` otherwise) | Vanilla sun/moon rendered only when selected |
 | `dhClouds`, `dhShadow.enabled` | `off`, `false` | Disables Distant Horizons clouds and shadows |
-| `shadowBlockEntities`, `shadowEntities`, `shadowPlayer` | `shadowBlockEntities = false` / `shadowEntities = false` (with `shadowPlayer = true`) when the matching setting is off | Entity and block-entity shadow toggles |
+| `shadow.enabled` | `false` when `!defined SHADOW_MAPPING` | Explicitly skips shadow pass when shadow mapping is disabled (left automatic when on so `WORLD_LIGHT == 0` dimensions skip shadows) |
+| `shadowTerrain`, `shadowTranslucent` | `true` | Explicitly enables terrain and translucent shadow passes |
+| `shadowBlockEntities`, `shadowEntities`, `shadowPlayer` | `true`/`true`/`false` by default; `false`/`false`/`true` when the matching setting is off | Entity and block-entity shadow toggles |
 | `blend.*` | Mostly `off` (and `colortex1`–`3` off on translucents) | Avoids unnecessary blending on opaque targets and G-buffer metadata |
 | `alphaTest.*` | `off` | Manual alpha testing in shaders with `ALPHA_THRESHOLD` (`0.1`) |
 

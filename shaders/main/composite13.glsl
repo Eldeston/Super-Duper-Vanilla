@@ -30,6 +30,9 @@
         /* RENDERTARGETS: 7 */
         layout(location = 0) out float temporalDataOut; // colortex7
 
+        // Needs to be enabled by force to be able to use LOD fully even with textureLod
+        const bool colortex0MipmapEnabled = true;
+
         uniform float frameTime;
 
         uniform sampler2D colortex0;
