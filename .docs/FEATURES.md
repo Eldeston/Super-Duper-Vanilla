@@ -86,7 +86,7 @@ For the full pass map and buffer I/O, see [PROGRAMS.md](PROGRAMS.md) and [BUFFER
 ## Integrations
 
 - **Distant Horizons**: dedicated terrain, generic geometry, and water programs. LOD terrain uses noise-varied colors and the simplified LOD shading path.
-- **Voxy**: `voxy.json` plus opaque and translucent fragment programs using Voxy's material IDs and depth inputs.
+- **Voxy**: `voxy.json` (settings-guarded uniforms/samplers plus `taaOffset` jitter when `ANTI_ALIASING == 2`) with opaque and translucent fragment programs using Voxy's material IDs and depth inputs.
 - **Physics Mod**: ocean geometry and shadow programs, controlled by `PHYSICS_OCEAN_SUPPORT`; adds ocean displacement and physics foam.
 - **Dimensional Doors**: dedicated dimension folders for pockets, Limbo, and personal pockets, unshaded fabric blocks, and a custom portal.
 - **Wildcard dimension**: `world999` applies to any dimension not listed in `dimension.properties`, such as modded dimensions. It has its own full settings screen and defaults to the Overworld look.

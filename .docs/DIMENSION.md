@@ -191,8 +191,10 @@ When `WORLD_VANILLAFOG == 1`, `skyAdapter.glsl` reads the vanilla fog color as `
 
 | Uniforms | Declared only when |
 |---|---|
-| `dayCycle`, `twilightPhase`, `dayCycleAdjust` | `WORLD_DAYCYCLE == 1` |
-| `rainStrength` | `WORLD_WEATHER == 1` |
+| `dayCycle` | `WORLD_DAYCYCLE == 1` |
+| `twilightPhase` (and `lightAdapter.glsl`) | `WORLD_LIGHT == 1 && WORLD_DAYCYCLE == 1` |
+| `dayCycleAdjust` | `WORLD_DAYCYCLE == 1` (plus `WORLD_LIGHT == 1 && WORLD_CELESTIAL == 1` in `deferred1`/`composite` fragments; cloud vertices also require `WORLD_LIGHT == 1 && WORLD_CLOUDS == 1 && CLOUD_TYPE != 0`) |
+| `rainStrength` | `WORLD_WEATHER == 1` (plus `WORLD_LIGHT == 1` in forward/LOD gbuffers and `WORLD_LIGHT == 1 && WORLD_SKYLIGHT == 1` in `composite1`) |
 | `fogColor` | `WORLD_VANILLAFOG == 1` (except `deferred1`/`composite` fragments, which declare it unconditionally for underwater/lava fog, and `composite3` vertex fallback when volumetrics or shadows are off) |
 
 3. **Call adapters**: Use `worldSkyColor()`, `worldLightColor()`, `worldSunLight()`, `worldFogTotalDensity()`, `worldFogVerticalDensity()`, and `worldStarIntensity()` instead of reading `WORLD_SKY_*` or `WORLD_LIGHT_*` directly.
